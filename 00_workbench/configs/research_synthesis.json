@@ -16,6 +16,7 @@
   "wetlab_min": 4,
   "wetlab_max": 8,
   "generation_workers": 2,
+  "peptide_gpu_memory_mib": 0,
   "reinvent_device": "auto",
   "vina_workers": 24,
   "vina_cpu": 2,

@@ -18,7 +18,8 @@ def detect(path):
         except OSError: pass
     gpus=[];error=None
     try:
-        p=subprocess.run(['nvidia-smi','--query-gpu=index,uuid,name,memory.total,memory.free,utilization.gpu,driver_version','--format=csv,noheader,nounits'],capture_output=True,text=True,timeout=10,check=True)
+        smi=shutil.which('nvidia-smi') or ('/usr/lib/wsl/lib/nvidia-smi' if Path('/usr/lib/wsl/lib/nvidia-smi').is_file() else 'nvidia-smi')
+        p=subprocess.run([smi,'--query-gpu=index,uuid,name,memory.total,memory.free,utilization.gpu,driver_version','--format=csv,noheader,nounits'],capture_output=True,text=True,timeout=10,check=True)
         allowed=os.environ.get('CUDA_VISIBLE_DEVICES',os.environ.get('NVIDIA_VISIBLE_DEVICES','all'))
         for row in csv.reader(p.stdout.splitlines()):
             index,uid,name,total,free,util,driver=map(str.strip,row)

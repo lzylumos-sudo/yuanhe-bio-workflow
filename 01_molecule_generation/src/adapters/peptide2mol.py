@@ -254,6 +254,11 @@ def run(
         ]
         env = {**os.environ, **(environment or {})}
         env.update({"PYTHONHASHSEED": str(seed), "PL_GLOBAL_SEED": str(seed)})
+        gpu_budget = env.get('YUANHE_PEPTIDE_GPU_MEMORY_MIB')
+        if gpu_budget is not None:
+            if not gpu_budget.isdecimal() or int(gpu_budget)<=0:raise ValueError('Invalid GPU allocator budget')
+            manifest['gpu_allocator_budget_mib']=int(gpu_budget)
+            inference_command = [str(exe), str(Path(__file__).with_name('cuda_budget_runner.py')), gpu_budget, *inference_command[1:]]
         inference_result = _run(inference_command, repo_path, env)
         manifest["commands"].append(inference_result)
         if inference_result["returncode"]:

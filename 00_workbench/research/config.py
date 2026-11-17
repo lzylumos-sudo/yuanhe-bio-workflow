@@ -32,6 +32,8 @@ def resolve(value=None):
         if type(cfg[key]) is not int or cfg[key] < 1: raise ValueError(key+' must be a positive integer')
     for key in ('md_production_ns','disk_reserve_gb'):
         if type(cfg[key]) not in (float,int) or not math.isfinite(cfg[key]) or cfg[key] <= 0: raise ValueError(key+' must be finite and positive')
+    if type(cfg['peptide_gpu_memory_mib']) is not int or cfg['peptide_gpu_memory_mib'] < 0:
+        raise ValueError('peptide_gpu_memory_mib must be a nonnegative integer; 0 retains idle-device policy')
     if cfg['md_replicas'] != 1: raise ValueError('One production trajectory per compound required')
     for low, high in [('core_limit','peptide_attempts'),('generated_unique_limit','reinvent_attempts'),
                       ('refine_limit','initial_limit'),('review_limit','refine_limit'),('md_limit','review_limit'),
