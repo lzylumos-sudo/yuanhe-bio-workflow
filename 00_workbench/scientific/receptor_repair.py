@@ -132,6 +132,9 @@ def refine_added_atoms(topology,positions,fixed_heavy_keys,forcefield):
     forces=state.getForces().value_in_unit(unit.kilojoules_per_mole/unit.nanometer)
     movable_indices=[a.index for a in topology.atoms() if a.index not in fixed]
     report['maximum_mobile_force_kJ_mol_nm']=max((math.sqrt(sum(v*v for v in forces[i])) for i in movable_indices),default=0)
+    report['mobile_force_rms_kJ_mol_nm']=(math.sqrt(sum(sum(v*v for v in forces[i]) for i in movable_indices)/(3*len(movable_indices))) if movable_indices else 0)
+    report['mobile_force_rms_formula']='sqrt(sum(Fx^2+Fy^2+Fz^2)/(3*N_mobile_atoms)); components in kJ/mol/nm'
+    report['minimizer_termination']='OpenMM does not report iterations used or termination reason; geometry gates remain independent'
     report['nonbonded_heavy_proximity']={'criterion':'nonbonded distance >= 1.3 * sum(Cordero covalent radii); coarse false-bond guard, not a steric-energy validation',
         'checked_pairs':len(seen),'close_pairs':close,'passed':not close}
     report['passed']=all(x['passed'] for x in bonds) and not close
