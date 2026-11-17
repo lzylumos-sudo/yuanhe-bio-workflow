@@ -110,9 +110,10 @@ def md_build_budget(existing,payload,limit):
  if any(not x.get('compound_id') or not x.get('id') for x in existing):raise ValueError('Existing MD system identity is incomplete')
  prior=[x for x in existing if x['compound_id']==compound]
  if prior:
+  if any(x.get('has_md_evidence') for x in prior):raise ValueError('Existing MD checkpoint, trajectory, or run evidence must use resume; rebuilding is prohibited')
   if any(x.get('status')!='failed' for x in prior):raise ValueError('Existing usable or unfinished system for this compound; resume it instead of creating a repeat')
   if payload.get('rebuild_failed') is not True or not str(payload.get('rebuild_reason','')).strip():raise ValueError('Previous construction failed. Explicitly select rebuild failed construction and record a reason; old evidence will be preserved')
-  payload={**payload,'rebuilds_failed_systems':[x['id'] for x in prior],'rebuild_reason':str(payload['rebuild_reason']).strip()[:2000]}
+  payload={**payload,'rebuilds_failed_systems':[x['id'] for x in prior],'rebuild_of':[x['id'] for x in prior],'rebuild_reason':str(payload['rebuild_reason']).strip()[:2000]}
  elif payload.get('rebuild_failed'):
   raise ValueError('No failed construction exists for this compound')
  candidates={x['compound_id'] for x in existing}
@@ -126,7 +127,7 @@ def launch(rid,kind,payload):
  if c.get('research') and kind=='md_run':raise ValueError('Use the research MD stage queue to run/resume selected systems')
  if c.get('research') and kind=='md_build':
   if float(payload.get('production_ns',0))!=c['research']['md_production_ns']:raise ValueError('MD length differs from frozen research configuration')
-  existing=[w.read(p,{}) for p in (d/'md_systems').glob('*/system.json')]
+  existing=[{**w.read(p,{}),'has_md_evidence':any(any(p.parent.glob(pattern)) for pattern in ('*.cpt','*.xtc','*.trr','*.tpr','progress.json'))} for p in (d/'md_systems').glob('*/system.json')]
   payload=md_build_budget(existing,payload,c['research']['md_limit'])
  with w._lock:
   if kind=='receptor':w.require(d,'prepare')

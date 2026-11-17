@@ -28,3 +28,8 @@ def test_missing_reason_rejected():
 
 def test_new_candidate_within_budget():
  assert md_build_budget([],{'compound_id':'C1'},1)=={'compound_id':'C1'}
+
+def test_failed_status_cannot_hide_existing_md_evidence():
+ record={**old(),'has_md_evidence':True}
+ with pytest.raises(ValueError,match='checkpoint'):
+  md_build_budget([record],{'compound_id':'C1','rebuild_failed':True,'rebuild_reason':'x'},1)
