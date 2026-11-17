@@ -9,23 +9,57 @@ def receptor(d,c,p,out):
  from pdbfixer import PDBFixer
  from openmm import Platform,unit
  from openmm.app import PDBFile,Modeller
+ from scientific import artifacts as integrity
  w.require(d,'prepare');src=d/'prepare/receptor_full.pdb'
  ph=float(p.get('pH',7.4))
  if not math.isfinite(ph) or not 0<=ph<=14:raise ValueError('pH Invalid')
- fixer=PDBFixer(filename=str(src),platform=Platform.getPlatformByName('CPU'))
+ audit=integrity.peptide_geometry(src);fragmentation=None
+ w.atomic(out/'receptor_integrity.json',{'input':audit})
+ if audit['missing_backbone_atoms']:raise ValueError('Missing receptor backbone atoms require separate structural preparation; inspect receptor_integrity.json')
+ preparation_source=src
+ if audit['long_peptide_connections']:
+  if p.get('allow_chain_fragments') is not True:raise ValueError('Long peptide connection detected; inspect receptor_integrity.json. Explicit exploratory chain-fragment preparation is required; no loop is rebuilt.')
+  preparation_source=out/'segmented_input.pdb'
+  fragmentation=integrity.fragment_receptor(src,preparation_source,audit)
+ elif audit['exploratory_fragment_marker']:
+  raise ValueError('Previously fragmented input requires its original preparation evidence; use the original source')
+ fixer=PDBFixer(filename=str(preparation_source),platform=Platform.getPlatformByName('CPU'))
+ initial_topology=integrity.peptide_topology_audit(fixer.topology,fixer.positions)
+ if not initial_topology['passed']:raise ValueError('Explicit receptor topology still contains a long peptide bond')
  fixer.findMissingResidues();fixer.findNonstandardResidues();fixer.findMissingAtoms()
- report={'pH':ph,'input_sha256':w.digest(src),'missing_residues':str(fixer.missingResidues),'nonstandard_residues':str(fixer.nonstandardResidues),'missing_heavy_atoms':{r.id:[x.name for x in a] for r,a in fixer.missingAtoms.items()},'missing_terminal_atoms':{r.id:a for r,a in fixer.missingTerminals.items()},'mutations':'preserved','scientific_review_required':True}
+ report={'pH':ph,'input_sha256':w.digest(src),'missing_residues':str(fixer.missingResidues),'nonstandard_residues':str(fixer.nonstandardResidues),'missing_heavy_atoms':{r.id:[x.name for x in a] for r,a in fixer.missingAtoms.items()},'missing_terminal_atoms':{r.id:a for r,a in fixer.missingTerminals.items()},'mutations':'preserved','scientific_review_required':True,'connectivity_input':audit,'fragmentation':fragmentation}
  w.atomic(out/'result.json',report)
  if fixer.missingResidues or fixer.nonstandardResidues:raise ValueError('Missing or nonstandard residues require review; no automatic rebuilding or deletion')
  if fixer.missingAtoms and not p.get('repair_sidechains'):raise ValueError('Missing side-chain heavy atoms; review the report and explicitly allow completion')
- before={(a.residue.chain.id,a.residue.id,a.name):v.value_in_unit(unit.nanometer) for a,v in zip(fixer.topology.atoms(),fixer.positions) if a.element and a.element.symbol!='H'}
+ before={(a.residue.chain.id,a.residue.id,a.residue.insertionCode,a.name):v.value_in_unit(unit.nanometer) for a,v in zip(fixer.topology.atoms(),fixer.positions) if a.element and a.element.symbol!='H'}
  fixer.addMissingAtoms(seed=c['seed']);fixer.addMissingHydrogens(ph)
  pos=fixer.positions.value_in_unit(unit.nanometer)
  for a in fixer.topology.atoms():
-  key=(a.residue.chain.id,a.residue.id,a.name)
+  key=(a.residue.chain.id,a.residue.id,a.residue.insertionCode,a.name)
   if key in before:pos[a.index]=before[key]
  target=out/'receptor.pdb'
- with target.open('w') as f:PDBFile.writeFile(fixer.topology,pos*unit.nanometer,f,keepIds=True)
+ with target.open('w') as f:
+  if fragmentation:f.write(integrity.FRAGMENT_REMARK+'\n')
+  PDBFile.writeFile(fixer.topology,pos*unit.nanometer,f,keepIds=True)
+ reread=PDBFile(str(target))
+ connectivity=integrity.peptide_geometry(target);topology=integrity.peptide_topology_audit(reread.topology,reread.positions)
+ original={(a.residue.chain.id,a.residue.id,a.residue.insertionCode,a.name):v for a,v in zip(reread.topology.atoms(),reread.positions.value_in_unit(unit.nanometer)) if a.element and a.element.symbol!='H'}
+ if any(key not in original or max(abs(original[key][i]-value[i]) for i in range(3))>0.00011 for key,value in before.items()):raise ValueError('Receptor heavy-atom identity or coordinates changed')
+ if not connectivity['passed'] or not topology['passed']:raise ValueError('Prepared receptor has invalid peptide connectivity')
+ if fragmentation:
+  termini=[]
+  for chain in reread.topology.chains():
+   residues=list(chain.residues())
+   for role,residue in [('N',residues[0]),('C',residues[-1])]:
+    termini.append({'role':role,'chain':chain.id,'residue':residue.id,'insertion_code':residue.insertionCode,'atoms':[a.name for a in residue.atoms()],'nitrogen_hydrogens':[b.name for a,b in [(x,y) for x,y in reread.topology.bonds()]+[(y,x) for x,y in reread.topology.bonds()] if a.residue==residue and a.name=='N' and b.element and b.element.symbol=='H']})
+  fragmentation['prepared_termini']=termini
+  if reread.topology.getNumChains()!=len(audit['segments'])+len(audit['long_peptide_connections']):raise ValueError('Fragment chain separation did not survive PDB round trip')
+  for gap in fragmentation['new_termini']:
+   for role,key in [('C','C_terminal'),('N','N_terminal')]:
+    expected=gap[key];found=next((t for t in termini if t['role']==role and t['chain']==expected['chain'] and t['residue']==expected['residue'] and t['insertion_code'].strip()==expected['insertion_code']),None)
+    if found is None or (role=='C' and 'OXT' not in found['atoms']) or (role=='N' and not found['nitrogen_hydrogens']):raise ValueError('Artificial terminal chemistry was not generated')
+ report.update(connectivity_output=connectivity,topology_output=topology,fragmentation=fragmentation)
+ w.atomic(out/'receptor_integrity.json',{'input':audit,'output':connectivity,'topology':topology,'fragmentation':fragmentation})
  report.update(receptor=str(target.relative_to(d)),sha256=w.digest(target),note='Construct and existing heavy-atom coordinates preserved; new side chains and termini require review; no WT reversion to wild type')
  return report
 
@@ -45,13 +79,11 @@ def main():
  os.environ['PATH']=str(Path(sys.executable).parent)+os.pathsep+os.environ.get('PATH','')
  lease_context=None
  try:
-  if c.get('research') and kind=='md_build':
-   from research.resources import detect,gpu_lease,disk_guard
-   disk_guard(d,c['research'])
-   available=[g for g in detect(d)['gpus'] if g['allocatable']]
-   if not available:raise ValueError('No allocatable GPU for operation')
-   lease_context=gpu_lease(available[0]);lease_context.__enter__()
-   os.environ['CUDA_VISIBLE_DEVICES']=available[0]['uuid'];os.environ['YUANHE_GPU_INDEX']='0'
+  if kind in {'md_build','md_run'}:
+   from research.resources import md_gpu_session,disk_guard
+   resource=c.get('research') or {'md_concurrency':1,'md_gpu_min_free_mib':0}
+   if c.get('research'):disk_guard(d,resource)
+   lease_context=md_gpu_session(d,resource,out/'gpu_admission.json');lease_context.__enter__()
    p={**p,'gpu_id':'0'}
   if kind=='receptor':result=receptor(d,c,p,out)
   elif kind=='environment':result=environment(d,c,p,out)

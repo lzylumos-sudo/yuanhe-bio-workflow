@@ -1,5 +1,6 @@
 """Isolated independent-module worker, launched by the UI job manager."""
 import argparse
+from contextlib import ExitStack
 import os
 import time
 import traceback
@@ -25,7 +26,13 @@ def main():
         if w.read(d/'source.json') != w.source_snapshot():
             raise ValueError('Source changed before module execution')
         from scientific.module_adapters import execute
-        result = execute(d, req, rec, out)
+        with ExitStack() as leases:
+            gpu_operation=(req['module']=='md' and rec['action'] in {'build','run'}) or (req['module']=='md_tpr' and req['parameters'].get('device')=='gpu')
+            if gpu_operation:
+                from research.resources import md_gpu_session
+                resources={'md_gpu_min_free_mib':req['parameters'].get('md_gpu_min_free_mib',0),'md_concurrency':1}
+                leases.enter_context(md_gpu_session(d,resources,out/'gpu_admission.json'))
+            result = execute(d, req, rec, out)
         w.atomic(out/'result.json', {'scope': jobs.SCOPE, 'candidate_qualified': False, 'result': result})
         if w.read(out/'operation.json')['status'] == 'running':
             w.atomic(out/'operation.json', {**w.read(out/'operation.json'), 'status': 'blocked' if result.get('status') == 'blocked_by_strict_preflight' else 'completed', 'ended': time.time()})

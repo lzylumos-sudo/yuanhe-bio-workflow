@@ -107,6 +107,14 @@ def build(d,c,p,out):
 
 def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  """Build from explicit screened pose/receptor files; no UI service required."""
+ receptor_integrity=w.peptide_geometry(receptor)
+ w.atomic(out/'receptor_integrity.json',receptor_integrity)
+ if not receptor_integrity['passed']:raise ValueError('Receptor peptide connectivity failed before parameterization; explicit preparation is required')
+ if receptor_integrity['exploratory_fragment_marker'] and p.get('exploratory_ack') is not True:raise ValueError('Artificial receptor termini require explicit exploratory acknowledgement')
+ from openmm.app import PDBFile
+ pdb=PDBFile(str(receptor))
+ receptor_topology=w.peptide_topology_audit(pdb.topology,pdb.positions)
+ if not receptor_topology['passed']:raise ValueError('Receptor topology contains a long peptide bond before parameterization')
  import numpy as np
  from rdkit import Chem
  from openff.toolkit import Molecule
@@ -173,7 +181,9 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
   return True
  gaff._molecule_has_user_charges=checked_user_charges
  ff=ForceField('amber14-all.xml','amber14/tip3p.xml');ff.registerTemplateGenerator(gaff.generator)
- pdb=PDBFile(str(receptor));model=Modeller(pdb.topology,pdb.positions)
+ meta['receptor_integrity']={**receptor_integrity,'topology':receptor_topology,'scope':'exploratory_artificial_chain_termini' if receptor_integrity['exploratory_fragment_marker'] else 'reviewed_receptor'}
+ w.atomic(folder/'system.json',meta)
+ model=Modeller(pdb.topology,pdb.positions)
  coords=(np.asarray(pdb.positions.value_in_unit(unit.angstrom))-center)@rot.T
  model.positions=coords*unit.angstrom
  # Receptor has already been explicitly prepared and reviewed by the UI.

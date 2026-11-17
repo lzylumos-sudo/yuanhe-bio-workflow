@@ -12,6 +12,11 @@ def main():
  if c.get('research'):
   from research.md_queue import run
   return run(d,c,out)
+ from research.resources import md_gpu_session
+ with md_gpu_session(d,{'md_concurrency':1,'md_gpu_min_free_mib':0},out/'gpu_admission.json'):
+  return run_legacy(d,c,out)
+
+def run_legacy(d,c,out):
  if not c.get('gromacs_system_reviewed'):raise ValueError('System review required')
  ids=c.get('md_system_ids',[])
  if not ids:raise ValueError('Select a system in the membrane wizard first')

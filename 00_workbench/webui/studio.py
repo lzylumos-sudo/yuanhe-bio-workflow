@@ -128,10 +128,14 @@ def apply_receptor(rid,payload):
  result=w.read(folder/'result.json',{})
  path=within(d,result.get('receptor',''))
  if w.digest(path)!=result['sha256']:raise ValueError('Receptor changed')
+ from scientific.artifacts import peptide_geometry
+ integrity=peptide_geometry(path)
+ if not integrity['passed']:raise ValueError('Receptor peptide connectivity failed; prepare and review the receptor again')
+ if integrity['exploratory_fragment_marker'] and not (result.get('fragmentation') or {}).get('explicitly_allowed'):raise ValueError('Artificial termini require recorded exploratory preparation evidence')
  if not payload.get('reviewed'):raise ValueError('Review protonation, residues and termini')
  values={} if c.get('research') else {k:c[k] for k in w.REVIEW_FIELDS['docking'] if k in c}
  values['docking_receptor']=str(path.relative_to(d));values['docking_box']=payload['box']
- values['receptor_review']={'sha256':result['sha256'],'pH':result['pH'],'reviewed':True,'operation':op}
+ values['receptor_review']={'sha256':result['sha256'],'pH':result['pH'],'reviewed':True,'operation':op,'fragmentation':result.get('fragmentation'),'connectivity':integrity}
  w.review(rid,'docking',values)
  return {'saved':True}
 

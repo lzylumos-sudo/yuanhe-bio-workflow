@@ -19,9 +19,12 @@ export function mountStudio(ctx){
   const r=getRun();if(!r)throw Error('Create a run first');const body=open('Receptor preparation and docking box');
   note(body,'Available after complex preparation, including while molecular generation is running. CPU preparation has an independent slot; review and apply the result before docking. Construct and existing heavy-atom coordinates are preserved; protonation, artificial termini and new side chains require review.');
   const g=grid(body),ph=input(g,'Preparation pH',7.4,'number'),repair=input(g,'Allow missing side-chain completion (no missing-loop rebuilding)',false,'checkbox');
-  button(body,'Add hydrogens and inspect receptor',()=>launch('receptor',{pH:Number(ph.value),repair_sidechains:repair.checked}));
+  const fragments=input(g,'Allow missing regions as independent chain fragments (artificial termini; exploratory only)',false,'checkbox');
+  note(body,'Long peptide connections are blocked by default. Fragment preparation adds explicit chain breaks and artificial termini while preserving author residue identifiers and existing heavy atoms; it does not rebuild missing loops.');
+  button(body,'Add hydrogens and inspect receptor',()=>launch('receptor',{pH:Number(ph.value),repair_sidechains:repair.checked,allow_chain_fragments:fragments.checked}));
   const data=await api(route('operations'));const ops=data.operations.filter(x=>x.kind==='receptor'&&x.status==='completed');
   const chosen=input(body,'Select prepared receptor',ops[0]?.id,'text',ops.map(x=>[x.id,`${x.id} · pH ${x.result.pH}`]));
+  const receptorAudit=E('div');body.append(receptorAudit);const showAudit=()=>{receptorAudit.replaceChildren();const op=ops.find(x=>x.id===chosen.value);if(op)table(receptorAudit,{connectivity:op.result.connectivity_output,topology:op.result.topology_output,fragmentation:op.result.fragmentation});};chosen.onchange=showAudit;showAudit();
   const residues=input(body,'Pocket residue numbers (comma-separated)','50,51,53,54,237,240,241,244');
   const boxgrid=grid(body);const values=(r.reviews.docking||{}).docking_box||r.config.docking_box||{center:[0,0,0],size:[20,20,20]};
   const center=values.center.map((v,i)=>input(boxgrid,`Center ${'XYZ'[i]} / Å`,v,'number')),size=values.size.map((v,i)=>input(boxgrid,`Side lengths ${'XYZ'[i]} / Å`,v,'number'));let scene=null;

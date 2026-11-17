@@ -1,0 +1,65 @@
+{
+  "schema": "yuanhe.md-connectivity-resource-revision/1",
+  "review_base_commit": "426c4d2ad89f8862fabd5fb5ed8a66e91c9d8bc7",
+  "changes_actual_behavior": true,
+  "reason": "Receptor preparation and membrane construction now reject backbone C-N adjacencies or actual peptide bonds above 2.0 Angstrom. Explicit exploratory fragment preparation inserts TER breaks, removes only the invalid explicit cross-gap C-N connections, preserves author residue identities and original heavy coordinates, and generates artificial termini without rebuilding missing loops. Membrane topology is checked before RESP. Managed MD GPU entrypoints share explicit admission policy and UUID lease with post-lock recheck. This is a geometry/topology and runtime-admission behavior change, not an AST-equivalent text change.",
+  "legacy_audit": "The original tracked_file_audit.json and its protected-path revision registry are unchanged. These workbench implementations are outside that registry; this separate revision records their real before/after content.",
+  "unchanged": "Scientific default JSON, model weights, diffusion/sampling budgets, GROMACS commands, MD durations and qualification gates are unchanged.",
+  "files": {
+    "00_workbench/scientific/artifacts.py": {
+      "previous_sha256": "d5964d01570c04bc89b5b44c59e8cab1451c969e69a3edc0e5364b4800990040",
+      "sha256": "f5f49e9ad1ecbb3b5301171f347051b7bc5bc8b16b49de3d4e46c4b686132fd6"
+    },
+    "00_workbench/scientific/membrane.py": {
+      "previous_sha256": "b636d329915ad2a091780cae8d3e6fd60e9163ce29a4ea864e52a114c055edba",
+      "sha256": "2df3f5892c1545d955b3666378972eba45359b242de5ae9ce1b7d0bf97b84f81"
+    },
+    "00_workbench/studio_worker.py": {
+      "previous_sha256": "e943cbbec646141bb6aa5f73db8f449165878a58410dbc68f4ae3846073fc063",
+      "sha256": "0eeaec4a767dde597775bb6d23e5222c65387272900588b14c362cbb406bd3c2"
+    },
+    "00_workbench/webui/studio.py": {
+      "previous_sha256": "5c7056793f941e3a1346a932ae3075336b1e4562c49ca150ef3da9abf851f4a0",
+      "sha256": "04daa161480ac7ecbb42a40a4574bf0f0a0b378306fbf30eb268f94495fff030"
+    },
+    "00_workbench/webui/static/js/studio-tools.js": {
+      "previous_sha256": "210365e14df1888428d782fb936464906b88926dc46e9c9dd280169fe0491992",
+      "sha256": "98570a80a8d7dc7c79e6fdb16f11a80c5fad121f5a217652c8415fd2cbfd306e"
+    },
+    "00_workbench/research/resources.py": {
+      "previous_sha256": "3381faead7cae0510a5032c34e120a191e0ba07d00193b7be4c2f37f209d48db",
+      "sha256": "905d3b36215acdeaecb543403d63ad98eed4b02e4e5316fbfaa92d17c18ba727"
+    },
+    "00_workbench/research/md_queue.py": {
+      "previous_sha256": "2f674d9b3f6177aa18b42a63c9b1bebe206ba0e2a7dc9290e5d7b2d4da329755",
+      "sha256": "297cc1bca0ab2c9432c6f9f8a0ad912b484d9590dac453fe2a6b7a63cad2ce9f"
+    },
+    "00_workbench/module_worker.py": {
+      "previous_sha256": "af76130fc260644d7f548a13e2722df9c5f3198e38258364cac5d29a6af55156",
+      "sha256": "6757328beaff38f2f1a7866180c04c4635e8f3cf13a6a1066956964415dcaf85"
+    },
+    "00_workbench/md_stage.py": {
+      "previous_sha256": "e954f2c5a6cf6b327ea8b4964a82445dfe7fc14f409b5f7e0d0801a3add91aaf",
+      "sha256": "2c1989f668e0cd27502bb8c0134ef49305c9f15651f1e1eee4cf448cc87e3bff"
+    },
+    "00_workbench/webui/module_jobs.py": {
+      "previous_sha256": "e77956c9f3cb01eb7e5034b95024058e73ce1e4b28ce737239e36559a609d203",
+      "sha256": "d272ba77615e0a4218576d434ba2aa68ed770705d2e9a500c61889ecbd44dd1f"
+    }
+  },
+  "verification": {
+    "existing_regression": "132 passed, 3 skipped in 5.46s; work/md-aux/final-regression.log",
+    "regression_log_mtime": 1794890646.5328763,
+    "actual_openmm": "Cross-TER explicit CONECT is rejected before parameterization; fragmented PDB round trip preserves two author-chain-A segments without cross-gap covalent bond.",
+    "actual_public_cpu_preparation": "4MQS OPM default path rejected 9.837284 Angstrom A215 C to A377 N; explicit fragments completed in 6.417 seconds, kept author chain/residue identifiers and original heavy coordinates, generated SER215 OXT and PRO377 H2/H3.",
+    "prepared_receptor_sha256": "cb3ab639cd2daf8ef871db8a73f0aa8b5ae5df361e8bc4b285fb03c82e7555e8",
+    "post_stop_static_change": "N-terminal chemistry assertion strengthened from any H-prefixed atom to an actual topology N-H bond. No test, import, compilation, CPU preparation or MD rerun after the user stop instruction.",
+    "not_claimed": "Engineering checks only; no scientific efficacy/trajectory validation and no MD execution in this subtask."
+  },
+  "scope_limits": [
+    "Standalone exported md_cli build/run retains bundle .compute.lock and caller-managed GPU device resources; it does not acquire the platform GPU UUID admission lease. Platform research queue holds that lease externally when invoking the standalone driver.",
+    "Legacy non-research studio/md_stage paths retain the default idle-device admission policy; independent module UI exposes md_gpu_min_free_mib.",
+    "Positive md_gpu_min_free_mib is admission only, not a hard memory quota or reservation against other applications."
+  ],
+  "ui_control": "Allow missing regions as independent chain fragments (artificial termini; exploratory only)"
+}

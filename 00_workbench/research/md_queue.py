@@ -2,23 +2,7 @@
 import concurrent.futures,os,queue,shutil,subprocess,sys,threading,time
 from contextlib import ExitStack
 from pathlib import Path
-from .resources import detect,disk_guard,gpu_lease
-
-def gpu_admission_policy(rc):
-    minimum=rc.get('md_gpu_min_free_mib',0)
-    if type(minimum) is not int or minimum<0:
-        raise ValueError('md_gpu_min_free_mib must be a nonnegative integer')
-    if minimum and rc['md_concurrency']!=1:
-        raise ValueError('Explicit shared GPU admission requires md_concurrency=1')
-    return {'mode':'explicit_shared_free_memory' if minimum else 'idle_device',
-            'min_free_mib':minimum,
-            'scope':'Admission threshold only; not a hard GPU memory quota. Other applications are not capped or stopped.'}
-
-
-def gpu_eligible(gpu,policy):
-    minimum=policy['min_free_mib']
-    return bool(gpu['allocatable']) if minimum==0 else minimum<gpu['total_mib'] and gpu['free_mib']>=minimum
-
+from .resources import detect,disk_guard,gpu_lease,md_gpu_admission_policy as gpu_admission_policy,md_gpu_eligible as gpu_eligible
 
 def run(d,c,out):
     from webui import workflow as w

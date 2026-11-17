@@ -59,7 +59,7 @@ def test_core_numbers_and_save(case):
  assert studio.save_core(rid,{'seed_id':'seed_0','indices':[1,2],'reason':'Preserve continuous carbon core'})['selections'][0]['key_atom_indices']==[1,2]
 
 def test_relative_receptor_hash_guard(case):
- _,rid,d=case;out=d/'operations/op1';out.mkdir(parents=True);(out/'receptor.pdb').write_text('test')
+ _,rid,d=case;out=d/'operations/op1';out.mkdir(parents=True);(out/'receptor.pdb').write_text(''.join(f'ATOM  {i:5d} {name:^4s} ALA A   1    {float(i):8.3f}{0.:8.3f}{0.:8.3f}  1.00 20.00          {name[0]:>2s}  \n' for i,name in enumerate(('N','CA','C','O'),1))+'TER\nEND\n')
  w.atomic(out/'operation.json',{'status':'completed'});w.atomic(out/'result.json',{'receptor':'operations/op1/receptor.pdb','sha256':w.digest(out/'receptor.pdb'),'pH':7.4})
  assert studio.apply_receptor(rid,{'operation':'op1','reviewed':True,'box':{'center':[0,0,0],'size':[20,20,20]}})['saved']
  assert not Path(w.read(d/'reviews/docking.json')['docking_receptor']).is_absolute()

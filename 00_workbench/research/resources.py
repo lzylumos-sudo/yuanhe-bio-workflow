@@ -49,3 +49,49 @@ def gpu_lease(gpu):
         fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
         yield handle
     finally:handle.close()
+
+
+def md_gpu_admission_policy(rc):
+    minimum=rc.get('md_gpu_min_free_mib',0)
+    if type(minimum) is not int or minimum<0:
+        raise ValueError('md_gpu_min_free_mib must be a nonnegative integer')
+    if minimum and rc.get('md_concurrency',1)!=1:
+        raise ValueError('Explicit shared GPU admission requires md_concurrency=1')
+    return {'mode':'explicit_shared_free_memory' if minimum else 'idle_device','min_free_mib':minimum,
+            'scope':'Admission threshold only; not a hard GPU memory quota. Other applications are not capped or stopped.'}
+
+
+def md_gpu_eligible(gpu,policy):
+    minimum=policy['min_free_mib']
+    return bool(gpu['allocatable']) if minimum==0 else minimum<gpu['total_mib'] and gpu['free_mib']>=minimum
+
+
+@contextlib.contextmanager
+def md_gpu_session(path,rc,report):
+    """One UUID lease with post-lock admission, inherited by all engine children."""
+    from scientific.artifacts import atomic
+    policy=md_gpu_admission_policy(rc);first=detect(path)
+    proof={'policy':policy,'observations':first['gpus'],'detection_error':first.get('gpu_detection_error'),'rechecks':[]}
+    atomic(report,proof)
+    for gpu in first['gpus']:
+        if not md_gpu_eligible(gpu,policy):continue
+        with contextlib.ExitStack() as stack:
+            try:lease=stack.enter_context(gpu_lease(gpu))
+            except BlockingIOError:
+                proof['rechecks'].append({'uuid':gpu['uuid'],'status':'lease_busy','admitted':False});atomic(report,proof);continue
+            check=detect(path);latest=next((g for g in check['gpus'] if g['uuid']==gpu['uuid']),None)
+            admitted=latest is not None and md_gpu_eligible(latest,policy)
+            proof['rechecks'].append({'uuid':gpu['uuid'],'status':'after_lease','device':latest,'admitted':admitted,'detection_error':check.get('gpu_detection_error')});atomic(report,proof)
+            if not admitted:continue
+            keys=('CUDA_VISIBLE_DEVICES','YUANHE_GPU_INDEX','YUANHE_COMPUTE_FDS')
+            old={key:os.environ.get(key) for key in keys}
+            values=os.environ.get('YUANHE_COMPUTE_FDS',os.environ.get('YUANHE_COMPUTE_FD',''))
+            os.environ.update(CUDA_VISIBLE_DEVICES=gpu['uuid'],YUANHE_GPU_INDEX='0',
+                YUANHE_COMPUTE_FDS=','.join(filter(None,[values,str(lease.fileno())])))
+            try:yield latest
+            finally:
+                for key,value in old.items():
+                    if value is None:os.environ.pop(key,None)
+                    else:os.environ[key]=value
+            return
+    raise ValueError('No authorized GPU satisfies the recorded MD admission policy; no GPU operation started')
