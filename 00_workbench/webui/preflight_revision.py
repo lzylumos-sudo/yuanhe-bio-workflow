@@ -19,6 +19,34 @@ def fingerprint(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
+def _verified_upstream(d, cfg, stage):
+    imported=w.read(d/'reviews/risk.json', {}).get('imported_candidates') or cfg.get('imported_candidates')
+    external=None
+    upstream=['prepare']
+    if imported:
+        library=(w.ROOT/imported).resolve()
+        if not library.is_relative_to(w.ROOT.resolve()) or not library.is_file():
+            raise ValueError('External library missing or outside project')
+        frozen=w.read(d/'research_assets.json', {}).get(str(library))
+        if not frozen:
+            raise ValueError('External library was not frozen at run creation; create a new run')
+        if w.digest(library)!=frozen:
+            raise ValueError('Frozen external library changed')
+        from research.assets import verify
+        verify(d)
+        external={'path':str(library),'sha256':frozen,'asset_manifest_sha256':w.digest(d/'research_assets.json')}
+        for key in ('peptide2mol','reinvent4'):
+            status=w.read(d/key/'stage.json', {}).get('status')
+            if status=='completed':upstream.append(key)
+            elif status not in (None,'pending') or any(p.is_file() and p.name!='stage.json' for p in (d/key).rglob('*')):
+                raise ValueError('Incomplete generator evidence cannot be mixed with external-library review: '+key)
+    else:
+        upstream+=['peptide2mol','reinvent4']
+    if stage=='availability':upstream.append('risk')
+    for key in upstream:w.require(d,key)
+    return upstream,external
+
+
 def context(rid, stage):
     if stage not in ('risk', 'availability'):
         raise ValueError('Invalid preflight stage')
@@ -35,9 +63,7 @@ def context(rid, stage):
             raise ValueError('Stop running or interrupted work before revising evidence')
     if any(w.read(p, {}).get('status') in ('running', 'interrupted') for p in (d/'operations').glob('*/operation.json')):
         raise ValueError('Stop background preparation before revising evidence')
-    upstream = ['prepare', 'peptide2mol', 'reinvent4'] + (['risk'] if stage == 'availability' else [])
-    for key in upstream:
-        w.require(d, key)
+    upstream,external = _verified_upstream(d,cfg,stage)
     affected = ['risk', 'availability'] if stage == 'risk' else ['availability']
     for key in affected:
         if w.read(d/key/'stage.json', {}).get('status') == 'completed':
@@ -51,6 +77,7 @@ def context(rid, stage):
     paths += [f'{key}/records.json' for key in affected]
     state = {p: w.digest(d/p) if (d/p).is_file() else None for p in paths}
     state['current_source'] = w.source_snapshot()
+    state['external_library'] = external
     previous = w.read(d/'active_source_revision.json')
     if previous:
         record = d/'source_revisions'/previous['file']
@@ -74,6 +101,8 @@ def context(rid, stage):
                        for r in row.get('availability', {}).get('routes', [])],
         })
     return {'revision_token': fingerprint(state), 'stage': stage, 'candidates': candidates,
+            'upstream_stage_records':{key:w.digest(d/key/'stage.json') for key in upstream},
+            'external_library':external,
             'existing_reviews': {k: predocking.get(k, []) for k in ('risk_exceptions', 'route_reviews')},
             'policy': 'Thresholds, rules, models, budgets and complete-route requirements remain frozen.'}
 
@@ -169,12 +198,12 @@ def submit(rid, stage, payload):
                 sources.append((path, w.digest(path), record))
             from yuanhe_preflight.config import validate
             validate(predocking)
-            return _commit(d, stage, payload, predocking, sources, source, changed, initial)
+            return _commit(d, stage, payload, predocking, sources, source, changed, initial, current)
         finally:
             lease.close()
 
 
-def _commit(d, stage, payload, predocking, sources, source, changed, initial):
+def _commit(d, stage, payload, predocking, sources, source, changed, initial, current):
     """Rollback handled I/O failures; a process crash leaves a fail-closed marker."""
     stamp = str(time.time_ns())
     folder = d/'evidence_revisions'/stamp
@@ -197,7 +226,8 @@ def _commit(d, stage, payload, predocking, sources, source, changed, initial):
                  'before_reviews': {p: data.decode('utf-8') if data is not None else None for p, data in before.items()},
                  'predocking': predocking, 'source': source, 'initial_source_sha256': w.digest(d/'source_snapshot.json'),
                  'changes': {k: {'before': initial.get(k), 'after': source.get(k)} for k in sorted(changed)},
-                 'upstream_stage_records': {k: w.digest(d/k/'stage.json') for k in ('prepare', 'peptide2mol', 'reinvent4')},
+                 'upstream_stage_records': current['upstream_stage_records'],
+                 'external_library': current['external_library'],
                  'archives': {k: str((folder/k).relative_to(d)) for k in affected if (d/k).exists()}}
         w.atomic(folder/'revision.json', proof)
         w.atomic(pending, {'record': str((folder/'revision.json').relative_to(d))})

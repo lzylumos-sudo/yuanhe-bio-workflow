@@ -4,13 +4,33 @@
   "revisions": {
     "01_molecule_generation/src/adapters/peptide2mol.py": {
       "previous_sha256": "3916b1eaea6a2b9bfe500003c2d7647359f9e2f8b45515820da4f62815ed557c",
-      "sha256": "1f7e404737305c0cc475deb5e98aaf375be70963c724566c844fedef007ee322",
-      "reason": "Require the recorded bounded-sampling patch before inference; redirect losses.txt into the run output. Model weights and diffusion parameters are unchanged."
+      "sha256": "0676c91ba3395183a8ea376c88dd7a7d644801476aec74acd3ef209e5511999a",
+      "reason": "Require the recorded bounded-sampling patch before inference; redirect losses.txt into the run output. Model weights and diffusion parameters are unchanged. Add an optional PyTorch allocator-limited inference launcher before model loading; default launch remains unchanged when no allocator budget is set. Model weights, diffusion parameters and sampling-attempt budgets are unchanged."
     },
     "04_interaction_analysis/src/zlis/pymol_scene.py": {
       "previous_sha256": "b1829ecde91fd410cedad0203b2a0797f380d0937113d5ad233dea9da63e08c1",
       "sha256": "d66c3129a19bd41635df94aba4a524e560c9ca11fa93dbd044543d7f00013e20",
       "reason": "Bind an isolated PyMOL interpreter, sanitize its environment and require the requested scene/PNG artifacts; interaction calculations are unchanged."
+    },
+    "03_virtual_screening/src/zvss/membrane/accessibility.py": {
+      "previous_sha256": "fc565fcbe5272ae4aeac9ee27626ec3ba88ee298b363b9e69c3f20f991c38163",
+      "sha256": "d1f3fbca40033bc793f1152708029e1c5dee678bf06e4fd063e290e68859ba30",
+      "reason": "Record historical commit 516cead7ef82505e00ae25fd7cd4ca2b039a841d: reword the module docstring about static geometric accessibility and follow-up assessment. Algorithms, thresholds and returned classifications are unchanged."
+    },
+    "03_virtual_screening/src/zvss/membrane/ensemble.py": {
+      "previous_sha256": "061eea54f26dce5ed209b5ba3321c20d0d9566bbf4c5e5ca8b1aede290a4ba57",
+      "sha256": "ac8d482f0aac079163d3503753cf24e53a03ad8e9ac94b36bb3470187eb6ec40",
+      "reason": "Record historical commit 516cead7ef82505e00ae25fd7cd4ca2b039a841d: reword one returned limitations string about C-alpha structural correspondence and state-specific biological evidence. Numerical ensemble analysis, scoring and classification are unchanged; explanatory output text changes."
+    },
+    "04_interaction_analysis/src/zlis/tables.py": {
+      "previous_sha256": "2539609b56e7cba05d6138c21035e709a6288954153c81968ff7fdfc8d4daec7",
+      "sha256": "b9aedc376c736960399fffd06ddd233f75151cd6f65a286c4093156f7ba4590c",
+      "reason": "Record historical commit 516cead7ef82505e00ae25fd7cd4ca2b039a841d: rename the Excel Run info metadata row Disclaimer to Analysis method and shorten its value to Static-structure geometric analysis. Interaction calculations, CSV events and numerical table values are unchanged; exported metadata text and row label change."
+    },
+    "05_molecular_dynamics/modules/analysis/trajectory.py": {
+      "previous_sha256": "4f17aad7f00e70773e1bcfd7ff743b5a5eb399a0ebf2eb8d96b827e9497a4751",
+      "sha256": "105731e4794e6c0f2d130bb657b47e429b24c52d92c46d2159ea795ee965b366",
+      "reason": "Record historical commit 516cead7ef82505e00ae25fd7cd4ca2b039a841d: reword the returned limitations string to request review and experimental reference assessment. Trajectory analysis, numerical metrics, thresholds and simulation parameters are unchanged; explanatory output text changes."
     }
   }
 }

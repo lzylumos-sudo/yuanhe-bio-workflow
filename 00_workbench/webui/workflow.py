@@ -108,8 +108,9 @@ def verify_source(d):
   allowed=preflight_allowed if proof.get('scope')=='preflight' else _md_revision_allowed if proof.get('scope')=='md' else _screen_revision_allowed
   if any(not allowed(k) for k in changed):raise ValueError('Revision changes an upstream calculation')
   if proof.get('scope')=='preflight':
+   upstream_keys={'prepare','peptide2mol','reinvent4'} | ({'risk'} if proof.get('stage')=='availability' else set())
    for key,sha in proof['upstream_stage_records'].items():
-    if key not in {'prepare','peptide2mol','reinvent4'} or digest(d/key/'stage.json')!=sha:raise ValueError('Upstream stage record changed after evidence revision')
+    if key not in upstream_keys or digest(d/key/'stage.json')!=sha:raise ValueError('Upstream stage record changed after evidence revision')
     require(d,key)
   frozen=proof['source']
  if frozen is not None and frozen!=source_snapshot():raise ValueError('Code differs from the recorded run version; preserve outputs and explicitly revise the affected stage')

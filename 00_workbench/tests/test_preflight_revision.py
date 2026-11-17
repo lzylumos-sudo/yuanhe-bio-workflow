@@ -203,3 +203,101 @@ def test_catalog_evidence_is_bound_to_identity_and_policy(case, field, value):
               'catalog_policy_sha256': row['risk']['catalog_policy_sha256']}
     record[field] = value
     with pytest.raises(ValueError): screen(row['smiles'], RiskRules(), [record], cfg['engine'])
+
+
+def external_case(case,monkeypatch):
+    import shutil
+    from research.assets import snapshot
+    d,_,_=case
+    monkeypatch.setattr(w,'ROOT',d.parent)
+    library=d.parent/'public.csv';library.write_text('smiles,name\nCCCCCC,synthetic-control\n')
+    cfg=w.read(d/'config.json');cfg['imported_candidates']='public.csv'
+    cfg['research'].update(ligand_states={},receptor_ensemble=[])
+    w.atomic(d/'research_assets.json',snapshot(d.parent,cfg))
+    w.atomic(d/'config.json',cfg)
+    w.atomic(d/'run.json',{'id':'case','config_sha256':w.digest(d/'config.json')})
+    for key in ('prepare','risk','availability'):complete(d,key)
+    for key in ('peptide2mol','reinvent4'):shutil.rmtree(d/key)
+    return d,library
+
+
+def test_external_library_frozen_before_execution_and_tamper_rejected(case,monkeypatch):
+    from research.assets import verify
+    d,library=external_case(case,monkeypatch)
+    assert w.read(d/'research_assets.json')[str(library)]==w.digest(library)
+    verify(d)
+    request=payload()
+    library.write_text('smiles,name\nCCO,changed\n')
+    with pytest.raises(ValueError,match='Frozen research asset changed'):verify(d)
+    with pytest.raises(ValueError,match='Frozen external library changed'):
+        w.revise_preflight('case','risk',request)
+    assert (d/'risk/stage.json').exists()
+
+
+@pytest.mark.parametrize('relative',['missing.csv','../outside.csv'])
+def test_external_library_snapshot_rejects_missing_or_outside_project(case,relative):
+    from research.assets import snapshot
+    d,_,_=case
+    outside=d.parent.parent/'outside.csv';outside.write_text('smiles\nCCO\n')
+    cfg=w.read(d/'config.json');cfg['research'].update(ligand_states={},receptor_ensemble=[])
+    cfg['imported_candidates']=relative
+    with pytest.raises(ValueError,match='External library missing or outside project'):
+        snapshot(d.parent,cfg)
+
+
+def test_external_risk_revision_preserves_skipped_generation_and_real_upstream(case,monkeypatch):
+    d,library=external_case(case,monkeypatch)
+    before=w.digest(d/'prepare/stage.json')
+    request=payload();request['risk_reviews']=[risk_review()]
+    result=w.revise_preflight('case','risk',request)
+    proof=w.read(d/result['revision'])
+    assert proof['upstream_stage_records']=={'prepare':before}
+    assert proof['external_library']['sha256']==w.digest(library)
+    assert not (d/'peptide2mol').exists() and not (d/'reinvent4').exists()
+    assert not (d/'risk').exists() and not (d/'availability').exists()
+    assert w.digest(d/'prepare/stage.json')==before
+    assert w.read(d/'reviews/risk.json')['predocking']['risk_exceptions']
+
+
+def test_external_route_review_requires_completed_risk(case,monkeypatch):
+    d,_=external_case(case,monkeypatch)
+    request=route_case(d)
+    w.atomic(d/'risk/stage.json',{'status':'pending'})
+    with pytest.raises(RuntimeError,match='Upstream stage incomplete: risk'):
+        w.revise_preflight('case','availability',request)
+
+
+def test_external_complete_route_revision_without_generation(case,monkeypatch):
+    d,_=external_case(case,monkeypatch)
+    request=route_case(d)
+    result=w.revise_preflight('case','availability',request)
+    proof=w.read(d/result['revision'])
+    assert set(proof['upstream_stage_records'])=={'prepare','risk'}
+    assert not (d/'peptide2mol').exists() and not (d/'reinvent4').exists()
+    assert w.read(d/'reviews/availability.json')['predocking']['route_reviews']
+    w.verify_source(d)
+    w.atomic(d/'risk/records.json',[{'changed':True}])
+    with pytest.raises(RuntimeError,match='Upstream artifacts missing or modified'):w.verify_source(d)
+
+
+def test_external_mode_still_checks_completed_generator_hashes(case,monkeypatch):
+    d,_=external_case(case,monkeypatch)
+    w.atomic(d/'reinvent4/records.json',[]);complete(d,'reinvent4')
+    w.atomic(d/'reinvent4/records.json',[{'changed':True}])
+    with pytest.raises(RuntimeError,match='Upstream artifacts missing or modified'):
+        revision.context('case','risk')
+
+
+def test_external_mode_cannot_hide_partial_generator_outputs(case,monkeypatch):
+    d,_=external_case(case,monkeypatch)
+    w.atomic(d/'reinvent4/candidates.json',[{'partial':True}])
+    with pytest.raises(ValueError,match='Incomplete generator evidence'):
+        revision.context('case','risk')
+
+
+def test_legacy_unfrozen_external_library_cannot_gain_retroactive_evidence(case,monkeypatch):
+    d,library=external_case(case,monkeypatch)
+    frozen=w.read(d/'research_assets.json');frozen.pop(str(library))
+    w.atomic(d/'research_assets.json',frozen)
+    with pytest.raises(ValueError,match='not frozen at run creation'):
+        revision.context('case','risk')

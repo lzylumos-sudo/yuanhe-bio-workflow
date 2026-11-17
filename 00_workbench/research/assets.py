@@ -4,6 +4,12 @@ from pathlib import Path
 def snapshot(root,cfg):
     from webui.workflow import digest
     rc=cfg['research'];paths=set()
+    imported=cfg.get('imported_candidates')
+    if imported:
+        library=(root/imported).resolve()
+        if not library.is_relative_to(root.resolve()) or not library.is_file():
+            raise ValueError('External library missing or outside project')
+        paths.add(str(library))
     if rc.get('external_library',rc.get('supplier_library','')):paths.add(rc.get('external_library',rc.get('supplier_library','')))
     pc=rc['predocking'];paths.add(pc['rules_path'])
     sc=pc.get('engine',{}).get('synthesis',{}).get('scscore_path')
