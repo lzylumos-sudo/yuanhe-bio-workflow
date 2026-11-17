@@ -6,6 +6,8 @@ PATH = Path(__file__).resolve().parents[1] / 'configs/research_synthesis.json'
 
 def defaults(profile='research_dual_blackwell'):
     cfg = json.loads(PATH.read_text())
+    # Runtime resource option; preserve the versioned scientific protocol defaults.
+    cfg['peptide_gpu_memory_mib'] = 0
     if profile == 'smoke':
         cfg.update(profile='smoke', peptide_attempts=20, core_limit=2, reinvent_attempts=40,
                    generated_unique_limit=20, external_limit=20, initial_limit=40,

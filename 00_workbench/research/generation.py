@@ -1,4 +1,5 @@
 """Single-device generation leases, with explicit CPU fallback reporting."""
+from contextlib import ExitStack
 from .resources import detect,gpu_lease,disk_guard
 
 def sample_reinvent(adapter,kwargs,path,cfg):
@@ -9,10 +10,10 @@ def sample_reinvent(adapter,kwargs,path,cfg):
     available=[g for g in detect(path)['gpus'] if g['allocatable']]
     if cfg['reinvent_device']!='cpu':
         for gpu in available:
-            try:
-                with gpu_lease(gpu):
-                    return adapter(**kwargs,device='cuda:0',environment={**environment,'CUDA_VISIBLE_DEVICES':gpu['uuid']})
-            except BlockingIOError:continue
+            with ExitStack() as lease:
+                try:lease.enter_context(gpu_lease(gpu))
+                except BlockingIOError:continue
+                return adapter(**kwargs,device='cuda:0',environment={**environment,'CUDA_VISIBLE_DEVICES':gpu['uuid']})
         if cfg['reinvent_device']=='cuda':raise RuntimeError('No authorized free GPU for REINVENT4')
     atomic(path/'reinvent_cpu_fallback.json',{'reason':'CPU explicitly selected or no authorized unallocated GPU','device':'cpu'})
     return adapter(**kwargs,device='cpu',environment={**environment,'CUDA_VISIBLE_DEVICES':''})
@@ -28,17 +29,17 @@ def sample_peptide(adapter,kwargs,path,cfg=None):
         return g['allocatable'] if budget==0 else budget<g['total_mib'] and g['free_mib']>=budget+1024
     for gpu in detect(path)['gpus']:
         if not eligible(gpu):continue
-        try:
-            with gpu_lease(gpu):
-                latest=next((g for g in detect(path)['gpus'] if g['uuid']==gpu['uuid']),None)
-                if latest is None or not eligible(latest):continue
-                environment={'CUDA_VISIBLE_DEVICES':gpu['uuid']}
-                if budget:environment['YUANHE_PEPTIDE_GPU_MEMORY_MIB']=str(budget)
-                atomic(path/'peptide_gpu_allocation.json',{'device':latest,'pytorch_allocator_limit_mib':budget or None,
-                    'reserve_mib':1024 if budget else None,'policy':'explicit_bounded_allocation' if budget else 'idle_device',
-                    'scope':'PyTorch allocator limit only; other CUDA allocations and applications are not capped'})
-                return adapter(**kwargs,environment=environment)
-        except BlockingIOError:continue
+        with ExitStack() as lease:
+            try:lease.enter_context(gpu_lease(gpu))
+            except BlockingIOError:continue
+            latest=next((g for g in detect(path)['gpus'] if g['uuid']==gpu['uuid']),None)
+            if latest is None or not eligible(latest):continue
+            environment={'CUDA_VISIBLE_DEVICES':gpu['uuid']}
+            if budget:environment['YUANHE_PEPTIDE_GPU_MEMORY_MIB']=str(budget)
+            atomic(path/'peptide_gpu_allocation.json',{'device':latest,'pytorch_allocator_limit_mib':budget or None,
+                'reserve_mib':1024 if budget else None,'policy':'explicit_bounded_allocation' if budget else 'idle_device',
+                'scope':'PyTorch allocator limit only; other CUDA allocations and applications are not capped'})
+            return adapter(**kwargs,environment=environment)
     raise GenerationResourceUnavailable('No authorized GPU with sufficient free memory for Peptide2Mol; model was not started')
 
 def guarded_sample(adapter,kwargs,path,cfg,kind):

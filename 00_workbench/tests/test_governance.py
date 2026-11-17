@@ -14,6 +14,14 @@ from yuanhe.records import new_run_id, sync
 from webui import workflow, server
 
 
+@pytest.fixture(autouse=True)
+def isolate_administrator_runtime_configuration(monkeypatch):
+    """Protocol unit tests exercise repository defaults, not host-specific model assets."""
+    read=workflow.read
+    runtime=ROOT/'deployment/runtime.json'
+    monkeypatch.setattr(workflow,'read',lambda path,default=None: {} if Path(path)==runtime else read(path,default))
+
+
 def test_registry_maps_to_real_exports_and_protocols():
     assert validate()['modules'] == 6
     assert validate_sources() == {'valid': True}
@@ -155,7 +163,7 @@ def test_missing_worker_marks_manifest_failed_and_releases_lease(tmp_path,monkey
     from research import resources
     # Reach the missing-worker path independently of the CI runner's free space.
     # Keep the real guard; only this test's resource reader reports ample space.
-    monkeypatch.setattr(resources,'shutil',SimpleNamespace(disk_usage=lambda path: SimpleNamespace(free=100*1024**3)))
+    monkeypatch.setattr(resources.shutil,'disk_usage',lambda path: SimpleNamespace(free=100*1024**3))
     monkeypatch.setattr(workflow,'RUNS',tmp_path)
     rid=workflow.create({'chem_python':'/missing/worker/python'})['id']
     with pytest.raises(FileNotFoundError):workflow.start(rid,'prepare')

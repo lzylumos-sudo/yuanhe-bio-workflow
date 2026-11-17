@@ -61,3 +61,59 @@ def test_prelaunch_resource_failure_is_retryable_but_partial_is_not(tmp_path,mon
     kwargs['output_dir'].mkdir();(kwargs['output_dir']/'partial').write_text('preserve')
     with pytest.raises(RuntimeError,match='Unexpected output'):
         generation.guarded_sample(lambda **k:None,kwargs,tmp_path,{},'peptide2mol')
+
+
+@pytest.mark.parametrize('kind',['peptide2mol','reinvent4'])
+def test_adapter_blocking_error_never_restarts_or_claims_zero_attempts(tmp_path,monkeypatch,kind):
+    import json
+    from contextlib import contextmanager
+    import yuanhe.runtime
+    devices=[{**gpu(7000),'uuid':f'gpu-{i}','allocatable':True} for i in range(2)]
+    monkeypatch.setattr(generation,'detect',lambda p:{'gpus':devices})
+    monkeypatch.setattr(generation,'disk_guard',lambda *args:None)
+    monkeypatch.setattr(yuanhe.runtime,'runtime_env',lambda *args,**kwargs:{})
+    entered=[];released=[];calls=[]
+    @contextmanager
+    def lease(device):
+        entered.append(device['uuid'])
+        try:yield
+        finally:released.append(device['uuid'])
+    monkeypatch.setattr(generation,'gpu_lease',lease)
+    def adapter(**kwargs):
+        calls.append(kwargs)
+        raise BlockingIOError('model output operation failed after entry')
+    kwargs={'output_dir':tmp_path/'model','budget':2,'executable':sys.executable}
+    cfg={'peptide_gpu_memory_mib':4096,'reinvent_device':'auto'}
+    with pytest.raises(BlockingIOError,match='model output'):
+        generation.guarded_sample(adapter,kwargs,tmp_path,cfg,kind)
+    assert len(calls)==1
+    assert entered==released==['gpu-0']
+    record=json.loads(next((tmp_path/'generation_ledger').glob('*.json')).read_text())
+    assert record['status']=='reserved'
+    assert 'completed_attempts' not in record
+    assert not (tmp_path/'reinvent_cpu_fallback.json').exists()
+    with pytest.raises(RuntimeError,match='Interrupted batch reservation'):
+        generation.guarded_sample(adapter,kwargs,tmp_path,cfg,kind)
+    assert len(calls)==1
+
+
+@pytest.mark.parametrize('kind',['peptide2mol','reinvent4'])
+def test_busy_lease_still_allows_next_gpu_before_adapter_entry(tmp_path,monkeypatch,kind):
+    from contextlib import contextmanager
+    import yuanhe.runtime
+    devices=[{**gpu(7000),'uuid':f'gpu-{i}','allocatable':True} for i in range(2)]
+    monkeypatch.setattr(generation,'detect',lambda p:{'gpus':devices})
+    monkeypatch.setattr(generation,'disk_guard',lambda *args:None)
+    monkeypatch.setattr(yuanhe.runtime,'runtime_env',lambda *args,**kwargs:{})
+    @contextmanager
+    def lease(device):
+        if device['uuid']=='gpu-0':raise BlockingIOError('GPU lease occupied')
+        yield
+    monkeypatch.setattr(generation,'gpu_lease',lease)
+    calls=[]
+    def adapter(**kwargs):calls.append(kwargs);return kwargs
+    cfg={'peptide_gpu_memory_mib':4096,'reinvent_device':'auto'}
+    sampler=generation.sample_peptide if kind=='peptide2mol' else generation.sample_reinvent
+    result=sampler(adapter,{'executable':sys.executable},tmp_path,cfg)
+    assert len(calls)==1
+    assert result['environment']['CUDA_VISIBLE_DEVICES']=='gpu-1'
