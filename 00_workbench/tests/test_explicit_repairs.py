@@ -71,6 +71,18 @@ top2=Topology();r=top2.addResidue('GLY',top2.addChain('A'),'1')
 n=top2.addAtom('N',element.nitrogen,r);h=top2.addAtom('H',element.hydrogen,r);top2.addBond(n,h)
 assert hydrogen_geometry(top2,[Vec3(0,0,0),Vec3(1.01,0,0)]*unit.angstrom)['passed']
 assert not hydrogen_geometry(top2,[Vec3(0,0,0),Vec3(1.8,0,0)]*unit.angstrom)['passed']
+from openmm.app import ForceField
+from scientific.receptor_repair import refine_added_atoms
+water=Topology();wr=water.addResidue('HOH',water.addChain('W'),'1')
+o=water.addAtom('O',element.oxygen,wr);h1=water.addAtom('H1',element.hydrogen,wr);h2=water.addAtom('H2',element.hydrogen,wr)
+water.addBond(o,h1);water.addBond(o,h2)
+initial=[Vec3(1,2,3),Vec3(2.2,2,3),Vec3(.8,3.2,3)]*unit.angstrom
+result,audit=refine_added_atoms(water,initial,{atom_key(o)},ForceField('tip3p.xml'))
+assert audit['passed'] and audit['fixed_original_heavy_atoms']==1
+assert max(abs(x-y) for x,y in zip(result[0].value_in_unit(unit.angstrom),[1,2,3]))<1e-12
+assert audit['final_energy_kJ_mol']<audit['initial_energy_kJ_mol']
+assert hydrogen_geometry(water,result)['passed']
+
 '''
     result=subprocess.run([python,'-B','-c',script],capture_output=True,text=True,timeout=30)
     assert result.returncode==0,result.stdout+result.stderr

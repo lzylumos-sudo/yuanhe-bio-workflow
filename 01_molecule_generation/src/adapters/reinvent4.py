@@ -160,7 +160,12 @@ def run(
         scaffold_file.write_text(scaffold_for_model + "\n", encoding="utf-8")
         config = out / "sampling.toml"
         config.write_text(render_sampling_toml(checkpoint=ckpt, scaffold_file=scaffold_file, output_csv=raw_csv, budget=budget, device=device), encoding="utf-8")
-        command = [str(exe), "--seed", str(seed), str(config)]
+        python = exe.parent / ("python.exe" if os.name == "nt" else "python")
+        if not python.is_file(): raise FileNotFoundError("REINVENT interpreter missing: " + str(python))
+        entry = Path(__file__).with_name("reinvent_source_entry.py")
+        audit = out / "import_origins.json"
+        manifest["source_entry"] = {"python": str(python), "path": str(entry), "sha256": _sha256(entry), "audit": str(audit)}
+        command = [str(python), "-I", str(entry), "--source", str(repo_path), "--audit", str(audit), "--", "--seed", str(seed), str(config)]
         started = _now(); completed = subprocess.run(command, env={**os.environ, **(environment or {})}, cwd=repo_path, text=True, capture_output=True, check=False, timeout=86400)
         manifest["commands"].append({"command": command, "cwd": str(repo_path), "started_at": started, "finished_at": _now(), "returncode": completed.returncode, "stdout": completed.stdout, "stderr": completed.stderr})
         if completed.returncode: raise RuntimeError(f"REINVENT4 failed with exit code {completed.returncode}")

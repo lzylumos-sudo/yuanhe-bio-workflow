@@ -10,7 +10,7 @@ def receptor(d,c,p,out):
  from openmm import Platform,unit
  from openmm.app import PDBFile,Modeller,ForceField
  from scientific import artifacts as integrity
- from scientific.receptor_repair import remove_reviewed_sidechains,finish_rebuild_record,hydrogen_geometry
+ from scientific.receptor_repair import remove_reviewed_sidechains,finish_rebuild_record,hydrogen_geometry,refine_added_atoms
  w.require(d,'prepare');src=d/'prepare/receptor_full.pdb'
  ph=float(p.get('pH',7.4))
  if not math.isfinite(ph) or not 0<=ph<=14:raise ValueError('pH Invalid')
@@ -45,7 +45,12 @@ def receptor(d,c,p,out):
  fixer.positions=pos*unit.nanometer
  import random
  random.seed(int(c['seed']))
- fixer.addMissingHydrogens(ph,forcefield=ForceField('amber14-all.xml','amber14/tip3p.xml'))
+ forcefield=ForceField('amber14-all.xml','amber14/tip3p.xml')
+ fixer.addMissingHydrogens(ph,forcefield=forcefield)
+ fixed_keys={(chain,residue,icode.strip(),name) for chain,residue,icode,name in before}
+ fixer.positions,refinement=refine_added_atoms(fixer.topology,fixer.positions,fixed_keys,forcefield)
+ w.atomic(out/'added_atom_refinement.json',refinement)
+ if not refinement['passed']:raise ValueError('Added heavy-atom bond geometry failed; inspect added_atom_refinement.json')
  pos=fixer.positions.value_in_unit(unit.nanometer)
  target=out/'receptor.pdb'
  with target.open('w') as f:
@@ -70,10 +75,14 @@ def receptor(d,c,p,out):
     if found is None or (role=='C' and 'OXT' not in found['atoms']) or (role=='N' and not found['nitrogen_hydrogens']):raise ValueError('Artificial terminal chemistry was not generated')
  sidechain_rebuild=finish_rebuild_record(sidechain_rebuild,reread.topology,reread.positions)
  if sidechain_rebuild:w.atomic(out/'sidechain_rebuild.json',sidechain_rebuild)
+ from sbvs2.docking.pdbqt import receptor_to_pdbqt
+ # Run the unchanged docking preparer before accepting this receptor.
+ meeko_path=receptor_to_pdbqt(target,out/'meeko_checked_receptor')
+ meeko_check={'passed':True,'pdbqt':str(meeko_path.relative_to(d)),'sha256':w.digest(meeko_path)}
  hydrogen_audit=hydrogen_geometry(reread.topology,reread.positions)
  if not hydrogen_audit['passed']:raise ValueError('Prepared hydrogen bond geometry failed')
  report.update(connectivity_output=connectivity,topology_output=topology,fragmentation=fragmentation,
-               sidechain_rebuild=sidechain_rebuild,hydrogen_geometry=hydrogen_audit,
+               sidechain_rebuild=sidechain_rebuild,hydrogen_geometry=hydrogen_audit,added_atom_refinement=refinement,meeko_check=meeko_check,
                hydrogen_forcefield=['amber14-all.xml','amber14/tip3p.xml'])
  w.atomic(out/'receptor_integrity.json',{'input':audit,'output':connectivity,'topology':topology,'fragmentation':fragmentation})
  report.update(receptor=str(target.relative_to(d)),sha256=w.digest(target),note='Construct identity and all unselected original heavy atoms preserved; explicitly selected sidechains, added atoms and artificial termini require review; no wild-type reversion')

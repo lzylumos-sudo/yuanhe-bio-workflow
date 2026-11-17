@@ -74,3 +74,46 @@ def hydrogen_geometry(topology,positions):
             bad.append({'left':list(atom_key(a)),'right':list(atom_key(b)),'distance_A':length})
     if not distances:raise ValueError('Prepared receptor has no bonded hydrogens')
     return {'passed':not bad,'bond_count':len(distances),'min_A':min(distances),'max_A':max(distances),'invalid_bonds':bad}
+
+
+def refine_added_atoms(topology,positions,fixed_heavy_keys,forcefield):
+    """Bounded CPU minimization: freeze every unselected original heavy atom."""
+    from openmm import Context,HarmonicBondForce,LocalEnergyMinimizer,Platform,VerletIntegrator,unit
+    from openmm.app import NoCutoff
+    system=forcefield.createSystem(topology,nonbondedMethod=NoCutoff,constraints=None,rigidWater=False,removeCMMotion=False)
+    fixed=[];mobile=[]
+    before=positions.value_in_unit(unit.angstrom)
+    for atom in topology.atoms():
+        if atom_key(atom) in fixed_heavy_keys:
+            system.setParticleMass(atom.index,0);fixed.append(atom.index)
+        elif atom.element and atom.element.symbol!='H':
+            mobile.append(atom)
+    integrator=VerletIntegrator(.001*unit.picoseconds)
+    context=Context(system,integrator,Platform.getPlatformByName('CPU'))
+    context.setPositions(positions)
+    initial=context.getState(getEnergy=True).getPotentialEnergy().value_in_unit(unit.kilojoules_per_mole)
+    LocalEnergyMinimizer.minimize(context,tolerance=10*unit.kilojoules_per_mole/unit.nanometer,maxIterations=500)
+    state=context.getState(getPositions=True,getEnergy=True)
+    final=state.getPotentialEnergy().value_in_unit(unit.kilojoules_per_mole)
+    result=state.getPositions();after=result.value_in_unit(unit.angstrom)
+    if not math.isfinite(initial) or not math.isfinite(final):raise ValueError('Added-atom refinement has nonfinite energy')
+    if any(math.dist(before[i],after[i])>1e-8 for i in fixed):raise ValueError('Added-atom refinement moved a protected original atom')
+    report={'method':'Amber14 CPU minimization of added/reviewed atoms and hydrogens',
+            'max_iterations':500,'tolerance_kJ_mol_nm':10,'fixed_original_heavy_atoms':len(fixed),
+            'initial_energy_kJ_mol':initial,'final_energy_kJ_mol':final,
+            'scope':'local preparation only; no structural or scientific validation claim',
+            'mobile_heavy_atoms':[{'key':list(atom_key(a)),'before_xyz_A':list(before[a.index]),
+                'after_xyz_A':list(after[a.index]),'displacement_A':math.dist(before[a.index],after[a.index])} for a in mobile]}
+    movable={a.index for a in mobile}
+    bonds=[]
+    for force in system.getForces():
+        if isinstance(force,HarmonicBondForce):
+            for i in range(force.getNumBonds()):
+                a,b,length,_=force.getBondParameters(i)
+                if a not in movable and b not in movable:continue
+                actual=math.dist(after[a],after[b]);ideal=length.value_in_unit(unit.angstrom)
+                bonds.append({'indices':[a,b],'length_A':actual,'ideal_A':ideal,'passed':abs(actual-ideal)<=.2})
+    report['mobile_heavy_bonds']=bonds
+    report['passed']=all(x['passed'] for x in bonds)
+    del context,integrator
+    return result,report
