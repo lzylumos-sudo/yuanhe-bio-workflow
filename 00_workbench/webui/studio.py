@@ -103,6 +103,22 @@ def operations(rid):
   out.append(x)
  return out[:30]
 
+def md_build_budget(existing,payload,limit):
+ """Permit an explicit retry of failed construction without a new candidate."""
+ compound=payload.get('compound_id')
+ if not compound:raise ValueError('A screening compound is required')
+ if any(not x.get('compound_id') or not x.get('id') for x in existing):raise ValueError('Existing MD system identity is incomplete')
+ prior=[x for x in existing if x['compound_id']==compound]
+ if prior:
+  if any(x.get('status')!='failed' for x in prior):raise ValueError('Existing usable or unfinished system for this compound; resume it instead of creating a repeat')
+  if payload.get('rebuild_failed') is not True or not str(payload.get('rebuild_reason','')).strip():raise ValueError('Previous construction failed. Explicitly select rebuild failed construction and record a reason; old evidence will be preserved')
+  payload={**payload,'rebuilds_failed_systems':[x['id'] for x in prior],'rebuild_reason':str(payload['rebuild_reason']).strip()[:2000]}
+ elif payload.get('rebuild_failed'):
+  raise ValueError('No failed construction exists for this compound')
+ candidates={x['compound_id'] for x in existing}
+ if compound not in candidates and len(candidates)>=limit:raise ValueError('MD candidate budget exhausted')
+ return payload
+
 def launch(rid,kind,payload):
  if kind not in {'receptor','environment','install_membrane','md_build','md_run','md_analyze','md_validation'}:raise ValueError('Unknown operation')
  d,c=config(rid);w.verify_source(d)
@@ -111,8 +127,7 @@ def launch(rid,kind,payload):
  if c.get('research') and kind=='md_build':
   if float(payload.get('production_ns',0))!=c['research']['md_production_ns']:raise ValueError('MD length differs from frozen research configuration')
   existing=[w.read(p,{}) for p in (d/'md_systems').glob('*/system.json')]
-  if any(x.get('compound_id')==payload.get('compound_id') for x in existing):raise ValueError('Existing system for this compound; resume it instead of creating a repeat')
-  if len(existing)>=c['research']['md_limit']:raise ValueError('MD candidate budget exhausted')
+  payload=md_build_budget(existing,payload,c['research']['md_limit'])
  with w._lock:
   if kind=='receptor':w.require(d,'prepare')
   if kind=='md_build':w.require(d,'screening')

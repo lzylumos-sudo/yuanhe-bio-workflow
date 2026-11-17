@@ -208,6 +208,8 @@ PB pore treatment (poretype)|PB 孔道处理（poretype）
 Orientation source or positioning rationale|取向来源或定位依据
 I reviewed membrane orientation, receptor construct and candidate pose|我已复核膜取向、受体构建体及候选构象
 Explicitly treat unqualified candidates as exploratory simulations|明确将未合格候选仅用于探索性模拟
+Rebuild previously failed construction and preserve its evidence|重新构建此前失败的体系，并保留失败证据
+Reason for rebuilding failed construction|重新构建失败体系的理由
 Preview membrane orientation|预览膜取向
 Parameterize and build membrane system|参数化并构建膜体系
 ⑤ Equilibration, production and checkpoint recovery|⑤ 平衡、生产模拟与检查点恢复
