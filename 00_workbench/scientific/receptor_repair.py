@@ -137,3 +137,53 @@ def refine_added_atoms(topology,positions,fixed_heavy_keys,forcefield):
     report['passed']=all(x['passed'] for x in bonds) and not close
     del context,integrator
     return result,report
+
+def initialize_missing_template(fixer,original_heavy,parameters):
+    """One deterministic installed residue template; only previously absent atoms move."""
+    import hashlib
+    import numpy as np
+    import pdbfixer
+    from pathlib import Path
+    from openmm import Vec3,unit
+    from openmm.app import PDBFile
+    selectors=parameters.get('template_missing_residues',[])
+    if not isinstance(selectors,list) or any(not isinstance(x,str) or not x.strip() for x in selectors):
+        raise ValueError('Missing-sidechain template selection must be author residue identifiers')
+    selectors=[x.strip() for x in selectors]
+    if len(set(selectors))!=len(selectors):raise ValueError('Duplicate missing-sidechain template selection')
+    if not selectors:return []
+    reason=parameters.get('template_reason','')
+    if not isinstance(reason,str) or not reason.strip():raise ValueError('Template initialization requires a rationale')
+    positions=fixer.positions.value_in_unit(unit.nanometer);records=[]
+    for selector in selectors:
+        residues=[r for r in fixer.topology.residues() if r.chain.id+':'+r.id+r.insertionCode.strip()==selector]
+        if len(residues)!=1:raise ValueError('Template residue missing or ambiguous: '+selector)
+        residue=residues[0]
+        if residue.name not in AMINO:raise ValueError('Template initialization supports standard amino acids only')
+        template_file=Path(pdbfixer.__file__).resolve().parent/'templates'/(residue.name+'.pdb')
+        template=PDBFile(str(template_file))
+        template_positions=template.positions.value_in_unit(unit.nanometer)
+        lookup={a.name:template_positions[a.index] for a in template.topology.atoms()}
+        original=[a for a in residue.atoms() if atom_key(a) in original_heavy and a.name in lookup and a.element.symbol!='H']
+        added=[a for a in residue.atoms() if atom_key(a) not in original_heavy and a.name not in BACKBONE and a.element and a.element.symbol!='H']
+        if len(original)<3 or not added:raise ValueError('Template initialization needs three original alignment atoms and missing sidechain atoms')
+        if any(a.name not in lookup for a in added):raise ValueError('Installed template lacks a missing atom')
+        moving=np.array([lookup[a.name] for a in original]);target=np.array([positions[a.index] for a in original])
+        origin=moving.mean(axis=0);destination=target.mean(axis=0)
+        u,sv,vt=np.linalg.svd((moving-origin).T@(target-destination))
+        if sv[1]<1e-10:raise ValueError('Original template alignment atoms are collinear')
+        correction=np.eye(3);correction[-1,-1]=np.linalg.det(u@vt)
+        rotation=u@correction@vt
+        changes=[]
+        for a in added:
+            previous=list(positions[a.index]*10)
+            xyz=(np.array(lookup[a.name])-origin)@rotation+destination
+            positions[a.index]=Vec3(*xyz)
+            changes.append({'key':list(atom_key(a)),'before_xyz_A':previous,'template_xyz_A':list(xyz*10)})
+        records.append({'selector':selector,'resname':residue.name,'reason':reason.strip(),
+            'template_file':str(template_file),'template_sha256':hashlib.sha256(template_file.read_bytes()).hexdigest(),
+            'alignment_atoms':[a.name for a in original],'alignment_rmsd_A':float(np.sqrt(np.mean(np.sum(((moving-origin)@rotation+destination-target)**2,axis=1)))*10),
+            'attempts':1,'changes':changes,'original_heavy_atoms_preserved':True,
+            'scope':'one deterministic local template initialization, not an experimental conformation'})
+    fixer.positions=positions*unit.nanometer
+    return records

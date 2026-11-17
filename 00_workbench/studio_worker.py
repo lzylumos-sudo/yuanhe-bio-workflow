@@ -10,7 +10,7 @@ def receptor(d,c,p,out):
  from openmm import Platform,unit
  from openmm.app import PDBFile,Modeller,ForceField
  from scientific import artifacts as integrity
- from scientific.receptor_repair import remove_reviewed_sidechains,finish_rebuild_record,hydrogen_geometry,refine_added_atoms
+ from scientific.receptor_repair import remove_reviewed_sidechains,finish_rebuild_record,hydrogen_geometry,refine_added_atoms,initialize_missing_template
  w.require(d,'prepare');src=d/'prepare/receptor_full.pdb'
  ph=float(p.get('pH',7.4))
  if not math.isfinite(ph) or not 0<=ph<=14:raise ValueError('pH Invalid')
@@ -43,6 +43,9 @@ def receptor(d,c,p,out):
   if key in before:pos[a.index]=before[key]
  # Complete heavy atoms first and restore the approved coordinate frame before H optimization.
  fixer.positions=pos*unit.nanometer
+ fixed_keys={(chain,residue,icode.strip(),name) for chain,residue,icode,name in before}
+ template_initialization=initialize_missing_template(fixer,fixed_keys,p)
+ w.atomic(out/'template_initialization.json',template_initialization)
  import random
  random.seed(int(c['seed']))
  forcefield=ForceField('amber14-all.xml','amber14/tip3p.xml')
@@ -86,7 +89,7 @@ def receptor(d,c,p,out):
  hydrogen_audit=hydrogen_geometry(reread.topology,reread.positions)
  if not hydrogen_audit['passed']:raise ValueError('Prepared hydrogen bond geometry failed')
  report.update(connectivity_output=connectivity,topology_output=topology,fragmentation=fragmentation,
-               sidechain_rebuild=sidechain_rebuild,hydrogen_geometry=hydrogen_audit,added_atom_refinement=refinement,meeko_check=meeko_check,
+               sidechain_rebuild=sidechain_rebuild,template_initialization=template_initialization,hydrogen_geometry=hydrogen_audit,added_atom_refinement=refinement,meeko_check=meeko_check,
                hydrogen_forcefield=['amber14-all.xml','amber14/tip3p.xml'])
  w.atomic(out/'receptor_integrity.json',{'input':audit,'output':connectivity,'topology':topology,'fragmentation':fragmentation})
  report.update(receptor=str(target.relative_to(d)),sha256=w.digest(target),note='Construct identity and all unselected original heavy atoms preserved; explicitly selected sidechains, added atoms and artificial termini require review; no wild-type reversion')

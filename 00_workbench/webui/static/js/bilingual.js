@@ -3,6 +3,9 @@
 (() => {
   'use strict';
   const catalog = Object.fromEntries(`
+Missing sidechains: one-template initialization (author chain:residue)|缺失侧链：使用一个固定模板初始化（原链名:残基号）
+Missing-sidechain template rationale|缺失侧链模板初始化依据
+template_initialization|缺失侧链模板初始化审计
 Explicitly rebuild selected sidechains (backbone and all other original heavy atoms stay fixed)|明确重建所选侧链（保留主链及其余原重原子）
 Sidechains to rebuild: author chain:residue, comma-separated (for example A:165)|待重建侧链：原链名:残基号，逗号分隔（例如 A:165）
 Side-chain reconstruction rationale|侧链重建依据

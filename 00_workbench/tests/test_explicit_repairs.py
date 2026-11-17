@@ -82,6 +82,24 @@ assert audit['passed'] and audit['fixed_original_heavy_atoms']==1
 assert max(abs(x-y) for x,y in zip(result[0].value_in_unit(unit.angstrom),[1,2,3]))<1e-12
 assert audit['final_energy_kJ_mol']<audit['initial_energy_kJ_mol']
 assert hydrogen_geometry(water,result)['passed']
+import pdbfixer
+from pathlib import Path
+from openmm.app import PDBFile
+from scientific.receptor_repair import initialize_missing_template
+template=PDBFile(str(Path(pdbfixer.__file__).resolve().parent/'templates/LYS.pdb'))
+res=list(template.topology.residues())[0]
+fixed={atom_key(a) for a in template.topology.atoms() if a.name in ('N','CA','C','O','CB')}
+xyz=template.positions.value_in_unit(unit.nanometer)
+original=[Vec3(*v) for v in xyz]
+for a in template.topology.atoms():
+ if atom_key(a) not in fixed:xyz[a.index]+=Vec3(2,3,4)
+mock=SimpleNamespace(topology=template.topology,positions=xyz*unit.nanometer)
+audit=initialize_missing_template(mock,fixed,{'template_missing_residues':[res.chain.id+':'+res.id],'template_reason':'deterministic fixture'})
+assert audit[0]['attempts']==1 and len(audit[0]['template_sha256'])==64
+assert {x['key'][3] for x in audit[0]['changes']}=={'CG','CD','CE','NZ'}
+for a in template.topology.atoms():
+ assert max(abs(x-y) for x,y in zip(mock.positions[a.index].value_in_unit(unit.nanometer),original[a.index]))<1e-10
+
 
 '''
     result=subprocess.run([python,'-B','-c',script],capture_output=True,text=True,timeout=30)
