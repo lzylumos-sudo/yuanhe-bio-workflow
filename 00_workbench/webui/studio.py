@@ -105,6 +105,7 @@ def operations(rid):
 
 def md_build_budget(existing,payload,limit):
  """Permit an explicit retry of failed construction without a new candidate."""
+ payload={key:value for key,value in payload.items() if key not in {'rebuild_of','rebuilds_failed_systems'}}
  compound=payload.get('compound_id')
  if not compound:raise ValueError('A screening compound is required')
  if any(not x.get('compound_id') or not x.get('id') for x in existing):raise ValueError('Existing MD system identity is incomplete')

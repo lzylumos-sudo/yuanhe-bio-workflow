@@ -4,6 +4,28 @@ from contextlib import ExitStack
 from pathlib import Path
 from .resources import detect,disk_guard,gpu_lease,md_gpu_admission_policy as gpu_admission_policy,md_gpu_eligible as gpu_eligible
 
+PHASES=('em','nvt','npt','npt_soft','production')
+
+def phase_records_complete(folder):
+    """Routing hint only; the child revalidates hashes, steps and checkpoints."""
+    from webui import workflow as w
+    phases=w.read(folder/'progress.json',{}).get('phases',{})
+    return all(phases.get(name,{}).get('status')=='completed' and phases[name].get('files') for name in PHASES)
+
+def copy_runtime_package(package):
+    """Keep runtime imports aligned with the official standalone MD package."""
+    from webui import workflow as w
+    files={Path('scientific')/name:w.UI/'scientific'/name for name in ('__init__.py','artifacts.py','membrane.py','md_cli.py')}
+    files.update({Path('yuanhe')/src.name:src for src in (w.UI/'yuanhe').glob('*.py')})
+    for name in ('VERSION','configs/module_registry.yaml','configs/protocol_registry.yaml'):
+        files[Path(name)]=w.ROOT/name
+    files.update({Path('configs/schemas')/src.name:src for src in (w.ROOT/'configs/schemas').glob('*.json')})
+    for name,src in files.items():
+        target=package/name;target.parent.mkdir(parents=True,exist_ok=True)
+        if target.exists() and w.digest(target)!=w.digest(src):raise ValueError('Standalone MD dependency changed: '+str(name))
+        if not target.exists():shutil.copyfile(src,target)
+    w.atomic(package/'SOURCE_FILES.json',{str(name):w.digest(src) for name,src in files.items()})
+
 def run(d,c,out):
     from webui import workflow as w
     rc=c['research'];ids=c.get('md_system_ids',[])
@@ -23,9 +45,10 @@ def run(d,c,out):
     disk_guard(d,rc)
     observed=detect(d)
     gpus=[g for g in observed['gpus'] if gpu_eligible(g,policy)][:rc['md_concurrency']]
+    cpu_ready=[ident for ident in ids if ident not in inherited and phase_records_complete(d/'md_systems'/ident)]
     tasks=queue.Queue()
     for ident in ids:
-        if ident not in inherited:tasks.put(ident)
+        if ident not in inherited and ident not in cpu_ready:tasks.put(ident)
     state={ident:{'status':'queued','target_ns':rc['md_production_ns']} for ident in ids}
     records=[inherited[ident] for ident in ids if ident in inherited];lock=threading.Lock()
     for ident in ids:
@@ -38,13 +61,33 @@ def run(d,c,out):
             'gpu_rechecks':rechecks})
     w.atomic(out/'systems.json',records)
     persist()
-    if not gpus and any(ident not in inherited for ident in ids):
+    if not gpus and not tasks.empty():
         raise ValueError('No authorized GPU satisfies the recorded admission policy; MD remains queued')
     package=out/'standalone_md';package.mkdir(exist_ok=True)
-    for name in ('__init__.py','artifacts.py','membrane.py','md_cli.py'):
-        dest=package/'scientific'/name;dest.parent.mkdir(exist_ok=True);shutil.copyfile(w.UI/'scientific'/name,dest)
+    copy_runtime_package(package)
     driver=package/'run.py'
-    driver.write_text('import json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path(__file__).resolve().parent))\nfrom scientific import membrane,artifacts\nr=json.loads(Path(sys.argv[1]).read_text());d=Path(r["run_dir"]);out=Path(r["response"]).parent\nmembrane.run(d,r["config"],{"system_id":r["system_id"],"system_reviewed":True},out)\na=membrane.analyze(d,r["config"],{"system_id":r["system_id"]},out)\nartifacts.atomic(Path(r["response"]),a)\n')
+    driver.write_text('import json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path(__file__).resolve().parent))\nfrom scientific import membrane,artifacts\nr=json.loads(Path(sys.argv[1]).read_text());d=Path(r["run_dir"]);out=Path(r["response"]).parent\nmembrane.run(d,r["config"],{"system_id":r["system_id"],"system_reviewed":True,"finalize_only":r.get("finalize_only",False)},out)\na=membrane.analyze(d,r["config"],{"system_id":r["system_id"]},out)\nartifacts.atomic(Path(r["response"]),a)\n')
+    # Completed numerical phases need only CPU evidence checks and analysis.
+    # finalize_only is authoritative in the child: incomplete/tampered files
+    # fail, and the child never falls back to launching dynamics.
+    for ident in cpu_ready:
+        folder=d/'md_systems'/ident
+        response=package/(ident+'.result.json');request=package/(ident+'.request.json')
+        state[ident].update(status='finalizing_cpu',gpu_required=False);persist()
+        try:
+            w.atomic(request,{'run_dir':str(d),'config':{**c,'timeout_seconds':rc['md_task_timeout_seconds']},'system_id':ident,'response':str(response),'finalize_only':True})
+            with (folder/'queue.log').open('a') as log:
+                subprocess.run([sys.executable,'-I',str(driver),str(request)],check=True,
+                    stdout=log,stderr=subprocess.STDOUT,pass_fds=w.lease_fds(),
+                    env={**os.environ,'CUDA_VISIBLE_DEVICES':'','PYTHONPATH':''})
+            analysis=w.read(response);quality=analysis.get('quality_observations',{})
+            if not (analysis.get('production_end_ns',0)>=rc['md_production_ns'] and quality.get('finite_trajectory') is True and not quality.get('constraint_warnings',True)):
+                raise ValueError('Saved production duration or trajectory quality check failed')
+            records.append({'system_id':ident,'compound_id':analysis['compound_id'],'analysis':analysis,'md_completed':True,'md_analysis_completed':True,'cpu_finalization':True,'files':{str(x.relative_to(d)):w.digest(x) for x in folder.rglob('*') if x.is_file()}})
+            state[ident].update(status='md_completed',completed_ns=analysis['production_end_ns'],cpu_finalization=True)
+            w.atomic(out/'systems.json',records)
+        except Exception as exc:state[ident].update(status='failed',error=str(exc))
+        persist()
     def worker(gpu):
         with ExitStack() as stack:
             try:lease=stack.enter_context(gpu_lease(gpu))
@@ -86,7 +129,7 @@ def run(d,c,out):
                     with lock:state[ident].update(status='failed',error=str(exc));persist()
                 finally:tasks.task_done()
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1,len(gpus))) as pool:
-        futures=[pool.submit(worker,gpu) for gpu in gpus]
+        futures=[pool.submit(worker,gpu) for gpu in gpus] if not tasks.empty() else []
         for future in futures:future.result()
     if len(records)!=len(ids):raise RuntimeError('Some MD jobs remain incomplete; checkpoints retained')
     return 0

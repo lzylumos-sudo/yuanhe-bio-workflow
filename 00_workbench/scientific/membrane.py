@@ -498,6 +498,41 @@ def checkpoint_probe(folder,c,meta):
  rec={'status':'passed','scope':'independent 20 ps checkpoint continuity test; not production or biological validation','first_step':5000,'planned_final_step':10000,'production_trajectory_interrupted':False,'files':{n:w.digest(probe/n) for n in ['probe.tpr','probe.cpt','probe.log','probe.gro','probe.edr','probe.xtc','first_checkpoint.json','step5000.cpt']}}
  w.atomic(evidence,rec);return rec
 
+def verify_completed_cpu(folder,meta,progress,gmx,out):
+ """Verify saved integration evidence on CPU; never call mdrun or grompp."""
+ phases=('em','nvt','npt','npt_soft','production')
+ if not all(progress.get('phases',{}).get(name,{}).get('status')=='completed' for name in phases):raise ValueError('CPU finalization requires every original phase to be completed')
+ evidence={'mode':'cpu_finalization','mdrun_invoked':False,'physical_inputs_changed':False,'phases':{}}
+ evidence_dir=out/('cpu_finalization_'+str(time.time_ns()));evidence_dir.mkdir(parents=True)
+ for phase in phases:
+  record=progress['phases'][phase];files=record.get('files',{})
+  required={phase+ext for ext in ('.tpr','.mdp','.log','.gro','.edr')}
+  if phase!='em':required|={phase+'.cpt',phase+'.xtc'}
+  if not required.issubset(files):raise ValueError('Completed phase lacks required evidence: '+phase)
+  for name,sha in files.items():
+   if Path(name).name!=name or not (folder/name).is_file() or w.digest(folder/name)!=sha:raise ValueError('Saved phase artifact validation failed: '+phase)
+  recipe=mdp(phase,meta['parameters'],meta['parameters'].get('replica_seed',17))
+  if (folder/(phase+'.mdp')).read_text()!=recipe:raise ValueError('Saved phase protocol differs: '+phase)
+  if w.digest(folder/(phase+'.tpr'))!=record.get('tpr_sha256'):raise ValueError('Saved phase TPR differs: '+phase)
+  check_completion(folder,phase,recipe)
+  item={'artifact_hashes_verified':True,'log_step_or_convergence_verified':True}
+  if phase!='em':
+   dump=subprocess.run([gmx,'dump','-cp',str(folder/(phase+'.cpt'))],capture_output=True,text=True,timeout=60,check=False)
+   (evidence_dir/(phase+'.checkpoint.txt')).write_text(dump.stdout+'\n'+dump.stderr)
+   if dump.returncode:raise ValueError('Checkpoint cannot be parsed: '+phase)
+   found=re.search(r'^\s*step\s*=\s*(\d+)\s*$',dump.stdout,re.M)
+   expected=int(re.search(r'^nsteps\s*=\s*(\d+)',recipe,re.M).group(1))
+   if not found or int(found.group(1))!=expected:raise ValueError('Checkpoint step differs from frozen duration: '+phase)
+   item.update(checkpoint_step=int(found.group(1)),expected_step=expected)
+  evidence['phases'][phase]=item
+ probe=folder/'checkpoint_acceptance';acceptance=w.read(probe/'acceptance.json',{})
+ if acceptance.get('status')!='passed' or not acceptance.get('files'):raise ValueError('Independent checkpoint acceptance evidence missing')
+ for name,sha in acceptance['files'].items():
+  if Path(name).name!=name or not (probe/name).is_file() or w.digest(probe/name)!=sha:raise ValueError('Independent checkpoint evidence changed')
+ evidence['independent_checkpoint_evidence_verified']=True;evidence['passed']=True
+ w.atomic(evidence_dir/'verification.json',evidence)
+ return {'path':str((evidence_dir/'verification.json').relative_to(folder.parent.parent)),'sha256':w.digest(evidence_dir/'verification.json')}
+
 def run(d,c,p,out):
  folder=system_dir(d,p.get('system_id'));meta=w.read(folder/'system.json')
  if not meta or meta.get('status') not in {'built','completed'}:raise ValueError('System construction has not succeeded')
@@ -514,7 +549,9 @@ def run(d,c,p,out):
  progress['fingerprint']=fingerprint
  progress['execution_source_revision']=w.read(d/'active_source_revision.json',meta.get('source_revision'))
  progress['engine_sha256']=w.digest(gmx)
- execute([gmx,'--version'],folder,60)
+ if p.get('finalize_only'):
+  meta['cpu_finalization']=verify_completed_cpu(folder,meta,progress,gmx,out)
+ else:execute([gmx,'--version'],folder,60)
  phases=['em','nvt','npt','npt_soft','production'];previous='system.gro'
  for phase in phases:
   record=progress['phases'].get(phase,{})

@@ -33,3 +33,7 @@ def test_failed_status_cannot_hide_existing_md_evidence():
  record={**old(),'has_md_evidence':True}
  with pytest.raises(ValueError,match='checkpoint'):
   md_build_budget([record],{'compound_id':'C1','rebuild_failed':True,'rebuild_reason':'x'},1)
+
+def test_rebuild_lineage_is_server_generated():
+ result=md_build_budget([],{'compound_id':'C1','rebuild_of':['forged'],'rebuilds_failed_systems':['forged']},1)
+ assert 'rebuild_of' not in result and 'rebuilds_failed_systems' not in result

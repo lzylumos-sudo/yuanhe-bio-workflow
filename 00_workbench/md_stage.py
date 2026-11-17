@@ -25,11 +25,8 @@ def run_legacy(d,c,out):
   # Exercise the independently exportable engine in a child interpreter.
   # It has no webui import path and uses explicit run/config/system inputs.
   package=out/'standalone_md';package.mkdir(exist_ok=True)
-  for name in ['__init__.py','artifacts.py','membrane.py','md_cli.py']:
-   target=package/'scientific'/name;target.parent.mkdir(exist_ok=True)
-   source=w.UI/'scientific'/name
-   if target.exists() and w.digest(target)!=w.digest(source):raise ValueError('Standalone MD source changed')
-   if not target.exists():shutil.copy2(source,target)
+  from research.md_queue import copy_runtime_package
+  copy_runtime_package(package)
   request=package/(ident+'.request.json');response=package/(ident+'.result.json')
   w.atomic(request,{'run_dir':str(d),'config':c,'system_id':ident,'response':str(response),'source_files':{str(x.relative_to(package)):w.digest(x) for x in (package/'scientific').glob('*.py')}})
   driver=package/'run.py'
