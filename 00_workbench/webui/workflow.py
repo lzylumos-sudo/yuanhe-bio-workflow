@@ -70,6 +70,19 @@ def _screen_revision_allowed(name):
 def _md_revision_allowed(name):
  return _screen_revision_allowed(name) or name.startswith("05_molecular_dynamics/modules/") or name in {str(UI.relative_to(ROOT))+'/'+x for x in ('scientific/membrane.py','scientific/artifacts.py','scientific/md_cli.py','scientific/validation.py','md_stage.py','studio_worker.py','webui/studio.py')}
 
+def completed_upstream_keys(d,*,screening=False):
+ # External-library runs may legitimately omit generation; any attempted or
+ # materialized generation stage must still be verified, including mixed runs.
+ cfg=read(d/'config.json',{});research=cfg.get('research') or {}
+ supplied=read(d/'reviews/risk.json',{}).get('imported_candidates') or cfg.get('imported_candidates') or research.get('external_library') or research.get('supplier_library')
+ keys=['prepare']
+ for key in ('peptide2mol','reinvent4'):
+  if not supplied or (d/key/'stage.json').exists() or (d/key/'candidates.json').exists():keys.append(key)
+ if cfg.get('research') or cfg.get('predocking'):keys.extend(('risk','availability'))
+ keys.append('docking')
+ if screening:keys.append('screening')
+ return keys
+
 def continue_md(rid):
  """Audit MD-only changes without recreating or relabeling upstream results."""
  d=run_dir(rid)
@@ -77,7 +90,7 @@ def continue_md(rid):
   if _active:raise RuntimeError('A calculation is still active')
   lease=acquire_compute()
   try:
-   upstream={k:require(d,k) for k in ('prepare','peptide2mol','reinvent4','docking','screening')}
+   upstream={k:require(d,k) for k in completed_upstream_keys(d,screening=True)}
    initial=read(d/'source_snapshot.json');current=source_snapshot()
    previous=read(d/'active_source_revision.json')
    if previous:
@@ -127,7 +140,7 @@ def rescreen(rid):
    previous=read(d/'screening/stage.json',{})
    if previous and previous.get('status') not in {'completed','failed','cancelled','blocked'}:
     raise ValueError('Screening must be stopped before revision')
-   upstream={key:require(d,key) for key in ('prepare','peptide2mol','reinvent4','docking')}
+   upstream={key:require(d,key) for key in completed_upstream_keys(d)}
    initial=read(d/'source_snapshot.json');current=source_snapshot()
    changed={k for k in set(initial)|set(current) if initial.get(k)!=current.get(k)}
    if any(not _screen_revision_allowed(k) for k in changed):raise ValueError('Upstream computation code changed; results cannot be reused')

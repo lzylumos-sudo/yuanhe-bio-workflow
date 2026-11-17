@@ -76,3 +76,33 @@ def test_revision_before_first_screen_preserves_upstream(stopped):
  proof=w.read(next((d/'source_revisions').glob('*.json')))
  assert proof['previous_screening_stage_sha256'] is None
  w.verify_source(d)
+
+
+def external_case(d):
+ w.atomic(d/'config.json',{'imported_candidates':'public.csv','research':{'external_limit':1}})
+ for name in ('prepare','risk','availability','docking','screening'):
+  w.atomic(d/name/'stage.json',{'status':'completed','config_sha256':w.digest(d/'config.json'),'artifacts':{}})
+ for name in ('peptide2mol','reinvent4'):(d/name/'stage.json').unlink()
+
+def test_external_rescreen_verifies_actual_chain_without_inventing_generation(stopped):
+ d,_=stopped;external_case(d)
+ assert w.rescreen('case')['stage']=='screening'
+ proof=w.read(next((d/'source_revisions').glob('*.json')))
+ assert set(proof['upstream_stage_records'])=={'prepare','risk','availability','docking'}
+ assert not (d/'peptide2mol/stage.json').exists()
+ assert not (d/'reinvent4/stage.json').exists()
+
+def test_external_md_continuation_verifies_actual_chain(stopped):
+ d,_=stopped;external_case(d)
+ result=w.continue_md('case')
+ assert result['upstream_stages']==['prepare','risk','availability','docking','screening']
+
+def test_mixed_or_partial_generation_cannot_be_silently_skipped(stopped):
+ d,_=stopped;external_case(d)
+ w.atomic(d/'reinvent4/candidates.json',[{'smiles':'CC'}])
+ with pytest.raises(RuntimeError,match='reinvent4'):w.rescreen('case')
+ assert (d/'screening/stage.json').exists()
+
+def test_external_requires_risk_and_availability_evidence(stopped):
+ d,_=stopped;external_case(d);(d/'availability/stage.json').unlink()
+ with pytest.raises(RuntimeError,match='availability'):w.rescreen('case')
