@@ -210,6 +210,11 @@ I reviewed membrane orientation, receptor construct and candidate pose|我已复
 Explicitly treat unqualified candidates as exploratory simulations|明确将未合格候选仅用于探索性模拟
 Rebuild previously failed construction and preserve its evidence|重新构建此前失败的体系，并保留失败证据
 Reason for rebuilding failed construction|重新构建失败体系的理由
+Not applicable: one trajectory|不适用：仅一条轨迹
+Potential energy / kJ mol⁻¹|势能 / kJ mol⁻¹
+Pressure / bar|压力 / bar
+Residue RMSF / Å|残基 RMSF / Å
+Hover, tap, or use ← → to inspect recorded values.|悬停、点击或使用左右方向键查看记录值。
 If every simulation phase is complete, starting this stage only verifies saved hashes, step counts and checkpoints, then analyzes on CPU. Incomplete or changed evidence is rejected; no new dynamics are launched by CPU finalization.|如果所有模拟阶段均已完成，再启动本阶段只会核验保存的哈希、步数和检查点，然后在 CPU 上分析。缺失或被改动的证据会被拒绝；CPU 收尾不会重新运行动力学。
 Membrane orientation preview: wireframes represent layers around the center ±15 Å ; actual thickness depends on the selected lipid|膜取向预览：线框表示中心上下15 Å的参考层，实际膜厚取决于所选膜脂。
 Preview membrane orientation|预览膜取向
