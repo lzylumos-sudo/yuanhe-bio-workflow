@@ -18,13 +18,31 @@ def within(d,p):
 
 def upload(payload):
  name=Path(payload.get('name','')).name
- if not name.lower().endswith('.pdb'):raise ValueError('Structure uploads currently accept PDB; Please export PDB format')
- content=payload.get('text','')
- if not isinstance(content,str) or len(content.encode())>8*1024*1024:raise ValueError('Maximum structure file size 8 MB')
- if not any(l.startswith('ATOM  ') for l in content.splitlines()):raise ValueError('File contains no PDB atom records')
- dest=w.ROOT/'inputs'/f'{uuid.uuid4().hex}.pdb';dest.parent.mkdir(exist_ok=True)
+ content=payload.get('text','');kind=payload.get('kind','structure')
+ if not isinstance(content,str) or len(content.encode('utf-8'))>8*1024*1024:raise ValueError('Maximum input file size 8 MB')
+ if kind=='structure':
+  if not name.lower().endswith('.pdb'):raise ValueError('Structure uploads currently accept PDB; Please export PDB format')
+  if not any(l.startswith('ATOM  ') for l in content.splitlines()):raise ValueError('File contains no PDB atom records')
+  suffix='.pdb';key='structure';count=None
+ elif kind=='candidates':
+  import csv,io
+  if not name.lower().endswith('.csv'):raise ValueError('External molecules require a CSV file with a smiles column')
+  try:
+   reader=csv.DictReader(io.StringIO(content.lstrip('\ufeff')),strict=True)
+   headers=reader.fieldnames or []
+   if 'smiles' not in headers or len(headers)!=len(set(headers)):raise ValueError('CSV requires one exact smiles column and unique column names')
+   count=0
+   for row in reader:
+    count+=1
+    if None in row or any(value is None for value in row.values()):raise ValueError('CSV row column count does not match its header')
+    if not row['smiles'].strip():raise ValueError('CSV contains an empty smiles field')
+   if not count:raise ValueError('CSV contains no molecule rows')
+  except csv.Error as exc:raise ValueError('Malformed CSV: '+str(exc)) from exc
+  suffix='.csv';key='imported_candidates'
+ else:raise ValueError('Unknown upload kind')
+ dest=w.ROOT/'inputs'/f'{uuid.uuid4().hex}{suffix}';dest.parent.mkdir(exist_ok=True)
  dest.write_text(content,encoding='utf-8')
- return {'structure':str(dest.relative_to(w.ROOT)),'name':name,'sha256':w.digest(dest)}
+ return {key:str(dest.relative_to(w.ROOT)),'name':name,'sha256':w.digest(dest),'rows':count,'chemistry_validated':False}
 
 def core(rid,seed_id):
  from rdkit import Chem

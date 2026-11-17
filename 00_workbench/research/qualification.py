@@ -56,7 +56,7 @@ def external_rows(root,path,limit):
         rows=({'smiles':Chem.MolToSmiles(m,isomericSmiles=True),**m.GetPropsAsDict()} for m in Chem.SDMolSupplier(str(source)) if m is not None)
         handle=None
     else:
-        handle=source.open()
+        handle=source.open(encoding="utf-8-sig")
         rows=csv.DictReader(handle) if source.suffix.lower()=='.csv' else ({'smiles':line.split()[0]} for line in handle if line.strip())
     try:
         for index,row in enumerate(rows):

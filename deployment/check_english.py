@@ -12,6 +12,8 @@ HAN = re.compile(r'[\u3400-\u9fff\uf900-\ufaff]')
 # The public demo intentionally ships Chinese and English copy together.
 # Keep filename, syntax, JSON and license integrity checks for these files.
 BILINGUAL_DEMO_PREFIX = '06_websites/01_public_demo/yuanhe-public/'
+# User-requested Chinese/English presentation catalog; machine data remain English.
+BILINGUAL_UI_FILES = {'00_workbench/webui/static/js/bilingual.js', 'deployment/SUDO_WEB_SERVER_ZH.md'}
 
 def main():
     names = subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=ROOT).decode().split('\0')
@@ -28,7 +30,7 @@ def main():
             source = path.read_text(encoding='utf-8-sig')
         except UnicodeDecodeError:
             continue
-        bilingual_demo = name.startswith(BILINGUAL_DEMO_PREFIX)
+        bilingual_demo = name.startswith(BILINGUAL_DEMO_PREFIX) or name in BILINGUAL_UI_FILES
         if HAN.search(source) and not bilingual_demo:
             errors.append(name + ': untranslated text')
         try:
