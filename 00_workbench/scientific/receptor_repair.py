@@ -92,14 +92,14 @@ def refine_added_atoms(topology,positions,fixed_heavy_keys,forcefield):
     context=Context(system,integrator,Platform.getPlatformByName('CPU'))
     context.setPositions(positions)
     initial=context.getState(getEnergy=True).getPotentialEnergy().value_in_unit(unit.kilojoules_per_mole)
-    LocalEnergyMinimizer.minimize(context,tolerance=10*unit.kilojoules_per_mole/unit.nanometer,maxIterations=500)
-    state=context.getState(getPositions=True,getEnergy=True)
+    LocalEnergyMinimizer.minimize(context,tolerance=10*unit.kilojoules_per_mole/unit.nanometer,maxIterations=2000)
+    state=context.getState(getPositions=True,getEnergy=True,getForces=True)
     final=state.getPotentialEnergy().value_in_unit(unit.kilojoules_per_mole)
     result=state.getPositions();after=result.value_in_unit(unit.angstrom)
     if not math.isfinite(initial) or not math.isfinite(final):raise ValueError('Added-atom refinement has nonfinite energy')
     if any(math.dist(before[i],after[i])>1e-8 for i in fixed):raise ValueError('Added-atom refinement moved a protected original atom')
     report={'method':'Amber14 CPU minimization of added/reviewed atoms and hydrogens',
-            'max_iterations':500,'tolerance_kJ_mol_nm':10,'fixed_original_heavy_atoms':len(fixed),
+            'max_iterations':2000,'tolerance_kJ_mol_nm':10,'fixed_original_heavy_atoms':len(fixed),
             'initial_energy_kJ_mol':initial,'final_energy_kJ_mol':final,
             'scope':'local preparation only; no structural or scientific validation claim',
             'mobile_heavy_atoms':[{'key':list(atom_key(a)),'before_xyz_A':list(before[a.index]),
@@ -114,6 +114,26 @@ def refine_added_atoms(topology,positions,fixed_heavy_keys,forcefield):
                 actual=math.dist(after[a],after[b]);ideal=length.value_in_unit(unit.angstrom)
                 bonds.append({'indices':[a,b],'length_A':actual,'ideal_A':ideal,'passed':abs(actual-ideal)<=.2})
     report['mobile_heavy_bonds']=bonds
-    report['passed']=all(x['passed'] for x in bonds)
+    radii={'C':.76,'N':.71,'O':.66,'S':1.05,'P':1.07}
+    bonded={frozenset((a.index,b.index)) for a,b in topology.bonds()}
+    heavy=[a for a in topology.atoms() if a.element and a.element.symbol!='H']
+    close=[];seen=set()
+    for a in mobile:
+        for b in heavy:
+            pair=frozenset((a.index,b.index))
+            if a==b or pair in bonded or pair in seen:continue
+            seen.add(pair)
+            if a.element.symbol not in radii or b.element.symbol not in radii:
+                raise ValueError('Unsupported element in added-heavy-atom proximity audit')
+            threshold=1.3*(radii[a.element.symbol]+radii[b.element.symbol])
+            distance=math.dist(after[a.index],after[b.index])
+            if distance<threshold:close.append({'left':list(atom_key(a)),'right':list(atom_key(b)),
+                'distance_A':distance,'minimum_A':threshold})
+    forces=state.getForces().value_in_unit(unit.kilojoules_per_mole/unit.nanometer)
+    movable_indices=[a.index for a in topology.atoms() if a.index not in fixed]
+    report['maximum_mobile_force_kJ_mol_nm']=max((math.sqrt(sum(v*v for v in forces[i])) for i in movable_indices),default=0)
+    report['nonbonded_heavy_proximity']={'criterion':'nonbonded distance >= 1.3 * sum(Cordero covalent radii); coarse false-bond guard, not a steric-energy validation',
+        'checked_pairs':len(seen),'close_pairs':close,'passed':not close}
+    report['passed']=all(x['passed'] for x in bonds) and not close
     del context,integrator
     return result,report

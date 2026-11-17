@@ -50,7 +50,7 @@ def receptor(d,c,p,out):
  fixed_keys={(chain,residue,icode.strip(),name) for chain,residue,icode,name in before}
  fixer.positions,refinement=refine_added_atoms(fixer.topology,fixer.positions,fixed_keys,forcefield)
  w.atomic(out/'added_atom_refinement.json',refinement)
- if not refinement['passed']:raise ValueError('Added heavy-atom bond geometry failed; inspect added_atom_refinement.json')
+ if not refinement['passed']:raise ValueError('Added heavy-atom bond/proximity geometry failed; inspect added_atom_refinement.json')
  pos=fixer.positions.value_in_unit(unit.nanometer)
  target=out/'receptor.pdb'
  with target.open('w') as f:
@@ -75,10 +75,14 @@ def receptor(d,c,p,out):
     if found is None or (role=='C' and 'OXT' not in found['atoms']) or (role=='N' and not found['nitrogen_hydrogens']):raise ValueError('Artificial terminal chemistry was not generated')
  sidechain_rebuild=finish_rebuild_record(sidechain_rebuild,reread.topology,reread.positions)
  if sidechain_rebuild:w.atomic(out/'sidechain_rebuild.json',sidechain_rebuild)
- from sbvs2.docking.pdbqt import receptor_to_pdbqt
+ try:
+  from sbvs2.docking.pdbqt import receptor_to_pdbqt
+  import meeko,importlib.metadata
+ except ImportError as error:
+  raise RuntimeError('Receptor preparation requires RDKit and Meeko in the selected runtime interpreter: '+sys.executable) from error
  # Run the unchanged docking preparer before accepting this receptor.
  meeko_path=receptor_to_pdbqt(target,out/'meeko_checked_receptor')
- meeko_check={'passed':True,'pdbqt':str(meeko_path.relative_to(d)),'sha256':w.digest(meeko_path)}
+ meeko_check={'passed':True,'runtime_python':sys.executable,'meeko_version':importlib.metadata.version('meeko'),'pdbqt':str(meeko_path.relative_to(d)),'sha256':w.digest(meeko_path)}
  hydrogen_audit=hydrogen_geometry(reread.topology,reread.positions)
  if not hydrogen_audit['passed']:raise ValueError('Prepared hydrogen bond geometry failed')
  report.update(connectivity_output=connectivity,topology_output=topology,fragmentation=fragmentation,

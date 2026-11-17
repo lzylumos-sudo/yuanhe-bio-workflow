@@ -443,11 +443,35 @@ Save path edits before checking. This checks dependencies, model hashes, configu
 Code and model availability do not establish real computational acceptance. Historical scaffolds are not counted as model outputs.|代码及模型可用不等于实际计算验收通过；历史核心不会计入模型输出。
 `.trim().split('\n').map(line => { const split=line.indexOf('|');return [line.slice(0,split),line.slice(split+1)]; }));
   catalog['Independent modules | Yuanhe Bio']='独立模块｜元核生物';
+  // Stage descriptions and report headings only; records and machine values stay unchanged.
+  Object.assign(catalog, {
+    'Separate protein and peptide; retain full receptor and local pocket':'分离蛋白与肽，保留完整受体及局部口袋',
+    'Real model sampling and chemistry checks':'真实模型采样与化学结构检查',
+    'Expand candidate molecules after core review':'复核核心后扩展候选分子',
+    'Structure standardization and deduplication; rule matching, exclusion and human review':'结构标准化与去重；规则匹配、排除及人工复核',
+    'AI toxicity, SA and SCScore, bounded retrosynthesis and diversity ranking':'AI 毒性预测、SA 与 SCScore、限定预算的逆合成搜索及多样性排序',
+    'AI toxicity, SA and SCScore, bounded retrosynthesis, and diversity ranking':'AI 毒性预测、SA 与 SCScore、限定预算的逆合成搜索及多样性排序',
+    'AutoDock Vina batch docking':'AutoDock Vina 批量对接',
+    'CPU · affinity / kcal mol-1 · lower is better':'CPU · Vina 对接评分 / kcal mol-1 · 越低越优（不等于实验亲和力）',
+    'Quality control, binding-mode and diversity screening':'质量控制、结合模式与多样性筛选',
+    'Membrane minimization, equilibration, production and trajectory analysis':'膜体系能量最小化、平衡、生产模拟及轨迹分析',
+    'stage':'阶段（stage）',
+    'Stage':'阶段',
+    'substage':'子阶段（substage）',
+    'added_atom_refinement':'新增原子局部优化检查（added_atom_refinement）',
+    'meeko_check':'Meeko 受体转换检查（meeko_check）',
+    'sidechain_rebuild':'侧链重建记录（sidechain_rebuild）',
+    'hydrogen_geometry':'氢原子几何检查（hydrogen_geometry）',
+    'hydrogen_forcefield':'加氢力场（hydrogen_forcefield）'
+  });
+
   const keys={version:'配置版本',profile:'运行档位',peptide_attempts:'Peptide2Mol 尝试次数',core_limit:'核心数量上限',reinvent_attempts:'REINVENT 尝试次数',generated_unique_limit:'生成唯一分子上限',external_limit:'外部分子上限',initial_limit:'初筛上限',refine_limit:'精筛上限',review_limit:'复核上限',md_limit:'MD 候选上限',md_production_ns:'MD 生产时长 / ns',md_replicas:'每候选轨迹数',md_concurrency:'MD 并发数',wetlab_min:'湿实验交接数量下限',wetlab_max:'湿实验交接数量上限',generation_workers:'生成进程数',reinvent_device:'REINVENT 设备',vina_workers:'Vina 并发数',vina_cpu:'每个 Vina 的 CPU 线程',vina_thread_budget:'Vina 总线程预算',initial:'初筛设置',refine:'精筛设置',selection_mode:'选择方式',risk_rules:'风险规则',risk_rules_review:'风险规则复核',receptor_ensemble:'受体集合',disk_reserve_gb:'磁盘保留空间 / GB',estimated_md_gb_per_candidate:'每候选预估 MD 空间 / GB',predocking:'对接前筛查配置',ligand_states:'配体状态',md_task_timeout_seconds:'MD 任务超时 / 秒',external_library:'外部分子库',peptide_gpu_memory_mib:'Peptide GPU 分配上限 / MiB',md_gpu_min_free_mib:'MD 准入空闲显存 / MiB',compound_id:'化合物 ID',molecule_id:'分子 ID',pose_id:'构象 ID',smiles:'SMILES',decision:'决策',labels:'标签',status_labels:'状态标签',severity:'严重程度',reason:'原因',qualification:'资格状态',tier:'层级',evidence_score:'证据分数',status:'状态',connectivity:'连通性',topology:'拓扑',fragmentation:'片段处理'};
   Object.entries(keys).forEach(([key,label])=>catalog[key]=label+'（'+key+'）');
   const status={pending:'尚未运行',running:'运行中',completed:'已完成',failed:'失败',blocked:'已阻断',cancelled:'已停止',interrupted:'已中断',built:'已构建',building:'构建中',queued:'已排队',unverified:'尚未验证',not_run:'未运行',available:'可用'};
   const action={run:'运行',build:'构建',analyze:'分析',receptor:'受体准备',md_build:'膜体系构建',md_run:'MD 运行',md_analyze:'轨迹分析',environment:'环境检查'};
   const patterns=[
+    [/^(.+) · Current substage:(.+)$/,m=>`${catalog[m[1]]||m[1]} · 当前子阶段：${m[2]}`],
+
     [/^(\d+) \/ (\d+) stages$/,m=>`${m[1]} / ${m[2]} 个阶段`],
     [/^(Center|Side lengths) ([XYZ]) \/ Å$/,m=>`${m[1]==='Center'?'中心':'边长'} ${m[2]} / Å`],
     [/^Membrane (center|normal) ([XYZ])( \/ Å)?$/,m=>`膜${m[1]==='center'?'中心':'法向量'} ${m[2]}${m[3]||''}`],
