@@ -153,7 +153,7 @@ def apply_receptor(rid,payload):
  if not payload.get('reviewed'):raise ValueError('Review protonation, residues and termini')
  values={} if c.get('research') else {k:c[k] for k in w.REVIEW_FIELDS['docking'] if k in c}
  values['docking_receptor']=str(path.relative_to(d));values['docking_box']=payload['box']
- values['receptor_review']={'sha256':result['sha256'],'pH':result['pH'],'reviewed':True,'operation':op,'fragmentation':result.get('fragmentation'),'connectivity':integrity}
+ values['receptor_review']={'sha256':result['sha256'],'pH':result['pH'],'reviewed':True,'operation':op,'fragmentation':result.get('fragmentation'),'connectivity':integrity,'sidechain_rebuild':result.get('sidechain_rebuild'),'hydrogen_geometry':result.get('hydrogen_geometry'),'hydrogen_forcefield':result.get('hydrogen_forcefield')}
  w.review(rid,'docking',values)
  return {'saved':True}
 

@@ -8,8 +8,9 @@ from webui.studio import within
 def receptor(d,c,p,out):
  from pdbfixer import PDBFixer
  from openmm import Platform,unit
- from openmm.app import PDBFile,Modeller
+ from openmm.app import PDBFile,Modeller,ForceField
  from scientific import artifacts as integrity
+ from scientific.receptor_repair import remove_reviewed_sidechains,finish_rebuild_record,hydrogen_geometry
  w.require(d,'prepare');src=d/'prepare/receptor_full.pdb'
  ph=float(p.get('pH',7.4))
  if not math.isfinite(ph) or not 0<=ph<=14:raise ValueError('pH Invalid')
@@ -26,17 +27,26 @@ def receptor(d,c,p,out):
  fixer=PDBFixer(filename=str(preparation_source),platform=Platform.getPlatformByName('CPU'))
  initial_topology=integrity.peptide_topology_audit(fixer.topology,fixer.positions)
  if not initial_topology['passed']:raise ValueError('Explicit receptor topology still contains a long peptide bond')
+ sidechain_rebuild=remove_reviewed_sidechains(fixer,p)
+ if sidechain_rebuild:w.atomic(out/'sidechain_rebuild.json',sidechain_rebuild)
  fixer.findMissingResidues();fixer.findNonstandardResidues();fixer.findMissingAtoms()
  report={'pH':ph,'input_sha256':w.digest(src),'missing_residues':str(fixer.missingResidues),'nonstandard_residues':str(fixer.nonstandardResidues),'missing_heavy_atoms':{r.id:[x.name for x in a] for r,a in fixer.missingAtoms.items()},'missing_terminal_atoms':{r.id:a for r,a in fixer.missingTerminals.items()},'mutations':'preserved','scientific_review_required':True,'connectivity_input':audit,'fragmentation':fragmentation}
  w.atomic(out/'result.json',report)
  if fixer.missingResidues or fixer.nonstandardResidues:raise ValueError('Missing or nonstandard residues require review; no automatic rebuilding or deletion')
  if fixer.missingAtoms and not p.get('repair_sidechains'):raise ValueError('Missing side-chain heavy atoms; review the report and explicitly allow completion')
  before={(a.residue.chain.id,a.residue.id,a.residue.insertionCode,a.name):v.value_in_unit(unit.nanometer) for a,v in zip(fixer.topology.atoms(),fixer.positions) if a.element and a.element.symbol!='H'}
- fixer.addMissingAtoms(seed=c['seed']);fixer.addMissingHydrogens(ph)
+ if len(before)!=sum(a.element is not None and a.element.symbol!='H' for a in fixer.topology.atoms()):raise ValueError('Ambiguous original heavy-atom author identifiers')
+ fixer.addMissingAtoms(seed=c['seed'])
  pos=fixer.positions.value_in_unit(unit.nanometer)
  for a in fixer.topology.atoms():
   key=(a.residue.chain.id,a.residue.id,a.residue.insertionCode,a.name)
   if key in before:pos[a.index]=before[key]
+ # Complete heavy atoms first and restore the approved coordinate frame before H optimization.
+ fixer.positions=pos*unit.nanometer
+ import random
+ random.seed(int(c['seed']))
+ fixer.addMissingHydrogens(ph,forcefield=ForceField('amber14-all.xml','amber14/tip3p.xml'))
+ pos=fixer.positions.value_in_unit(unit.nanometer)
  target=out/'receptor.pdb'
  with target.open('w') as f:
   if fragmentation:f.write(integrity.FRAGMENT_REMARK+'\n')
@@ -58,9 +68,15 @@ def receptor(d,c,p,out):
    for role,key in [('C','C_terminal'),('N','N_terminal')]:
     expected=gap[key];found=next((t for t in termini if t['role']==role and t['chain']==expected['chain'] and t['residue']==expected['residue'] and t['insertion_code'].strip()==expected['insertion_code']),None)
     if found is None or (role=='C' and 'OXT' not in found['atoms']) or (role=='N' and not found['nitrogen_hydrogens']):raise ValueError('Artificial terminal chemistry was not generated')
- report.update(connectivity_output=connectivity,topology_output=topology,fragmentation=fragmentation)
+ sidechain_rebuild=finish_rebuild_record(sidechain_rebuild,reread.topology,reread.positions)
+ if sidechain_rebuild:w.atomic(out/'sidechain_rebuild.json',sidechain_rebuild)
+ hydrogen_audit=hydrogen_geometry(reread.topology,reread.positions)
+ if not hydrogen_audit['passed']:raise ValueError('Prepared hydrogen bond geometry failed')
+ report.update(connectivity_output=connectivity,topology_output=topology,fragmentation=fragmentation,
+               sidechain_rebuild=sidechain_rebuild,hydrogen_geometry=hydrogen_audit,
+               hydrogen_forcefield=['amber14-all.xml','amber14/tip3p.xml'])
  w.atomic(out/'receptor_integrity.json',{'input':audit,'output':connectivity,'topology':topology,'fragmentation':fragmentation})
- report.update(receptor=str(target.relative_to(d)),sha256=w.digest(target),note='Construct and existing heavy-atom coordinates preserved; new side chains and termini require review; no WT reversion to wild type')
+ report.update(receptor=str(target.relative_to(d)),sha256=w.digest(target),note='Construct identity and all unselected original heavy atoms preserved; explicitly selected sidechains, added atoms and artificial termini require review; no wild-type reversion')
  return report
 
 def environment(d,c,p,out):

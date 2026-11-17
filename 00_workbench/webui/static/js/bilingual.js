@@ -3,6 +3,10 @@
 (() => {
   'use strict';
   const catalog = Object.fromEntries(`
+Explicitly rebuild selected sidechains (backbone and all other original heavy atoms stay fixed)|明确重建所选侧链（保留主链及其余原重原子）
+Sidechains to rebuild: author chain:residue, comma-separated (for example A:165)|待重建侧链：原链名:残基号，逗号分隔（例如 A:165）
+Side-chain reconstruction rationale|侧链重建依据
+Existing sidechains are not rebuilt automatically. Selected sidechains are local models, not recovered experimental conformations. Amber14 prepares hydrogens after original heavy atoms are fixed.|不会自动重建现有侧链；所选侧链是局部模型，不代表恢复实验构象。固定原重原子后使用 Amber14 准备氢原子。
 Yuanhe Bio|元核生物
 Yuanhe Bio Platform|元核生物平台
 AI-Driven Drug Discovery Platform|人工智能药物发现平台

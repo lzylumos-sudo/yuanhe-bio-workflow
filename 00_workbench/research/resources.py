@@ -1,5 +1,5 @@
 """Conservative runtime detection and cross-process GPU leases; no preemption."""
-import contextlib, csv, fcntl, os, shutil, subprocess, tempfile
+import contextlib, csv, fcntl, os, re, shutil, stat, subprocess, tempfile
 from pathlib import Path
 
 def detect(path):
@@ -42,9 +42,21 @@ def disk_guard(path,cfg,additional_bytes=0):
 
 @contextlib.contextmanager
 def gpu_lease(gpu):
-    # UUID prevents ambiguity between CUDA visibility masks in separate processes.
-    path=Path(tempfile.gettempdir())/('yuanhe-gpu-'+gpu['uuid']+'.lock')
-    handle=path.open('a+')
+    # Administrator-scoped shared namespace; never follow per-attempt TMPDIR.
+    root=Path(os.environ.get('YUANHE_GPU_LOCK_DIR','/tmp'))
+    if not root.is_absolute() or root.is_symlink():raise ValueError('GPU lock directory must be an absolute real directory')
+    if not root.is_dir():raise ValueError('GPU lock directory must be provisioned by the administrator')
+    info=root.stat()
+    if info.st_uid not in (0,os.getuid()) or (info.st_mode & stat.S_IWOTH and not info.st_mode & stat.S_ISVTX):
+        raise ValueError('Unsafe GPU lock directory ownership or permissions')
+    uid=gpu['uuid']
+    if not isinstance(uid,str) or not re.fullmatch(r'[A-Za-z0-9_-]+',uid):raise ValueError('Invalid GPU UUID')
+    path=root/('yuanhe-gpu-'+uid+'.lock')
+    fd=os.open(path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)
+    info=os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid():
+        os.close(fd);raise ValueError('Unsafe GPU lock file')
+    handle=os.fdopen(fd,'a+')
     try:
         fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
         yield handle

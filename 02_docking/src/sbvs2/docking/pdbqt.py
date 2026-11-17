@@ -11,9 +11,13 @@ def receptor_to_pdbqt(prepared_pdb: str | Path, out_stem: str | Path) -> Path:
     exe = shutil.which("mk_prepare_receptor.py") or str(Path(sys.executable).parent / "mk_prepare_receptor.py")
     r = subprocess.run([sys.executable, exe, "--read_pdb", str(prepared_pdb), "-o", str(out_stem), "-p"],
                        capture_output=True, text=True)
+    stdout_log = Path(str(out_stem) + ".preparation.stdout.log")
+    stderr_log = Path(str(out_stem) + ".preparation.stderr.log")
+    stdout_log.write_text(r.stdout, encoding="utf-8")
+    stderr_log.write_text(r.stderr, encoding="utf-8")
     out = Path(str(out_stem) + ".pdbqt")
     if r.returncode != 0 or not out.is_file() or out.stat().st_size == 0:
-        raise RuntimeError(f"RECEPTOR_PDBQT_FAILED: {(r.stdout + r.stderr)[-600:]}")
+        raise RuntimeError(f"RECEPTOR_PDBQT_FAILED: {(r.stdout + r.stderr)[-600:]} Full logs: {stdout_log}, {stderr_log}")
     return out
 
 

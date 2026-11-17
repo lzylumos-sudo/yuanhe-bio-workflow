@@ -31,6 +31,11 @@
       "previous_sha256": "4f17aad7f00e70773e1bcfd7ff743b5a5eb399a0ebf2eb8d96b827e9497a4751",
       "sha256": "105731e4794e6c0f2d130bb657b47e429b24c52d92c46d2159ea795ee965b366",
       "reason": "Record historical commit 516cead7ef82505e00ae25fd7cd4ca2b039a841d: reword the returned limitations string to request review and experimental reference assessment. Trajectory analysis, numerical metrics, thresholds and simulation parameters are unchanged; explanatory output text changes."
+    },
+    "02_docking/src/sbvs2/docking/pdbqt.py": {
+      "previous_sha256": "f05d328f5c92491a6905cb559a3c991b211922de0052430f551572f5744dd4e6",
+      "sha256": "9392f2d2b866d3c407c727e904bb15cb249533571a223bb3e9a68ac4bb23656a",
+      "reason": "Preserve complete Meeko stdout and stderr beside prepared files and link them from failure messages; receptor chemistry, Meeko arguments and docking thresholds are unchanged."
     }
   }
 }
