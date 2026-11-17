@@ -8,6 +8,7 @@ def defaults(profile='research_dual_blackwell'):
     cfg = json.loads(PATH.read_text())
     # Runtime resource option; preserve the versioned scientific protocol defaults.
     cfg['peptide_gpu_memory_mib'] = 0
+    cfg['md_gpu_min_free_mib'] = 0
     if profile == 'smoke':
         cfg.update(profile='smoke', peptide_attempts=20, core_limit=2, reinvent_attempts=40,
                    generated_unique_limit=20, external_limit=20, initial_limit=40,
@@ -36,6 +37,10 @@ def resolve(value=None):
         if type(cfg[key]) not in (float,int) or not math.isfinite(cfg[key]) or cfg[key] <= 0: raise ValueError(key+' must be finite and positive')
     if type(cfg['peptide_gpu_memory_mib']) is not int or cfg['peptide_gpu_memory_mib'] < 0:
         raise ValueError('peptide_gpu_memory_mib must be a nonnegative integer; 0 retains idle-device policy')
+    if type(cfg['md_gpu_min_free_mib']) is not int or cfg['md_gpu_min_free_mib'] < 0:
+        raise ValueError('md_gpu_min_free_mib must be a nonnegative integer; 0 retains idle-device policy')
+    if cfg['md_gpu_min_free_mib'] and cfg['md_concurrency'] != 1:
+        raise ValueError('Explicit shared GPU admission requires md_concurrency=1')
     if cfg['md_replicas'] != 1: raise ValueError('One production trajectory per compound required')
     for low, high in [('core_limit','peptide_attempts'),('generated_unique_limit','reinvent_attempts'),
                       ('refine_limit','initial_limit'),('review_limit','refine_limit'),('md_limit','review_limit'),
