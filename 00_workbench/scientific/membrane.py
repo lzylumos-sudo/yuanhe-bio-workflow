@@ -10,6 +10,161 @@ from . import artifacts as w
 from .artifacts import within
 
 AMINO={'ALA','ARG','ASN','ASP','ASH','CYS','CYX','GLN','GLU','GLH','GLY','HIS','HID','HIE','HIP','ILE','LEU','LYS','LYN','MET','PHE','PRO','SER','THR','TRP','TYR','VAL'}
+def topology_scope(path, structure):
+    """Reject export syntax outside this project's narrow ParmEd topology path."""
+    supported = {'defaults', 'atomtypes', 'moleculetype', 'atoms', 'bonds',
+                 'pairs', 'angles', 'dihedrals', 'settles', 'exclusions',
+                 'system', 'molecules'}
+    issues = []; section = ''; conditional = False; saw_else = False; defaults = []; pairs = []
+    molecule = None; molecule_names = set(); local_pairs = set()
+    if getattr(structure, 'unknown_functional', False):
+        issues.append('ParmEd detected an unknown functional form')
+    if any(getattr(atom.atom_type, 'nbfix', {}) for atom in structure.atoms):
+        issues.append('NBFIX overrides are unsupported')
+    for raw in path.read_text().splitlines():
+        line = raw.split(';', 1)[0].strip()
+        if not line: continue
+        if line.startswith('#'):
+            if line == '#ifdef FLEXIBLE' and not conditional: conditional = True; saw_else = False
+            elif line == '#else' and conditional and not saw_else: saw_else = True
+            elif line == '#endif' and conditional: conditional = False
+            else: issues.append('Unsupported preprocessor directive: '+line)
+            continue
+        if line.startswith('['):
+            section = line.strip('[] ').strip()
+            if section not in supported: issues.append('Unsupported topology section: '+section)
+            continue
+        fields = line.split()
+        if section == 'defaults': defaults.append(fields)
+        elif section == 'moleculetype':
+            if len(fields) != 2 or fields[1] != '3':
+                issues.append('Only nrexcl=3 molecule types are supported')
+            molecule=fields[0];local_pairs=set()
+            if molecule in molecule_names: issues.append('Duplicate molecule type: '+molecule)
+            molecule_names.add(molecule)
+        elif section == 'pairs':
+            pairs.append(fields)
+            if len(fields) not in (3, 5) or fields[2] != '1':
+                issues.append('Only standard function-1 pairs are supported')
+            try:
+                pair=tuple(sorted((int(fields[0]),int(fields[1]))))
+                if molecule is None or pair[0]<=0 or pair[0]==pair[1] or pair in local_pairs:
+                    raise ValueError('Duplicate, self, nonpositive, or unscoped pair')
+                local_pairs.add(pair)
+                if len(fields)==5 and not all(math.isfinite(float(v)) for v in fields[3:]):
+                    raise ValueError('Nonfinite explicit pair parameters')
+            except (ValueError,IndexError) as exc: issues.append(str(exc))
+    if conditional: issues.append('Unclosed FLEXIBLE conditional')
+    if len(defaults) != 1:
+        issues.append('Exactly one defaults record is required')
+    else:
+        row = defaults[0]
+        try:
+            if len(row) != 5 or row[:2] != ['1', '2'] or row[2] not in ('yes', 'no'):
+                raise ValueError('Unsupported nonbonded function/combination rule')
+            if not all(math.isfinite(float(v)) for v in row[3:]):
+                raise ValueError('Nonfinite nonbonded defaults')
+            if abs(float(row[4])-1/1.2) > 1e-6:
+                raise ValueError('Unsupported electrostatic 1-4 scale')
+            expected = 1.0 if row[2] == 'no' else 0.5
+            if abs(float(row[3])-expected) > 1e-6:
+                raise ValueError('Unsupported LJ defaults representation')
+            if row[2] == 'no' and any(len(pair) != 5 for pair in pairs):
+                raise ValueError('gen-pairs=no requires explicit sigma and epsilon for each pair')
+        except (ValueError, IndexError) as exc: issues.append(str(exc))
+    return {'passed': not issues, 'issues': issues, 'defaults': defaults,
+            'scope': 'Restricted Amber/GAFF export; explicit pairs are audited numerically without changing scales'}
+
+
+def compare_nonbonded(source, restored):
+    """Return an audit; exceptions include exclusions, with atom indices intact.
+
+    This checks mass and nonbonded serialization only. It does not establish
+    energy, bonded-force, integrator, or scientific equivalence.
+    """
+    from openmm import unit
+    limits = {'mass_Da': 1e-5, 'charge_e': 1e-7,
+              'sigma_nm': 1e-8, 'epsilon_kJ_mol': 1e-6,
+              'charge_product_e2': 1e-7}
+    report = {'schema': 'yuanhe.gromacs-nonbonded-export/1',
+              'scope': 'particle masses, nonbonded particle parameters, and complete exception/exclusion mapping; no dynamics or scientific validation',
+              'absolute_tolerances': limits, 'maximum_absolute_deltas': {},
+              'issues': [], 'passed': False}
+    def issue(message, **details):
+        report['issues'].append({'message': message, **details})
+    def number(value, units):
+        return float(value.value_in_unit(units))
+    def match(key, a, b, **details):
+        if not math.isfinite(a) or not math.isfinite(b):
+            issue('Nonfinite parameter', parameter=key, **details); return
+        delta = abs(a-b)
+        report['maximum_absolute_deltas'][key] = max(delta, report['maximum_absolute_deltas'].get(key, 0.0))
+        if delta > limits[key]:
+            issue('Parameter differs beyond serialization tolerance', parameter=key,
+                  source=a, restored=b, absolute_delta=delta, **details)
+    count = source.getNumParticles()
+    report['source_particles'] = count
+    report['restored_particles'] = restored.getNumParticles()
+    if count != restored.getNumParticles():
+        issue('Particle count differs'); return report
+    forces = []
+    for label, system in [('source', source), ('restored', restored)]:
+        found = [f for f in system.getForces() if type(f).__name__ == 'NonbondedForce']
+        if len(found) != 1:
+            issue('Exactly one NonbondedForce is required', system=label); return report
+        standard = {'NonbondedForce', 'HarmonicBondForce', 'HarmonicAngleForce',
+                    'PeriodicTorsionForce', 'CMMotionRemover'}
+        custom = [type(f).__name__ for f in system.getForces()
+                  if type(f).__name__ not in standard]
+        if custom:
+            issue('Unsupported force classes in export audit', system=label, forces=custom); return report
+        force = found[0]
+        if force.getNumParticleParameterOffsets() or force.getNumExceptionParameterOffsets():
+            issue('Parameter offsets are unsupported', system=label); return report
+        if any(system.isVirtualSite(i) for i in range(count)):
+            issue('Virtual sites are unsupported by this export audit', system=label); return report
+        if force.getNumParticles() != count:
+            issue('Force particle count differs', system=label); return report
+        forces.append(force)
+    first, second = forces
+    for i in range(count):
+        match('mass_Da', number(source.getParticleMass(i), unit.dalton),
+              number(restored.getParticleMass(i), unit.dalton), atom=i)
+        a, b = first.getParticleParameters(i), second.getParticleParameters(i)
+        for offset, key, units in [(0, 'charge_e', unit.elementary_charge),
+                                   (1, 'sigma_nm', unit.nanometer),
+                                   (2, 'epsilon_kJ_mol', unit.kilojoule_per_mole)]:
+            match(key, number(a[offset], units), number(b[offset], units), atom=i)
+    def exceptions(force, label):
+        result = {}
+        for i in range(force.getNumExceptions()):
+            a, b, q, sigma, epsilon = force.getExceptionParameters(i)
+            pair = tuple(sorted((int(a), int(b))))
+            if pair in result or pair[0] == pair[1]:
+                issue('Duplicate or self exception', system=label, pair=pair)
+            result[pair] = (number(q, unit.elementary_charge**2),
+                            number(sigma, unit.nanometer),
+                            number(epsilon, unit.kilojoule_per_mole))
+        return result
+    a, b = exceptions(first, 'source'), exceptions(second, 'restored')
+    report['source_exceptions'] = len(a); report['restored_exceptions'] = len(b)
+    missing, extra = sorted(a.keys()-b.keys()), sorted(b.keys()-a.keys())
+    report['missing_exception_count'] = len(missing); report['extra_exception_count'] = len(extra)
+    if missing or extra:
+        issue('Exception/exclusion index sets differ', missing_examples=missing[:20], extra_examples=extra[:20])
+    for pair in a.keys() & b.keys():
+        match('charge_product_e2', a[pair][0], b[pair][0], pair=pair)
+        match('epsilon_kJ_mol', a[pair][2], b[pair][2], pair=pair)
+        # Sigma has no physical contribution when both LJ epsilons are zero.
+        if a[pair][2] != 0 or b[pair][2] != 0:
+            match('sigma_nm', a[pair][1], b[pair][1], pair=pair)
+    report['zero_epsilon_sigma_policy'] = 'Sigma is ignored only for exceptions with exactly zero epsilon in both systems'
+    report['passed'] = not report['issues']
+    report['issue_count'] = len(report['issues'])
+    report['issues'] = report['issues'][:100]
+    return report
+
+
 def number(p,key,default,lo,hi):
  v=float(p.get(key,default))
  if not math.isfinite(v) or not lo<=v<=hi:raise ValueError(f'{key} must be within {lo}–{hi}')
@@ -227,6 +382,10 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  meta['lipid_charge_rounding']=normalize_lipid_rounding(model.topology,system,lipid)
  w.atomic(folder/'system.json',meta)
  structure=parmed.openmm.load_topology(model.topology,system,xyz=model.positions)
+ # ParmEd constructs atoms from element masses; preserve the source System
+ # masses explicitly rather than substituting a different mass table.
+ if len(structure.atoms)!=system.getNumParticles():raise ValueError('Export particle count differs')
+ for index,atom in enumerate(structure.atoms):atom.mass=float(system.getParticleMass(index).value_in_unit(unit.dalton))
  # Save the complete pre-export model so converter failures retain evidence.
  (folder/'system.xml').write_text(XmlSerializer.serialize(system))
  with (folder/'system.pdb').open('w') as f:PDBFile.writeFile(model.topology,model.positions,f,keepIds=True)
@@ -234,7 +393,22 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  structure.save(str(folder/'system.top'),overwrite=False);structure.save(str(folder/'system.gro'),overwrite=False)
  converted=parmed.load_file(str(folder/'system.top'),xyz=str(folder/'system.gro'))
  if not np.allclose([a.charge for a in converted.atoms],[a.charge for a in structure.atoms],atol=1e-6,rtol=0):raise ValueError('Topology conversion changed atom charges')
- if converted.defaults.comb_rule != 2 or abs(converted.defaults.fudgeQQ-1/1.2)>1e-6 or abs(converted.defaults.fudgeLJ-.5)>1e-6:raise ValueError('Incompatible GROMACS nonbonded rules')
+ # Reconstruct parameters only: no Context, energy evaluation, or dynamics.
+ # This System is discarded after the nonbonded/mass audit; bonded water
+ # terms from SETTLE reconstruction do not establish full force equivalence.
+ export_scope=topology_scope(folder/'system.top',converted)
+ w.atomic(folder/'gromacs_export_audit.json',{'passed':False,'topology_scope':export_scope})
+ if not export_scope['passed']:raise ValueError('Unsupported GROMACS export form; inspect gromacs_export_audit.json')
+ restored=converted.createSystem(nonbondedMethod=PME,nonbondedCutoff=1*unit.nanometer,constraints=None,rigidWater=False)
+ export_audit=compare_nonbonded(system,restored)
+ export_audit['topology_scope']=export_scope
+ export_audit['mass_policy']='Preserve each original OpenMM System particle mass before serialization'
+ export_audit['independence']='Same-library roundtrip audit; not independent engine or full bonded-energy equivalence'
+ w.atomic(folder/'gromacs_export_audit.json',export_audit)
+ if not export_audit['passed']:raise ValueError('GROMACS mass/nonbonded export differs; inspect gromacs_export_audit.json')
+ meta['gromacs_export_audit']={'path':'gromacs_export_audit.json','sha256':w.digest(folder/'gromacs_export_audit.json'),'passed':True,'scope':export_audit['scope']}
+ w.atomic(folder/'system.json',meta)
+ del restored
  add_restraints(folder/'system.top')
  (folder/'system.xml').write_text(XmlSerializer.serialize(system))
  with (folder/'system.pdb').open('w') as f:PDBFile.writeFile(model.topology,model.positions,f,keepIds=True)
@@ -263,7 +437,7 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  meta['net_charge_e']=sum(float(system.getForce(i).getParticleParameters(j)[0].value_in_unit(unit.elementary_charge)) for i in range(system.getNumForces()) if system.getForce(i).__class__.__name__=='NonbondedForce' for j in range(system.getNumParticles()))
  if abs(meta['net_charge_e'])>1e-3:raise ValueError('Built system is not neutral')
  if meta['residue_counts'].get('LIG')!=1:raise ValueError('Exactly one ligand required')
- meta.update(status='built',atom_count=system.getNumParticles(),groups=groups,files={name:w.digest(folder/name) for name in ['system.top','system.gro','system.prmtop','system.xml','system.pdb','index.ndx','ligand.sdf','receptor.pdb']})
+ meta.update(status='built',atom_count=system.getNumParticles(),groups=groups,files={name:w.digest(folder/name) for name in ['system.top','system.gro','system.prmtop','system.xml','system.pdb','index.ndx','ligand.sdf','receptor.pdb','gromacs_export_audit.json']})
  w.atomic(folder/'system.json',meta)
  return {'system_id':ident,'atom_count':system.getNumParticles(),'note':'Membrane and topology built; review the system before minimization/Equilibration'}
 

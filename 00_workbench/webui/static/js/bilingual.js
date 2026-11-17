@@ -420,7 +420,7 @@ Wait for receptor preparation, then reopen this wizard|请等待受体准备完�
 Orange wireframe: docking box; cyan: receptor; violet: reference peptide|橙色线框：对接盒；青色：受体；紫色：参考肽
 Box adjusted; save review to apply|对接盒已调整；保存复核后应用
 Select core atoms to preserve|选择要保留的核心原子
-Click circles beside atoms. Indices follow the actual SDF heavy-atom order; record the chemical rationale.|点击原子旁的圆圈；索引遵循实际 SDF 的重原子顺序，请记录化学依据。
+Select key atoms that must be retained. The core also automatically retains the complete ring/linker framework and shortest paths to selected atoms. Indices follow the actual SDF heavy-atom order. LibInvent requires exactly one attachment boundary; record the rationale.|选择必须保留的关键原子；核心算法还会自动保留全部环／连接骨架，以及连接关键原子的最短路径。索引遵循实际 SDF 重原子顺序。LibInvent 只接受一个连接边界，请记录理由。
 First complete Peptide2Mol Generate|请先完成 Peptide2Mol 分子生成
 Seed|种子分子
 MurJ Small-molecule inhibitor design|MurJ 小分子抑制剂设计
