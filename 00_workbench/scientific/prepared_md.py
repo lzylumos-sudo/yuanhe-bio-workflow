@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from . import artifacts as a
 from . import md_recovery as recovery
@@ -24,6 +25,84 @@ def value(text, name, cast=float):
     if not m:
         raise ValueError('TPR metadata missing: '+name)
     return cast(m[1])
+
+
+def stage_extension(gmx, parent, folder, extension_ns):
+    target = folder/'production.tpr'
+    record = folder/'extended_input.json'
+    existing_hash = a.digest(target) if target.is_file() else None
+    recorded = a.read(record)
+    if recorded is not None and existing_hash is not None:
+        if recorded.get('sha256') != existing_hash:
+            raise ValueError('Extended TPR changed')
+        return
+
+    # Old versions could leave a TPR without a digest. Regenerate from the
+    # frozen parent and verify any surviving file before adopting it.
+    with tempfile.TemporaryDirectory(dir=folder) as temporary:
+        staged = Path(temporary)/'extended.tpr'
+        log = 'convert_recovery.txt' if record.exists() or target.exists() else 'convert.txt'
+        capture([gmx,'convert-tpr','-s',parent/'production.tpr','-extend',str(extension_ns*1000),
+                 '-o',staged.resolve()],folder,log)
+        generated_hash = a.digest(staged)
+        if ((existing_hash is not None and existing_hash != generated_hash)
+                or (recorded is not None and recorded.get('sha256') != generated_hash)):
+            raise ValueError('Extended TPR differs from the frozen parent and extension')
+        if recorded is None:
+            a.atomic(record,{'sha256':generated_hash})
+        if existing_hash is None:
+            staged.replace(target)
+
+
+def continuation_logs(folder):
+    logs = sorted(folder.glob('cont1.part*.log'),key=lambda p:int(p.stem.split('.part')[-1]))
+    numbers = [int(p.stem.split('.part')[-1]) for p in logs]
+    if not numbers or numbers != list(range(numbers[0],numbers[-1]+1)):
+        raise RuntimeError('Missing continuation log segment')
+    return logs
+
+
+def audit_continuation(gmx, folder, logs, plan, stride, timeout):
+    dt = plan['dt_ps']
+    interval = stride*dt
+    origin = plan['final_time_ps']-plan['final_step']*dt
+    next_frame = (plan['resume_step']+stride-1)//stride
+    final_frame = plan['final_step']//stride
+    parts = []
+    for path in logs:
+        trajectory = path.with_suffix('.xtc')
+        if not trajectory.is_file():
+            raise RuntimeError('Missing continuation trajectory: '+trajectory.name)
+        report = path.stem+'.trajectory_check.txt'
+        output = capture([gmx,'check','-f',trajectory.name],folder,report,timeout=timeout)
+        first = re.search(r'Reading frame\s+0\s+time\s+([\d.eE+-]+)',output)
+        last = re.search(r'Last frame\s+(\d+)\s+time\s+([\d.eE+-]+)',output)
+        coords = re.search(r'^\s*Coords\s+(\d+)\b',output,re.M)
+        damaged = re.search(r'^\s*(?:warning[^\n]*?\b)?(?:incomplete (?:frame|header)|truncat(?:ed|ion)|corrupt(?:ed|ion)|fatal error)',
+                            output,re.I|re.M)
+        if not first or not last or not coords or damaged or int(coords[1])!=int(last[1])+1:
+            raise RuntimeError('Unreadable or incomplete continuation trajectory: '+trajectory.name)
+        begin, end = float(first[1]),float(last[2])
+        # gmx check prints three decimal places and XTC stores single-precision times.
+        tolerance = min(interval*.49,max(.0011,max(abs(begin),abs(end))*1.2e-7))
+        first_index = math.ceil((begin-origin-tolerance)/interval)
+        last_index = math.floor((end-origin+tolerance)/interval)
+        if (end < begin or begin < plan['resume_time_ps']-tolerance
+                or end > plan['final_time_ps']+tolerance or first_index > next_frame
+                or int(coords[1]) < last_index-first_index+1):
+            raise RuntimeError('Missing or out-of-range continuation frames: '+trajectory.name)
+        next_frame = last_index+1
+        parts.append({'trajectory':trajectory.name,'check':report,'first_ps':begin,'last_ps':end,
+                      'frames':int(coords[1])})
+    if next_frame <= final_frame:
+        raise RuntimeError('Continuation trajectory ends before the final scheduled frame')
+    # Hard stops can leave frames past the saved checkpoint. The restart's
+    # coordinates supersede the earlier tail starting at the first new frame.
+    boundary = None
+    for part in reversed(parts):
+        part['use_before_ps'] = boundary
+        boundary = part['first_ps'] if boundary is None else min(boundary,part['first_ps'])
+    return parts
 
 
 def run(d, cfg, params, source, extension_ns=None, folder=None):
@@ -62,12 +141,7 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
         if (folder/'identity.json').exists() and a.read(folder/'identity.json') != frozen:
             raise ValueError('Continuation parameters changed')
         a.atomic(folder/'identity.json', frozen)
-        if not (folder/'production.tpr').exists():
-            capture([gmx,'convert-tpr','-s',parent/'production.tpr','-extend',str(extension_ns*1000),'-o','extended.tpr'],folder,'convert.txt')
-            (folder/'extended.tpr').replace(folder/'production.tpr')
-            a.atomic(folder/'extended_input.json',{'sha256':a.digest(folder/'production.tpr')})
-        if a.read(folder/'extended_input.json',{}).get('sha256')!=a.digest(folder/'production.tpr'):
-            raise ValueError('Extended TPR changed or staging was interrupted')
+        stage_extension(gmx,parent,folder,extension_ns)
     print('Inspecting the uploaded production input', flush=True)
     dump = capture([gmx, 'dump', '-s', 'production.tpr'], folder, 'tpr_dump.txt')
     steps = value(dump, 'nsteps', int); initial = value(dump, 'init-step', int)
@@ -76,7 +150,8 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
         raise ValueError('A finite, bounded dynamics TPR is required')
     if value(dump, 'integrator', str) not in {'md', 'md-vv', 'md-vv-avek', 'sd', 'bd'}:
         raise ValueError('Upload a production dynamics TPR, not an energy minimization input')
-    if value(dump, 'nstxout-compressed', int) <= 0:
+    stride = value(dump, 'nstxout-compressed', int)
+    if stride <= 0:
         raise ValueError('TPR must record a compressed trajectory')
     plan = {'initial_step': initial, 'final_step': initial+steps, 'dt_ps': dt,
             'final_time_ps': tinit+(initial+steps)*dt, 'duration_ns': steps*dt/1000}
@@ -89,6 +164,14 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
     if (folder/'completion.json').exists():
         done = a.read(folder/'completion.json')
         if all(a.digest(folder/k) == v for k, v in done['files'].items()):
+            if initial_cpt and not done.get('trajectory_parts'):
+                logs = continuation_logs(folder)
+                if any(path.stem+ext not in done['files'] for path in logs for ext in ('.log','.xtc','.edr')):
+                    raise ValueError('Unexpected continuation artifact after completion')
+                parts = audit_continuation(gmx,folder,logs,plan,stride,recovery.timeout_seconds(cfg))
+                done['trajectory_parts'] = parts
+                done['files'].update({p['check']:a.digest(folder/p['check']) for p in parts})
+                a.atomic(folder/'completion.json',done)
             return done
         raise ValueError('Completed MD artifacts changed')
     argv = [gmx, 'mdrun', '-s', 'production.tpr', '-deffnm', prefix,
@@ -111,7 +194,7 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
             status = recovery.supervised(argv, folder, cfg, prefix, 'production.tpr', **options)
     if status:
         raise RuntimeError('MD execution failed; inspect execution.log and retained checkpoint')
-    logs = sorted(folder.glob(prefix+'.part*.log'),key=lambda p:int(p.stem.split('.part')[-1])) if initial_cpt else [folder/'production.log']
+    logs = continuation_logs(folder) if initial_cpt else [folder/'production.log']
     if not logs:
         raise RuntimeError('Missing production log')
     last = logs[-1].stem
@@ -128,13 +211,22 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
     checkpoint = capture([gmx, 'dump', '-cp', prefix+'.cpt'], folder, 'checkpoint_audit.txt')
     if value(checkpoint, 'step', int) != plan['final_step']:
         raise RuntimeError('Final checkpoint does not match planned completion')
-    capture([gmx, 'check', '-f', last+'.xtc'], folder, 'trajectory_check.txt')
+    parts = None
+    if initial_cpt:
+        parts = audit_continuation(gmx,folder,logs,plan,stride,recovery.timeout_seconds(cfg))
+        shutil.copyfile(folder/parts[-1]['check'], folder/'trajectory_check.txt')
+    else:
+        capture([gmx,'check','-f',last+'.xtc'],folder,'trajectory_check.txt',timeout=recovery.timeout_seconds(cfg))
     required = ['production.tpr', last+'.gro', prefix+'.cpt', 'checkpoint_audit.txt', 'trajectory_check.txt', 'plan.json']
     for path in logs:
         required.extend(path.stem+ext for ext in ('.log','.xtc','.edr'))
+    if parts:
+        required.extend(part['check'] for part in parts)
     done = {'status': 'completed', 'scope': 'prepared-input MD execution acceptance',
             'candidate_qualified': False, 'scientific_validation': 'not_established',
             'plan': plan, 'files': {name: a.digest(folder/name) for name in required}}
+    if parts:
+        done['trajectory_parts'] = parts
     a.atomic(folder/'completion.json', done)
     print('Completed: final step, time, checkpoint and trajectory verified', flush=True)
     return done

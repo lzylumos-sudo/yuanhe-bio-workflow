@@ -23,6 +23,18 @@
     [
       "bb5f22cbd0c28eaea34fe18c6e3b29162ff92ec7fef4cc958501ba2d365be22b",
       "9eff3f07db74321946088f7f7a99f5df353e59781a8f6f8a081bab2af6364bad"
+    ],
+    [
+      "9eff3f07db74321946088f7f7a99f5df353e59781a8f6f8a081bab2af6364bad",
+      "8eec660d25824ed0f25080e288fa5736d341022a2e6cb9a9a0a906c43e5933c2"
+    ],
+    [
+      "bb5f22cbd0c28eaea34fe18c6e3b29162ff92ec7fef4cc958501ba2d365be22b",
+      "8eec660d25824ed0f25080e288fa5736d341022a2e6cb9a9a0a906c43e5933c2"
+    ],
+    [
+      "fc8dac0abf153d1fbf40ac201869173f6d693dced737e3de5c865978250525b9",
+      "8eec660d25824ed0f25080e288fa5736d341022a2e6cb9a9a0a906c43e5933c2"
     ]
   ],
   "00_workbench/scientific/module_adapters.py": [

@@ -73,8 +73,6 @@ def run(d,c,out):
             'gpu_rechecks':rechecks})
     w.atomic(out/'systems.json',records)
     persist()
-    if not gpus and not tasks.empty():
-        raise ValueError('No authorized GPU satisfies the recorded admission policy; MD remains queued')
     package=out/'standalone_md';package.mkdir(exist_ok=True)
     package=copy_runtime_package(package)
     driver=package/'run.py'
@@ -100,6 +98,8 @@ def run(d,c,out):
             w.atomic(out/'systems.json',records)
         except Exception as exc:state[ident].update(status='finalization_failed',integration_recorded=True,error=str(exc))
         persist()
+    if not gpus and not tasks.empty():
+        raise ValueError('No authorized GPU satisfies the recorded admission policy; MD remains queued')
     def worker(gpu):
         with ExitStack() as stack:
             try:lease=stack.enter_context(gpu_lease(gpu))

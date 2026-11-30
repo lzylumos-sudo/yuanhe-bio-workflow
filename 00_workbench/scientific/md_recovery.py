@@ -92,14 +92,28 @@ class Checkpoints:
 
     def assert_owner(self):
         try:
+            tpr_path=self.source/self.tpr
+            observed=tpr_path.stat()
             same=(os.path.samestat(self.folder.stat(),os.fstat(self.fd))
                   and os.path.samestat((self.source/'.md-task.lock').stat(),self.lock_id)
                   and (self.source/'.md-task-id').read_text().strip()==self.task
-                  and os.path.samestat((self.source/self.tpr).stat(),self.tpr_stat))
+                  and os.path.samestat(observed,self.tpr_stat))
+            if same and self._tpr_stamp(observed)!=self._tpr_stamp(self.tpr_stat):
+                # cp/scp can truncate and refill an existing inode. Recheck its content
+                # before publishing another checkpoint under the original TPR digest.
+                expected=self.hashes.get(self.tpr)
+                same=(expected is not None and a.digest(tpr_path)==expected
+                      and self._tpr_stamp(tpr_path.stat())==self._tpr_stamp(observed))
+                if same:
+                    self.tpr_stat=observed
         except FileNotFoundError:
             same=False
         if not same:
             raise RuntimeError('MD work directory or booking identity was replaced; previous task stopped')
+
+    @staticmethod
+    def _tpr_stamp(info):
+        return (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
 
     def copy(self, file, immutable=False):
         if file.is_symlink() or not file.is_file():
@@ -113,6 +127,8 @@ class Checkpoints:
             shutil.copyfile(file, temp)
             after = file.stat()
             if stamp != (after.st_ino, after.st_size, after.st_mtime_ns):
+                if immutable:
+                    raise RuntimeError('TPR changed during initial backup')
                 return
             digest = a.digest(temp)
             if immutable and self.hashes.get(file.name, digest) != digest:

@@ -260,14 +260,25 @@ def build(d,c,p,out):
  if len(candidates)==1:
   return build_one(d,c,{**p,'compound_id':candidates[0]},out)
  results=[]
+ batch={'candidates':results,'planned':len(candidates)}
  for index,compound in enumerate(candidates):
   operation=out/('candidate_'+str(index+1));operation.mkdir()
   try:
    result=build_one(d,c,{**p,'compound_id':compound},operation)
    results.append({'compound_id':compound,'status':'built',**result})
-  except CandidateRejected as exc:
-   results.append({'compound_id':compound,'status':'skipped','reason':str(exc),**w.read(operation/'result.json',{})})
-  w.atomic(out/'batch.json',{'candidates':results,'planned':len(candidates)})
+  except Exception as exc:
+   rejected=isinstance(exc,CandidateRejected)
+   status='skipped' if rejected else 'failed'
+   record=w.read(operation/'result.json',{})
+   if record.get('system_id'):
+    system_file=d/'md_systems'/record['system_id']/'system.json'
+    system=w.read(system_file,{})
+    if system.get('status')=='building':
+     w.atomic(system_file,{**system,'status':status,'error':str(exc)})
+   results.append({**record,'compound_id':compound,'status':status,'reason':str(exc)})
+   if not rejected:raise
+  finally:
+   w.atomic(out/'batch.json',batch)
  if not any(row['status']=='built' for row in results):raise CandidateRejected('All selected candidates skipped; inspect batch.json')
  return {'candidates':results,'built':sum(row['status']=='built' for row in results)}
 

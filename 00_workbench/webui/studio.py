@@ -100,6 +100,8 @@ def operations(rid):
   if log.exists():
    with log.open('rb') as f:f.seek(max(0,log.stat().st_size-20000));x['log']=f.read().decode('utf-8','replace')
   x['result']=w.read(p.parent/'result.json',{})
+  if x.get('kind')=='md_build' and not x['result']:
+   x['result']=w.read(p.parent/'batch.json',{})
   out.append(x)
  return out[:30]
 
