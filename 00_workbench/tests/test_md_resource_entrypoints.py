@@ -69,7 +69,7 @@ def test_independent_worker_holds_lease_for_gpu_actions(tmp_path,monkeypatch,adm
     import module_worker
     from scientific import module_adapters,worker_processes
     calls,active=admission;d=tmp_path/'job';out=d/'operations/123';out.mkdir(parents=True)
-    req={'module':kind,'parameters':{'device':device,'md_gpu_min_free_mib':4096}}
+    req={'module':kind,'config':{'md_task_timeout_seconds':5184000},'parameters':{'device':device,'md_gpu_min_free_mib':4096}}
     monkeypatch.setattr(module_jobs,'verified',lambda rid:(d,req))
     monkeypatch.setattr(w,'source_snapshot',lambda:{})
     w.atomic(d/'source.json',{});w.atomic(out/'operation.json',{'status':'running','action':action})

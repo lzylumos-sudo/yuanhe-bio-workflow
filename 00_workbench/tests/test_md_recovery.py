@@ -79,6 +79,27 @@ def test_optking_progress_and_stall():
     assert not plateau([(i,1.5e-5) for i in range(30)])
 
 
+def test_qm_worker_is_stopped_on_high_force_plateau(tmp_path,monkeypatch):
+    sys.path.insert(0,str(workflow.ROOT/'05_molecular_dynamics'))
+    from modules.parameterization import qm_monitor
+    from types import SimpleNamespace
+    monkeypatch.setattr(qm_monitor.shutil,'disk_usage',lambda path:SimpleNamespace(free=200*1024**3))
+    script="import time,pathlib; pathlib.Path('psi4.log').write_text(''.join(f'{i} -1.0 -5e-6 o 0.0272 0.01 0.04 0.03 ~\\n' for i in range(1,31))); time.sleep(40)"
+    monkeypatch.chdir(tmp_path)
+    with (tmp_path/'driver.log').open('w') as log,pytest.raises(qm_monitor.NonConverged,match='force_plateau'):
+        qm_monitor.run_worker([sys.executable,'-c',script],tmp_path,log,{**os.environ,'PSI_SCRATCH':str(tmp_path)})
+    assert json.loads((tmp_path/'optimization.json').read_text())['status']=='force_plateau'
+    assert not (tmp_path/'charges.json').exists()
+
+def test_cluster_order_requires_sequence_not_only_elements(tmp_path):
+    from scientific.ligand_identity import cluster_atom_order
+    pdb=tmp_path/'cluster.pdb';itp=tmp_path/'ligand.itp'
+    pdb.write_text('HETATM    1  C1  LIG A   1       1.000   1.000   1.000  1.00  0.00           C\nHETATM    2  C2  LIG A   1       2.000   1.000   1.000  1.00  0.00           C\n')
+    itp.write_text('[ atoms ]\n1 c3 1 LIG C1 1 0 12\n2 c3 1 LIG C2 2 0 12\n')
+    assert cluster_atom_order(pdb,itp)==['C1','C2']
+    itp.write_text('[ atoms ]\n1 c3 1 LIG C2 1 0 12\n2 c3 1 LIG C1 2 0 12\n')
+    with pytest.raises(ValueError,match='order'):cluster_atom_order(pdb,itp)
+
 def test_package_retry_preserves_earlier_runtime(tmp_path):
     root=tmp_path/'standalone_md'
     md_queue.copy_runtime_package(root)
