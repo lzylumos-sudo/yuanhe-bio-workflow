@@ -1,0 +1,40 @@
+{
+  "00_workbench/module_worker.py": [
+    [
+      "6757328beaff38f2f1a7866180c04c4635e8f3cf13a6a1066956964415dcaf85",
+      "88c124cbd213f21919a6c1a96424626d78b906d799af1e3a422dc74b0d36632f"
+    ],
+    [
+      "af76130fc260644d7f548a13e2722df9c5f3198e38258364cac5d29a6af55156",
+      "88c124cbd213f21919a6c1a96424626d78b906d799af1e3a422dc74b0d36632f"
+    ]
+  ],
+  "00_workbench/pipeline_bridge.py": [
+    [
+      "837c69322e78b935865c9f34692b8fe66ce07878e184686d66c2226925ce77a9",
+      "7b0cc0e9e8d9ee2f70773e073b66ee5dccc2ac18bf376808c07ee059df0092c2"
+    ]
+  ],
+  "00_workbench/scientific/prepared_md.py": [
+    [
+      "fc8dac0abf153d1fbf40ac201869173f6d693dced737e3de5c865978250525b9",
+      "bb5f22cbd0c28eaea34fe18c6e3b29162ff92ec7fef4cc958501ba2d365be22b"
+    ]
+  ],
+  "00_workbench/scientific/module_adapters.py": [
+    [
+      "5d27539f36625a3c4db53081db191ac2bd308c2367afc57ae56e51b3cc92b9d9",
+      "daefdd689ad17f9d98da02b138a56fac2e5fb98428d0eed4c3671b5c84539d8f"
+    ]
+  ],
+  "00_workbench/webui/module_jobs.py": [
+    [
+      "d272ba77615e0a4218576d434ba2aa68ed770705d2e9a500c61889ecbd44dd1f",
+      "bd262d98d7850e6e79590fa92fe556c959cb4de0863c8bb4a29fdb02a8c966af"
+    ],
+    [
+      "e77956c9f3cb01eb7e5034b95024058e73ce1e4b28ce737239e36559a609d203",
+      "bd262d98d7850e6e79590fa92fe556c959cb4de0863c8bb4a29fdb02a8c966af"
+    ]
+  ]
+}

@@ -23,8 +23,12 @@ def main():
     from scientific import worker_processes
     worker_processes.install()
     try:
-        if w.read(d/'source.json') != w.source_snapshot():
+        if jobs.execution_revision(d,req['module']) != rec.get('md_execution_revision',{}):
             raise ValueError('Source changed before module execution')
+        if req['module'] in {'md','md_tpr'} and not req['config'].get('md_task_timeout_seconds'):
+            from scientific.md_recovery import timeout_seconds
+            timeout=timeout_seconds(w.defaults())
+            req={**req,'config':{**req['config'],'md_task_timeout_seconds':timeout}}
         from scientific.module_adapters import execute
         with ExitStack() as leases:
             gpu_operation=(req['module']=='md' and rec['action'] in {'build','run'}) or (req['module']=='md_tpr' and req['parameters'].get('device')=='gpu')

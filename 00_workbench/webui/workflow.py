@@ -5,7 +5,7 @@ from pathlib import Path
 UI=Path(__file__).resolve().parents[1]
 ROOT=UI.parent
 sys.path.insert(0,str(ROOT/'02_docking/src'))
-RUNS=UI/'workflow_runs'
+RUNS=Path(os.environ.get('YUANHE_WORKFLOW_RUNS',str(UI/'workflow_runs'))).resolve()
 STAGES=[('prepare','Complex preparation','Separate protein and peptide; retain full receptor and local pocket'),('peptide2mol','Peptide2Mol','Real model sampling and chemistry checks'),('reinvent4','REINVENT4','Expand candidate molecules after core review'),('risk','Substructure risk screening','Structure standardization and deduplication; rule matching, exclusion and human review'),('availability','Pre-Docking Screening','AI toxicity, SA and SCScore, bounded retrosynthesis and diversity ranking'),('docking','AutoDock Vina batch docking','CPU · affinity / kcal mol-1 · lower is better'),('screening','Virtual screening','Quality control, binding-mode and diversity screening'),('gromacs','GROMACS','Membrane minimization, equilibration, production and trajectory analysis')]
 _lock=threading.RLock(); _active={}
 
@@ -71,6 +71,15 @@ def _screen_revision_allowed(name):
 def _md_revision_allowed(name):
  return _screen_revision_allowed(name) or name.startswith("05_molecular_dynamics/modules/") or name in {str(UI.relative_to(ROOT))+'/'+x for x in ('scientific/membrane.py','research/md_queue.py','scientific/artifacts.py','scientific/md_cli.py','scientific/md_recovery.py','scientific/ligand_identity.py','scientific/validation.py','md_stage.py','studio_worker.py','webui/studio.py')}
 
+def md_changes_allowed(before,after):
+ # Shared routing files also serve upstream stages. Allow only audited byte transitions.
+ approved=read(ROOT/'docs/architecture/md_recovery_revisions.json',{})
+ for name in before.keys() | after.keys():
+  if before.get(name)==after.get(name) or _md_revision_allowed(name):continue
+  pair=[before.get(name),after.get(name)]
+  if pair not in approved.get(name,[]):return False
+ return True
+
 def completed_upstream_keys(d,*,screening=False):
  # External-library runs may legitimately omit generation; any attempted or
  # materialized generation stage must still be verified, including mixed runs.
@@ -98,7 +107,7 @@ def continue_md(rid):
     prev=d/'source_revisions'/previous['file']
     if prev.parent!=d/'source_revisions' or digest(prev)!=previous['sha256']:raise ValueError('Previous revision evidence changed')
    changed={k for k in set(initial)|set(current) if initial.get(k)!=current.get(k)}
-   if any(not _md_revision_allowed(k) for k in changed):raise ValueError('Upstream generation or docking code changed; cannot reuse')
+   if not md_changes_allowed(initial,current):raise ValueError('Upstream generation or docking code changed; cannot reuse')
    stamp=str(time.time_ns());proof={'scope':'md','reason':'UI-authorized MD continuation; original screening qualification retained',
     'initial_source_sha256':digest(d/'source_snapshot.json'),'source':current,'previous_revision':previous,
     'changes':{k:{'before':initial.get(k),'after':current.get(k)} for k in sorted(changed)},
@@ -120,7 +129,8 @@ def verify_source(d):
   changed={k for k in set(frozen)|set(proof['source']) if frozen.get(k)!=proof['source'].get(k)}
   from .preflight_revision import source_allowed as preflight_allowed
   allowed=preflight_allowed if proof.get('scope')=='preflight' else _md_revision_allowed if proof.get('scope')=='md' else _screen_revision_allowed
-  if any(not allowed(k) for k in changed):raise ValueError('Revision changes an upstream calculation')
+  permitted=md_changes_allowed(frozen,proof['source']) if proof.get('scope')=='md' else all(allowed(k) for k in changed)
+  if not permitted:raise ValueError('Revision changes an upstream calculation')
   if proof.get('scope')=='preflight':
    upstream_keys={'prepare','peptide2mol','reinvent4'} | ({'risk'} if proof.get('stage')=='availability' else set())
    for key,sha in proof['upstream_stage_records'].items():

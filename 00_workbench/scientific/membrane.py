@@ -290,6 +290,15 @@ def build_one(d,c,p,out):
  if c.get('research'):
   proof=row.get('research_receptor',{});receptor=Path(proof.get('path',''))
   if not receptor.is_file() or w.digest(receptor)!=proof.get('sha256'):raise ValueError('Selected pose receptor provenance changed')
+ if p.get('use_reviewed_md_receptor'):
+  from .ligand_identity import compare_receptors
+  reviewed=c.get('receptor_review') or {}
+  prepared=within(d,c.get('docking_receptor') or '')
+  if not reviewed.get('reviewed') or w.digest(prepared)!=reviewed.get('sha256'):
+   raise ValueError('Review the prepared MD receptor and verify its recorded hash')
+  comparison=compare_receptors(receptor,prepared)
+  p={**p,'receptor_comparison':{**comparison,'pose_receptor_sha256':w.digest(receptor),'md_receptor_sha256':w.digest(prepared),'pH':reviewed.get('pH')}}
+  receptor=prepared
  bundle=export_bundle(d/'md_handoffs'/('H_'+uuid.uuid4().hex[:12]),row,receptor,within(d,row['sdf']),p,{'gmx':c['gmx'],'seed':c['seed'],'md_task_timeout_seconds':recovery.timeout_seconds(c), **({ 'md_backup_root':c['md_backup_root']} if c.get('md_backup_root') else {})}, {'run_id':d.name,'source_revision':w.read(d/'active_source_revision.json'),'screening_stage_sha256':w.digest(d/'screening/stage.json'),'docking_stage_sha256':w.digest(d/'docking/stage.json')})
  return build_prepared(d,c,{**p,'handoff_bundle':str(bundle.relative_to(d))},out,row,within(d,row['sdf']),receptor,w.read(d/'active_source_revision.json'))
 
@@ -300,12 +309,12 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  w.atomic(out/'receptor_integrity.json',receptor_integrity)
  if not receptor_integrity['passed']:raise ValueError('Receptor peptide connectivity failed before parameterization; explicit preparation is required')
  if receptor_integrity['exploratory_fragment_marker'] and p.get('exploratory_ack') is not True:raise ValueError('Artificial receptor termini require explicit exploratory acknowledgement')
- mol=checked_pose(row.get('smiles'),ligand_path)
- recovery.check_cuda(c['gmx'])
  from openmm.app import PDBFile
  pdb=PDBFile(str(receptor))
  receptor_topology=w.peptide_topology_audit(pdb.topology,pdb.positions)
  if not receptor_topology['passed']:raise ValueError('Receptor topology contains a long peptide bond before parameterization')
+ mol=checked_pose(row.get('smiles'),ligand_path)
+ recovery.check_cuda(c['gmx'])
  import numpy as np
  from rdkit import Chem
  from openff.toolkit import Molecule
@@ -540,6 +549,30 @@ def checkpoint_probe(folder,c,meta):
  rec={'status':'passed','scope':'independent 20 ps checkpoint continuity test; not production or biological validation','first_step':5000,'planned_final_step':10000,'production_trajectory_interrupted':False,'files':{n:w.digest(probe/n) for n in ['probe.tpr','probe.cpt','probe.log','probe.gro','probe.edr','probe.xtc','first_checkpoint.json','step5000.cpt']}}
  w.atomic(evidence,rec);return rec
 
+def finished_log(folder,phase):
+ path=folder/(phase+'.log')
+ if not path.is_file():return False
+ with path.open('rb') as log:
+  log.seek(max(0,path.stat().st_size-16384))
+  return b'Finished mdrun' in log.read()
+
+def reconcile_production(folder,meta,progress,gmx,out,seed):
+ phases=progress.get('phases',{})
+ last=phases.get('production',{})
+ if last.get('status')!='running' or not finished_log(folder,'production'):return
+ names=['production'+ext for ext in ('.gro','.tpr','.mdp','.log','.cpt','.xtc','.edr')]
+ if not all((folder/name).is_file() for name in names):raise ValueError('Production recovery evidence is incomplete')
+ recipe=mdp('production',meta['parameters'],seed)
+ if (folder/'production.mdp').read_text()!=recipe or last.get('tpr_sha256')!=w.digest(folder/'production.tpr'):
+  raise ValueError('Production recovery TPR or recipe changed')
+ check_completion(folder,'production',recipe)
+ from .prepared_md import value
+ dump=subprocess.check_output([gmx,'dump','-cp',str(folder/'production.cpt')],text=True,timeout=120)
+ if value(dump,'step',int)!=value(recipe,'nsteps',int):raise ValueError('Recovery checkpoint has not reached the planned final step')
+ subprocess.run([gmx,'check','-f',str(folder/'production.xtc')],check=True,timeout=300)
+ phases['production']={**last,'status':'completed','reconciled':True,'files':{name:w.digest(folder/name) for name in names}}
+ w.atomic(folder/'progress.json',progress)
+
 def verify_completed_cpu(folder,meta,progress,gmx,out):
  """Verify saved integration evidence on CPU; never call mdrun or grompp."""
  phases=('em','nvt','npt','npt_soft','production')
@@ -591,6 +624,7 @@ def run(d,c,p,out):
  progress['fingerprint']=fingerprint
  progress['execution_source_revision']=w.read(d/'active_source_revision.json',meta.get('source_revision'))
  progress['engine_sha256']=w.digest(gmx)
+ reconcile_production(folder,meta,progress,gmx,out,seed)
  if p.get('finalize_only'):
   meta['cpu_finalization']=verify_completed_cpu(folder,meta,progress,gmx,out)
  else:

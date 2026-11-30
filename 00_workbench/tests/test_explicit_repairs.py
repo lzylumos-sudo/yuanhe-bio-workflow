@@ -102,5 +102,5 @@ for a in template.topology.atoms():
 
 
 '''
-    result=subprocess.run([python,'-B','-c',script],capture_output=True,text=True,timeout=30)
+    result=subprocess.run([python,'-B','-c',script],env={**os.environ,'PYTHONPATH':str(Path(__file__).resolve().parents[1])},capture_output=True,text=True,timeout=30)
     assert result.returncode==0,result.stdout+result.stderr

@@ -72,7 +72,7 @@ else:
  assert not any(x.residue!=y.residue and {x.name,y.name}=={'C','N'} for x,y in pdb.topology.bonds())
 print(json.dumps(report))
 '''
-    result=subprocess.run([python,'-B','-c',code,str(source),str(explicit_conect)],env={**os.environ,'CUDA_VISIBLE_DEVICES':''},capture_output=True,text=True,timeout=30)
+    result=subprocess.run([python,'-B','-c',code,str(source),str(explicit_conect)],env={**os.environ,'CUDA_VISIBLE_DEVICES':'','PYTHONPATH':str(Path(__file__).resolve().parents[1])},capture_output=True,text=True,timeout=30)
     assert result.returncode==0,result.stdout+result.stderr
 
 

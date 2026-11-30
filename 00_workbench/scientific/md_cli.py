@@ -36,7 +36,12 @@ def main():
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('action',choices=['validate','build','run','analyze']);parser.add_argument('--bundle',required=True,type=Path);parser.add_argument('--system-id');parser.add_argument('--review-system',action='store_true')
  parser.add_argument('--runtime',type=Path,help='Use the destination host runtime.json execution settings')
  parser.add_argument('--md-timeout-seconds',type=int,help='Explicit MD wall-clock limit')
+ parser.add_argument('--cluster-pdb',type=Path);parser.add_argument('--ligand-itp',type=Path)
  args=parser.parse_args();root=args.bundle.resolve();m=validate(root)
+ if args.cluster_pdb or args.ligand_itp:
+  if not (args.cluster_pdb and args.ligand_itp):parser.error('Supply both --cluster-pdb and --ligand-itp')
+  from .ligand_identity import cluster_atom_order
+  cluster_atom_order(args.cluster_pdb,args.ligand_itp)
  if args.action in {'validate','build'}:
   from .ligand_identity import checked_pose
   checked_pose(m['candidate']['smiles'],a.within(root,m['artifacts']['ligand']['path']))

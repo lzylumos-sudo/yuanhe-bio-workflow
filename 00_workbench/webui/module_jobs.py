@@ -229,11 +229,17 @@ def inventory():
             'jobs': sorted((w.read(p) for p in JOBS.glob('*/job.json')), key=lambda row: row['created'], reverse=True)[:100]}
 
 
+def execution_revision(d,kind):
+    original=w.read(d/'source.json');current=w.source_snapshot()
+    if original==current:return {}
+    if kind not in {'md','md_tpr'} or not w.md_changes_allowed(original,current):
+        raise ValueError('Source changed; create a new independent job')
+    return {k:[original.get(k),current.get(k)] for k in original.keys()|current.keys() if original.get(k)!=current.get(k)}
+
 def launch(ident, payload):
     from .scheduling import ResourceBusyError
     d, req = verified(ident)
-    if w.read(d/'source.json') != w.source_snapshot():
-        raise ValueError('Source changed; create a new independent job')
+    revision = execution_revision(d,req['module'])
     kind = req['module']; action = payload.get('action', 'build' if kind == 'md' else 'run')
     if action not in ({'build', 'run', 'analyze'} if kind == 'md' else {'run','extend'} if kind == 'md_tpr' else {'run'}):
         raise ValueError('Unsupported module action')
@@ -276,6 +282,7 @@ def launch(ident, payload):
                     raise ValueError(check['detail'])
             op = str(time.time_ns()); out = d/'operations'/op; out.mkdir(parents=True)
             w.atomic(out/'operation.json', {'action': action, 'status': 'running', 'started': time.time(),
+                      'md_execution_revision':revision,
                       'extension_ns':payload.get('extension_ns') if action=='extend' else None,
                       'system_id': system, 'system_reviewed': payload.get('system_reviewed') is True,
                       'review_reason': str(payload.get('review_reason', ''))[:4000]})

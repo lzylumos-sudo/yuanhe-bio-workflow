@@ -12,6 +12,7 @@ Side-chain reconstruction rationale|侧链重建依据
 Existing sidechains are not rebuilt automatically. Selected sidechains are local models, not recovered experimental conformations. Amber14 prepares hydrogens after original heavy atoms are fixed.|不会自动重建现有侧链；所选侧链是局部模型，不代表恢复实验构象。固定原重原子后使用 Amber14 准备氢原子。
 Extension duration / ns|延长生产时长 / ns
 Extend from verified checkpoint|从已验证的检查点续跑
+Use the reviewed hydrogenated receptor for MD|MD 使用已复核的补氢受体
 Registered screening SMILES (optional, compared with the uploaded SDF)|筛选登记 SMILES（可选，用于与上传的 SDF 核对）
 Additional reviewed candidates under the same build conditions (one ID per line, in priority order)|同条件建系的其他已复核候选 ID（按优先级，每行一个，可留空）
 Candidate ID is absent from this screening list|候选 ID 未出现在本次筛选清单

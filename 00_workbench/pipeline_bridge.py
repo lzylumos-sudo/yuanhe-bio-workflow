@@ -345,13 +345,8 @@ def stage_gromacs(d,cfg,out):
  if not cfg.get('gromacs_system_reviewed'):raise Blocked('Membrane system, force field and equilibration review required; a OpenMM solution workflow is not a substitute for GROMACS membrane simulation')
  tpr=Path(cfg.get('gromacs_tpr') or '')
  if not cfg.get('gromacs_tpr') or not tpr.is_file():raise Blocked('A constructed, equilibrated and reviewed system is required for production.tpr; Build and select a system in the membrane wizard, or import a reviewed TPR')
- shutil.copyfile(tpr,out/'production.tpr')
- command([exe,'--version'],out,60)
- from scientific.md_recovery import cuda_binary,supervised
- cuda_binary(exe,subprocess.check_output([exe,'--version'],text=True,timeout=60))
- args=[exe,'mdrun','-s','production.tpr','-deffnm','production','-nb','gpu']
- if (out/'production.cpt').exists():args+=['-cpi','production.cpt','-append']
- if supervised(args,out,cfg,'production','production.tpr',pass_fds=lease_fds()):raise RuntimeError('External TPR production failed')
+ from scientific.prepared_md import run as prepared_run
+ prepared_run(d,{**cfg,'gmx':exe},{'device':'gpu','threads':int(os.environ.get('YUANHE_MD_THREADS',4))},tpr,folder=out)
  if not (out/'production.gro').is_file() or not (out/'production.log').is_file():raise RuntimeError('GROMACS Final structure or log missing')
  atomic(out/'analysis_status.json',{'status':'not_evaluated','note':'Trajectory analysis requires receptor-specific/and ligand groups; external TPR mode only runs simulation; use the membrane wizard for integrated analysis'})
  return {'simulations_completed':1,'scientifically_validated':0}

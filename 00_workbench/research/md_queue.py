@@ -10,12 +10,16 @@ def phase_records_complete(folder):
     """Routing hint only; the child revalidates hashes, steps and checkpoints."""
     from webui import workflow as w
     phases=w.read(folder/'progress.json',{}).get('phases',{})
-    return all(phases.get(name,{}).get('status')=='completed' and phases[name].get('files') for name in PHASES)
+    if not all(phases.get(name,{}).get('status')=='completed' and phases[name].get('files') for name in PHASES[:-1]):return False
+    production=phases.get('production',{})
+    if production.get('status')=='completed':return bool(production.get('files'))
+    from scientific.membrane import finished_log
+    return production.get('status')=='running' and finished_log(folder,'production')
 
 def copy_runtime_package(package):
     """Keep runtime imports aligned with the official standalone MD package."""
     from webui import workflow as w
-    files={Path('scientific')/name:w.UI/'scientific'/name for name in ('__init__.py','artifacts.py','membrane.py','md_cli.py','md_recovery.py','ligand_identity.py')}
+    files={Path('scientific')/name:w.UI/'scientific'/name for name in ('__init__.py','artifacts.py','membrane.py','md_cli.py','md_recovery.py','ligand_identity.py','prepared_md.py')}
     files.update({Path('yuanhe')/src.name:src for src in (w.UI/'yuanhe').glob('*.py')})
     for name in ('VERSION','configs/module_registry.yaml','configs/protocol_registry.yaml'):
         files[Path(name)]=w.ROOT/name

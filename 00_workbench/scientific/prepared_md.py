@@ -26,8 +26,8 @@ def value(text, name, cast=float):
     return cast(m[1])
 
 
-def run(d, cfg, params, source, extension_ns=None):
-    folder = d/'prepared_md'; folder.mkdir(exist_ok=True)
+def run(d, cfg, params, source, extension_ns=None, folder=None):
+    folder = folder or d/'prepared_md'; folder.mkdir(exist_ok=True)
     gmx = shutil.which(cfg.get('gmx', '')) or cfg.get('gmx', '')
     if not gmx or not Path(gmx).is_file():
         raise ValueError('Configure a GROMACS executable in deployment settings')
@@ -37,7 +37,11 @@ def run(d, cfg, params, source, extension_ns=None):
     if old and old != identity:
         raise ValueError('MD input, engine or execution settings changed; resume refused')
     if not old:
-        shutil.copy2(source, folder/'production.tpr'); a.atomic(folder/'identity.json', identity)
+        staged = folder/'production.tpr'
+        if staged.exists() and a.digest(staged)!=source_hash:
+            raise ValueError('Existing production TPR differs; preserve previous output')
+        if not staged.exists():shutil.copy2(source, staged)
+        a.atomic(folder/'identity.json', identity)
     if a.digest(folder/'production.tpr') != source_hash:
         raise ValueError('Staged TPR changed')
     version = capture([gmx, '--version'], folder, 'engine.txt')
