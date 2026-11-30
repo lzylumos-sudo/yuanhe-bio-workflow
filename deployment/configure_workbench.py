@@ -59,10 +59,9 @@ def write_config(prefix, gmx, root=ROOT):
     assets = prefix / 'predocking-assets/predocking-config.json'
     if not assets.is_file():
         raise ValueError('Run install_workbench.sh synthesis first; missing ' + str(assets))
-    proc = subprocess.run([str(gmx), '--version'], capture_output=True, text=True, timeout=60)
-    if proc.returncode or not any('GPU support:' in line and 'CUDA' in line
-                                  for line in (proc.stdout + proc.stderr).splitlines()):
-        raise ValueError('Selected GROMACS does not report a working CUDA build')
+    from scientific.md_recovery import persistent,check_cuda
+    persistent(prefix)
+    gmx=check_cuda(str(gmx))
     cfg = configured(json.loads(dest.read_text()) if dest.exists() else {}, prefix, gmx,
                      json.loads(assets.read_text()), root)
     evidence = prefix / 'evidence'

@@ -125,6 +125,7 @@ def launch(rid,kind,payload):
  if kind not in {'receptor','environment','install_membrane','md_build','md_run','md_analyze','md_validation'}:raise ValueError('Unknown operation')
  d,c=config(rid);w.verify_source(d)
  cpu_control=kind=='md_validation' and payload.get('mode')=='docking_control'
+ if kind=='md_build':w.require(d,'screening')
  if c.get('research') and kind=='md_run':raise ValueError('Use the research MD stage queue to run/resume selected systems')
  if c.get('research') and kind=='md_build':
   if float(payload.get('production_ns',0))!=c['research']['md_production_ns']:raise ValueError('MD length differs from frozen research configuration')
@@ -138,7 +139,6 @@ def launch(rid,kind,payload):
   if len(selected)==1:payload=checked
  with w._lock:
   if kind=='receptor':w.require(d,'prepare')
-  if kind=='md_build':w.require(d,'screening')
   if kind.startswith('md_') and not cpu_control and not c.get('md_python'):raise ValueError('Select the membrane simulation environment in settings Python')
   lease=w.acquire_compute(rid,lane='receptor') if kind=='receptor' else w.acquire_compute()
   out=None

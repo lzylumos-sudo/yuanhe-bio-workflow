@@ -33,14 +33,30 @@ def export_bundle(target,candidate,receptor,ligand,parameters,execution,provenan
  return target
 
 def main():
- parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('action',choices=['validate','build','run','analyze']);parser.add_argument('--bundle',required=True,type=Path);parser.add_argument('--system-id');parser.add_argument('--review-system',action='store_true');args=parser.parse_args();root=args.bundle.resolve();m=validate(root)
+ parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('action',choices=['validate','build','run','analyze']);parser.add_argument('--bundle',required=True,type=Path);parser.add_argument('--system-id');parser.add_argument('--review-system',action='store_true')
+ parser.add_argument('--runtime',type=Path,help='Use the destination host runtime.json execution settings')
+ parser.add_argument('--md-timeout-seconds',type=int,help='Explicit MD wall-clock limit')
+ args=parser.parse_args();root=args.bundle.resolve();m=validate(root)
+ if args.action in {'validate','build'}:
+  from .ligand_identity import checked_pose
+  checked_pose(m['candidate']['smiles'],a.within(root,m['artifacts']['ligand']['path']))
  if args.action=='validate':print(json.dumps({'status':'valid','schema':SCHEMA,'candidate':m['candidate']}));return
  from . import membrane
  with (root/'.compute.lock').open('a+') as lock:
   try:fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
   except BlockingIOError:raise RuntimeError('This bundle already has an active computation')
   os.environ['YUANHE_COMPUTE_FD']=str(lock.fileno())
-  c=m['execution'];out=root/'operations'/(args.action+'_'+str(time.time_ns()));out.mkdir(parents=True,exist_ok=True)
+  from . import md_recovery as recovery
+  c=dict(m['execution'])
+  if args.runtime:
+   runtime=json.loads(args.runtime.read_text())
+   c.update({key:runtime[key] for key in ('gmx','md_backup_root') if key in runtime})
+   c['md_task_timeout_seconds']=recovery.timeout_seconds(runtime)
+  if args.md_timeout_seconds is not None:c['md_task_timeout_seconds']=args.md_timeout_seconds
+  if 'md_task_timeout_seconds' not in c and not c.get('research') and c.get('timeout_seconds')==86400:
+   c['md_task_timeout_seconds']=5184000
+  recovery.timeout_seconds(c)
+  out=root/'operations'/(args.action+'_'+str(time.time_ns()));out.mkdir(parents=True,exist_ok=True)
   if args.action=='build':
    result=membrane.build_prepared(root,c,m['parameters'],out,m['candidate'],a.within(root,m['artifacts']['ligand']['path']),a.within(root,m['artifacts']['receptor']['path']),m['provenance'].get('source_revision'))
   else:

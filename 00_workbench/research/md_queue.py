@@ -22,11 +22,17 @@ def copy_runtime_package(package):
     files.update({Path('configs/schemas')/src.name:src for src in (w.ROOT/'configs/schemas').glob('*.json')})
     for src in (w.ROOT/'05_molecular_dynamics'/'modules').rglob('*.py'):
         files[src.relative_to(w.ROOT)]=src
+    digests={str(name):w.digest(src) for name,src in files.items()}
+    if any((package/name).exists() and w.digest(package/name)!=digest for name,digest in digests.items()):
+        import hashlib,json
+        version=hashlib.sha256(json.dumps(digests,sort_keys=True).encode()).hexdigest()[:16]
+        package=package.parent/('standalone_md_'+version)
     for name,src in files.items():
         target=package/name;target.parent.mkdir(parents=True,exist_ok=True)
         if target.exists() and w.digest(target)!=w.digest(src):raise ValueError('Standalone MD dependency changed: '+str(name))
         if not target.exists():shutil.copyfile(src,target)
-    w.atomic(package/'SOURCE_FILES.json',{str(name):w.digest(src) for name,src in files.items()})
+    w.atomic(package/'SOURCE_FILES.json',digests)
+    return package
 
 def run(d,c,out):
     from webui import workflow as w
@@ -66,7 +72,7 @@ def run(d,c,out):
     if not gpus and not tasks.empty():
         raise ValueError('No authorized GPU satisfies the recorded admission policy; MD remains queued')
     package=out/'standalone_md';package.mkdir(exist_ok=True)
-    copy_runtime_package(package)
+    package=copy_runtime_package(package)
     driver=package/'run.py'
     driver.write_text('import json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path(__file__).resolve().parent))\nfrom scientific import membrane,artifacts\nr=json.loads(Path(sys.argv[1]).read_text());d=Path(r["run_dir"]);out=Path(r["response"]).parent\nmembrane.run(d,r["config"],{"system_id":r["system_id"],"system_reviewed":True,"finalize_only":r.get("finalize_only",False)},out)\na=membrane.analyze(d,r["config"],{"system_id":r["system_id"]},out)\nartifacts.atomic(Path(r["response"]),a)\n')
     # Completed numerical phases need only CPU evidence checks and analysis.

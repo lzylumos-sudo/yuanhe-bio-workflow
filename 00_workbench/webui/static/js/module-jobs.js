@@ -42,7 +42,7 @@ function form(){
     label.append(file);$('moduleFiles').append(label);
   }
   for(const f of spec.fields){
-    const label=element('label',f.label),input=element(f.type==='choice'?'select':'input');input.dataset.key=f.key;input.required=true;
+    const label=element('label',f.label),input=element(f.type==='choice'?'select':'input');input.dataset.key=f.key;input.required=f.type!=='optional_text';
     if(f.type==='choice')for(const choice of f.choices){const option=element('option',choice);option.value=choice;input.append(option);}
     else{input.type=['integer','number'].includes(f.type)?'number':'text';if(input.type==='number'){input.min=f.min;input.max=f.max;input.step=f.type==='integer'?'1':'any';}}
     input.value=f.type==='vector'?f.default.join(', '):f.default;input.setAttribute('aria-label',f.label);label.append(input);$('moduleFields').append(label);
@@ -72,7 +72,7 @@ function render(){
   $('moduleInputs').textContent=JSON.stringify({parameters:job.parameters,inputs:job.inputs,scope:job.scope},null,2);
   const running=job.operations.some(x=>x.status==='running'),md=job.module==='md',last=job.operations[0];
   $('moduleStart').textContent=md?'Build membrane system':last?.status==='completed'?'Completed':job.module==='md_tpr'&&last?'Resume prepared MD':'Start module';
-  $('moduleStart').disabled=!versionCompatible||resourceStatus?.available===false||running||busy||(job.operations.length>0&&(md||job.module!=='md_tpr'||last.status==='completed'));
+  $('moduleStart').disabled=!versionCompatible||resourceStatus?.available===false||running||busy||(job.operations.length>0&&(md||job.module!=='md_tpr'||job.operations.some(x=>x.action==='run'&&x.status==='completed')));
   $('moduleCancel').disabled=!running||busy;
   $('moduleSystemReview').hidden=!md||!job.systems.length;
   const previous=$('moduleSystem').value;$('moduleSystem').replaceChildren();

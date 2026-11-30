@@ -61,6 +61,9 @@ def run(d, cfg, params, source, extension_ns=None):
         if not (folder/'production.tpr').exists():
             capture([gmx,'convert-tpr','-s',parent/'production.tpr','-extend',str(extension_ns*1000),'-o','extended.tpr'],folder,'convert.txt')
             (folder/'extended.tpr').replace(folder/'production.tpr')
+            a.atomic(folder/'extended_input.json',{'sha256':a.digest(folder/'production.tpr')})
+        if a.read(folder/'extended_input.json',{}).get('sha256')!=a.digest(folder/'production.tpr'):
+            raise ValueError('Extended TPR changed or staging was interrupted')
     print('Inspecting the uploaded production input', flush=True)
     dump = capture([gmx, 'dump', '-s', 'production.tpr'], folder, 'tpr_dump.txt')
     steps = value(dump, 'nsteps', int); initial = value(dump, 'init-step', int)
@@ -104,13 +107,13 @@ def run(d, cfg, params, source, extension_ns=None):
             status = recovery.supervised(argv, folder, cfg, prefix, 'production.tpr', **options)
     if status:
         raise RuntimeError('MD execution failed; inspect execution.log and retained checkpoint')
-    logs = sorted(folder.glob(prefix+'.part*.log')) if initial_cpt else [folder/'production.log']
+    logs = sorted(folder.glob(prefix+'.part*.log'),key=lambda p:int(p.stem.split('.part')[-1])) if initial_cpt else [folder/'production.log']
     if not logs:
         raise RuntimeError('Missing production log')
     last = logs[-1].stem
     log = '\n'.join(path.read_text(errors='replace') for path in logs)
     observed = re.findall(r'^\s*Step\s+Time\s*\n\s*(\d+)\s+([\d.eE+-]+)', log, re.M)
-    if 'Finished mdrun' not in log or not observed or int(observed[-1][0]) != plan['final_step']:
+    if 'Finished mdrun' not in logs[-1].read_text(errors='replace') or not observed or int(observed[-1][0]) != plan['final_step']:
         raise RuntimeError('MD did not finish its planned final step')
     if abs(float(observed[-1][1])-plan['final_time_ps']) > max(dt, .001):
         raise RuntimeError('Final simulation time differs from the TPR plan')

@@ -7,6 +7,7 @@ if [[ $# -lt 2 || $# -gt 3 ]]; then
 fi
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || { echo 'Linux x86_64 required.' >&2; exit 2; }
 BUILD_PREFIX=$1
+case "$(realpath -m -- "$BUILD_PREFIX")/" in /work/*|/tmp/*|/var/tmp/*|/dev/shm/*) echo 'Use a persistent GROMACS install prefix.' >&2; exit 2;; esac
 CUDA_ROOT=$2
 BUILD_JOBS=${3:-4}
 [[ "$BUILD_PREFIX" == /* && ! -e "$BUILD_PREFIX" ]] || { echo 'Choose a new absolute prefix; existing files are preserved.' >&2; exit 2; }

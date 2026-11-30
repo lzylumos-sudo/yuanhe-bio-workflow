@@ -150,7 +150,7 @@ def execute(d, req, operation, out):
             _, smiles = molecule(files['ligand'])
             ident = 'INPUT_'+a.digest(files['ligand'])[:20]
             row = {'molecule_id': ident, 'compound_id': ident, 'pose_id': ident+'_pose',
-                   'qualification': 'independent', 'smiles': smiles}
+                   'qualification': 'independent', 'smiles': p.get('registered_smiles') or smiles}
             parameters = {**p, 'exploratory_ack': True, 'orientation_reviewed': True,
                           'replica_seed': p['seed'], 'output_interval_ps': min(10, p['production_ns']*1000/10)}
             return membrane.build_prepared(d, cfg, parameters, out, row, files['ligand'], files['receptor'])

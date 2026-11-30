@@ -86,7 +86,7 @@ record=out/('stage.json' if a.stage else 'operation.json')
 print('worker '+(a.stage or a.operation),flush=True)
 while not (out/'release').exists():time.sleep(.02)
 if a.operation:
- (out/'receptor.pdb').write_text('public test receptor placeholder')
+ (out/'receptor.pdb').write_text('ATOM      1  N   GLY A   1       0.000   0.000   0.000  1.00  0.00           N\\nATOM      2  CA  GLY A   1       1.460   0.000   0.000  1.00  0.00           C\\nATOM      3  C   GLY A   1       2.050   1.400   0.000  1.00  0.00           C\\nATOM      4  O   GLY A   1       1.540   2.480   0.000  1.00  0.00           O\\nTER\\nEND\\n')
  import hashlib
  result={'receptor':str((out/'receptor.pdb').relative_to(d)),'sha256':hashlib.sha256((out/'receptor.pdb').read_bytes()).hexdigest(),'pH':7.4}
  (out/'result.json').write_text(json.dumps(result))

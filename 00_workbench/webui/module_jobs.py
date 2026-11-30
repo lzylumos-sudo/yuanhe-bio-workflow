@@ -55,7 +55,8 @@ MODULES = {
         description='Upload a complex and optional ligand chemical template. Calculates interactions without prior docking.'),
     'md': dict(label='MD: construct a membrane system', environment='md_python',
         files={'receptor': '.pdb', 'ligand': '.sdf'},
-        fields=COMMON+[field('center', 'Membrane center / angstrom (x, y, z)', [0, 0, 0], 'vector'),
+        fields=COMMON+[field('registered_smiles','Registered screening SMILES (optional, compared with the uploaded SDF)','','optional_text'),
+            field('center', 'Membrane center / angstrom (x, y, z)', [0, 0, 0], 'vector'),
             field('normal', 'Membrane normal (x, y, z)', [0, 0, 1], 'vector'),
             field('orientation_source', 'Membrane orientation source and review rationale', ''),
             field('lipid', 'Lipid', 'POPE', 'choice', choices=['POPE', 'POPC', 'DPPC', 'DOPC']),
@@ -109,6 +110,8 @@ def parameters(kind, supplied):
                 raise ValueError('Box dimensions must be positive and <= 100 angstrom')
             if key == 'normal' and sum(n*n for n in v) < 1e-12:
                 raise ValueError('Membrane normal must be nonzero')
+        elif t=='optional_text' and v=='':
+            pass
         elif not isinstance(v, str) or not v.strip() or len(v) > 4000:
             raise ValueError('Nonempty text required: '+key)
         if t == 'choice' and v not in f['choices']:
@@ -160,6 +163,9 @@ def create(payload):
                 raise ValueError('Text input contains binary data')
             if suffix == '.pdb' and not any(x.startswith(('ATOM  ', 'HETATM')) for x in text.splitlines()):
                 raise ValueError('PDB contains no atom records')
+        if kind=='md' and role=='ligand' and p.get('registered_smiles'):
+            from scientific.ligand_identity import checked_pose
+            checked_pose(p['registered_smiles'],content)
         inputs[role] = (suffix, content)
     ident = 'MOD-'+uuid.uuid4().hex; d = folder(ident); d.mkdir(parents=True)
     manifest = {}

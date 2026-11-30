@@ -2,6 +2,11 @@
   "schema": "yuanhe.scientific-baseline-revisions/1",
   "review_base_commit": "baf29bcfb72d4c2d2bb2173b735b5dadfa4719f3",
   "revisions": {
+    "05_molecular_dynamics/modules/parameterization/hf_resp.py": {
+      "previous_sha256": "3ec5408021ad0bd7b0093af7138082adc50a31dcb59788e62def87fe76368bfd",
+      "sha256": "037ab262e55212de96c9fba6798395f8fe636fc3005cc4998ee475551cf8e022",
+      "reason": "Use direct HF integrals, 400 geometry iterations at GAU_TIGHT, per-worker scratch and a monitored optimization with candidate-specific failure evidence. Verified using an ethanol HF/RESP/GAFF2 calculation with Psi4 1.11."
+    },
     "01_molecule_generation/src/adapters/peptide2mol.py": {
       "previous_sha256": "3916b1eaea6a2b9bfe500003c2d7647359f9e2f8b45515820da4f62815ed557c",
       "sha256": "0676c91ba3395183a8ea376c88dd7a7d644801476aec74acd3ef209e5511999a",

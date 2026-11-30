@@ -77,6 +77,19 @@ def topology_scope(path, structure):
             'scope': 'Restricted Amber/GAFF export; explicit pairs are audited numerically without changing scales'}
 
 
+def export_gromacs_topology(structure,folder):
+    import parmed
+    exported=parmed.gromacs.GromacsTopologyFile.from_structure(structure)
+    if exported.combining_rule!='lorentz':
+        raise ValueError('Expected Amber Lorentz-Berthelot combining rule')
+    exported.defaults.comb_rule=2
+    exported.defaults.fudgeQQ=1/1.2
+    # Explicit pairs already carry their scaled epsilon.
+    exported.defaults.fudgeLJ=0.5 if exported.defaults.gen_pairs=='yes' else 1.0
+    exported.write(str(folder/'system.top'))
+    structure.save(str(folder/'system.gro'),overwrite=False)
+    return parmed.load_file(str(folder/'system.top'),xyz=str(folder/'system.gro'))
+
 def compare_nonbonded(source, restored):
     """Return an audit; exceptions include exclusions, with atom indices intact.
 
@@ -283,11 +296,12 @@ def build_one(d,c,p,out):
 def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  """Build from explicit screened pose/receptor files; no UI service required."""
  from .ligand_identity import checked_pose, CandidateRejected
- mol=checked_pose(row.get('smiles'),ligand_path)
  receptor_integrity=w.peptide_geometry(receptor)
  w.atomic(out/'receptor_integrity.json',receptor_integrity)
  if not receptor_integrity['passed']:raise ValueError('Receptor peptide connectivity failed before parameterization; explicit preparation is required')
  if receptor_integrity['exploratory_fragment_marker'] and p.get('exploratory_ack') is not True:raise ValueError('Artificial receptor termini require explicit exploratory acknowledgement')
+ mol=checked_pose(row.get('smiles'),ligand_path)
+ recovery.check_cuda(c['gmx'])
  from openmm.app import PDBFile
  pdb=PDBFile(str(receptor))
  receptor_topology=w.peptide_topology_audit(pdb.topology,pdb.positions)
@@ -412,13 +426,7 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  (folder/'system.xml').write_text(XmlSerializer.serialize(system))
  with (folder/'system.pdb').open('w') as f:PDBFile.writeFile(model.topology,model.positions,f,keepIds=True)
  structure.save(str(folder/'system.prmtop'),overwrite=False)
- exported=parmed.gromacs.GromacsTopologyFile.from_structure(structure)
- if exported.combining_rule != 'lorentz':raise ValueError('Expected Amber Lorentz-Berthelot combining rule')
- exported.defaults.comb_rule=2
- exported.defaults.fudgeQQ=1/1.2
- exported.defaults.fudgeLJ=0.5 if exported.defaults.gen_pairs=='yes' else 1.0
- exported.write(str(folder/'system.top'));structure.save(str(folder/'system.gro'),overwrite=False)
- converted=parmed.load_file(str(folder/'system.top'),xyz=str(folder/'system.gro'))
+ converted=export_gromacs_topology(structure,folder)
  if not np.allclose([a.charge for a in converted.atoms],[a.charge for a in structure.atoms],atol=1e-6,rtol=0):raise ValueError('Topology conversion changed atom charges')
  # Reconstruct parameters only: no Context, energy evaluation, or dynamics.
  # This System is discarded after the nonbonded/mass audit; bonded water
@@ -586,8 +594,7 @@ def run(d,c,p,out):
  if p.get('finalize_only'):
   meta['cpu_finalization']=verify_completed_cpu(folder,meta,progress,gmx,out)
  else:
-  version=subprocess.check_output([gmx,'--version'],text=True,stderr=subprocess.STDOUT,timeout=60)
-  recovery.cuda_binary(gmx,version)
+  recovery.check_cuda(gmx)
  phases=['em','nvt','npt','npt_soft','production'];previous='system.gro'
  for phase in phases:
   record=progress['phases'].get(phase,{})

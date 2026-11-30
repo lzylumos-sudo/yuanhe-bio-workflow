@@ -44,6 +44,7 @@ def defaults():
  from yuanhe.runtime import validate_runtime_config
  runtime=validate_runtime_config(read(ROOT/'deployment/runtime.json',{}))
  cfg.update({k:v for k,v in runtime.items() if k in cfg and k!='research'})
+ if runtime.get('md_backup_root'):cfg['md_backup_root']=runtime['md_backup_root']
  # Administrators may supply local evidence paths and research defaults once.
  # New tasks freeze them; existing tasks remain unchanged.
  if 'research' in runtime:

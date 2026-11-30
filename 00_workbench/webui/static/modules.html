@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Independent modules | Yuanhe Bio</title><link rel="stylesheet" href="/css/studio.css"><link rel="stylesheet" href="/css/modules.css"></head>
+<link rel="icon" href="data:,"><title>Independent modules | Yuanhe Bio</title><link rel="stylesheet" href="/css/studio.css"><link rel="stylesheet" href="/css/modules.css"></head>
 <body class="modules-page"><header><a href="/">Yuanhe Bio / Research workbench</a><a href="/modules.html">Independent modules</a></header>
 <main>
 <section class="panel"><h1>Independent modules</h1><p>Start any module with your own input. Each job keeps its input snapshot, settings, logs and downloadable results.</p>
@@ -19,7 +19,7 @@
 <label class="ack"><input type="checkbox" id="moduleReviewAck"> I reviewed the built system, membrane orientation, ligand identity and force field.</label>
 <label>Review rationale<textarea id="moduleReviewReason" rows="3"></textarea></label></div>
 <div class="actions"><button id="moduleStart" class="primary" type="button">Start module</button><button id="moduleRunMD" type="button" hidden>Run / resume MD</button><button id="moduleAnalyzeMD" type="button" hidden>Analyze completed MD</button><button id="moduleCancel" type="button">Stop job</button></div>
-<div id="extensionPanel" hidden><label>延长生产时长 / ns <input id="extensionNs" type="number" value="0.1" min="0.001" max="1000" step="any"></label><button id="extendMD" type="button">从已验证的检查点续跑</button></div>
+<div id="extensionPanel" hidden><label>Extension duration / ns <input id="extensionNs" type="number" value="0.1" min="0.001" max="1000" step="any"></label><button id="extendMD" type="button">Extend from verified checkpoint</button></div>
 <h3>Execution history</h3><div id="moduleOperations"></div>
 <h3>Artifacts</h3><p>Inspect system artifacts before starting MD. Downloads preserve the recorded files.</p><div id="moduleArtifacts" class="artifacts"></div>
 </div></section>

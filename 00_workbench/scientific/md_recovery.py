@@ -1,7 +1,6 @@
 """MD runtime policy, disk supervision and job-scoped checkpoint copies (Linux)."""
 import contextlib
 import fcntl
-import hashlib
 import os
 from pathlib import Path
 import re
@@ -33,6 +32,10 @@ def cuda_binary(binary, version):
         raise ValueError('GPU execution requires a CUDA GROMACS build; inspect gmx --version')
     return persistent(shutil.which(str(binary)) or binary)
 
+
+def check_cuda(binary):
+    result=subprocess.run([binary,'--version'],capture_output=True,text=True,check=True,timeout=60)
+    return cuda_binary(binary,result.stdout+'\n'+result.stderr)
 
 def backup_root(config, folder):
     configured = config.get('md_backup_root') or os.environ.get('YUANHE_MD_BACKUP_ROOT')
@@ -100,6 +103,8 @@ class Checkpoints:
             digest = a.digest(temp)
             if immutable and self.hashes.get(file.name, digest) != digest:
                 raise ValueError('Backup TPR identity changed')
+            with temp.open('rb') as completed:
+                os.fsync(completed.fileno())
             temp.replace(self.dest/file.name)
             self.hashes[file.name] = digest
             a.atomic(self.dest/'manifest.json', {'files':self.hashes, 'source':str(self.folder)})
@@ -127,7 +132,7 @@ def supervised(argv, folder, config, prefix, tpr, **kwargs):
     with Checkpoints(folder, backup, prefix, tpr) as guard:
         a.atomic(folder/(prefix+'.runtime.json'), {'timeout_seconds':timeout, 'backup':str(guard.dest),
                  'argv':list(map(str,argv))})
-        with subprocess.Popen(argv, cwd=folder, **kwargs) as proc:
+        with subprocess.Popen(argv, cwd=guard.source, **kwargs) as proc:
             try:
                 while True:
                     try:

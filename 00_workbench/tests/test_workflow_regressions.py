@@ -95,7 +95,7 @@ def test_review_can_fix_blocked_stage(sandbox):
 def test_failed_retry_archives_previous_attempt(sandbox,monkeypatch):
  from research import resources
  # This test exercises retry archival, not host capacity. Preserve the real guard.
- monkeypatch.setattr(resources,'shutil',SimpleNamespace(disk_usage=lambda path: SimpleNamespace(free=100*1024**3)))
+ monkeypatch.setattr(resources.shutil,'disk_usage',lambda path: SimpleNamespace(free=100*1024**3))
  rid=workflow.create({'structure':'input.pdb'})['id'];d=workflow.run_dir(rid)
  workflow.atomic(d/'prepare/stage.json',{'status':'failed','error':'old failure'})
  (d/'prepare/old.log').write_text('previous attempt')
@@ -124,7 +124,7 @@ def test_disk_guard_retains_production_reserve(tmp_path,monkeypatch,free_bytes,a
 
 def test_low_disk_blocks_retry_before_worker_or_artifact_changes(sandbox,monkeypatch):
  from research import resources
- monkeypatch.setattr(resources,'shutil',SimpleNamespace(disk_usage=lambda path: SimpleNamespace(free=0)))
+ monkeypatch.setattr(resources.shutil,'disk_usage',lambda path: SimpleNamespace(free=0))
  rid=workflow.create({'structure':'input.pdb'})['id'];d=workflow.run_dir(rid)
  workflow.atomic(d/'prepare/stage.json',{'status':'failed','error':'retained attempt'})
  log=d/'prepare/old.log';log.write_text('preserve this evidence')

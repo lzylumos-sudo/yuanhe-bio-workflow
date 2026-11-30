@@ -1,5 +1,5 @@
 """Validate the screened chemical state against one selected coordinate record."""
-from pathlib import Path
+import io
 
 
 class CandidateRejected(ValueError):
@@ -12,10 +12,12 @@ def checked_pose(smiles, sdf):
     reference = Chem.MolFromSmiles(smiles or '')
     if not smiles or reference is None or reference.GetNumAtoms() == 0:
         raise CandidateRejected('invalid_registry_smiles')
-    supplier = Chem.SDMolSupplier(str(sdf), removeHs=False)
-    if len(supplier) != 1 or supplier[0] is None:
+    source = io.BytesIO(sdf) if isinstance(sdf,bytes) else str(sdf)
+    supplier = iter(Chem.ForwardSDMolSupplier(source,removeHs=False))
+    sentinel = object()
+    pose = next(supplier,None)
+    if pose is None or next(supplier,sentinel) is not sentinel:
         raise CandidateRejected('invalid_sdf: exactly one readable pose required')
-    pose = supplier[0]
     if not pose.GetNumConformers():
         raise CandidateRejected('missing_pose_coordinates')
     def clean(mol):
