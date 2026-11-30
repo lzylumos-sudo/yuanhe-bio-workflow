@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import sys
+import venv
 from pathlib import Path
 
 import pytest
@@ -90,17 +91,28 @@ def test_reinvent4_contract_writes_v4_toml_and_preserves_raw_rows(tmp_path):
     pytest.importorskip("rdkit")
     repo = tmp_path / "REINVENT4"; repo.mkdir()
     checkpoint = tmp_path / "libinvent.prior"; checkpoint.write_bytes(b"real prior stand-in")
-    fake = executable(tmp_path / "reinvent", """#!/usr/bin/env python3
-import csv,re,sys
-cfg=open(sys.argv[-1]).read()
-def val(name):
-    return re.search(r'^'+name+r' = "(.*)"$', cfg, re.M).group(1)
-scaffold=open(val('smiles_file')).read().strip()
-with open(val('output_file'),'w',newline='') as f:
-    w=csv.DictWriter(f,fieldnames=['SMILES','SMILES_state','Scaffold','R-groups','NLL'])
-    w.writeheader(); w.writerow({'SMILES':'Cc1ccccc1','SMILES_state':'valid','Scaffold':scaffold,'R-groups':'C','NLL':'1.25'})
-print('fake adapter contract invocation')
-""")
+    runtime = tmp_path / "runtime"
+    venv.EnvBuilder(with_pip=False).create(runtime)
+    bindir = runtime / ("Scripts" if os.name == "nt" else "bin")
+    python = bindir / ("python.exe" if os.name == "nt" else "python")
+    fake = executable(bindir / "reinvent", "#!/bin/sh\nexit 99\n")
+    package = repo / "reinvent"
+    package.mkdir()
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    model_entry = package / "Reinvent.py"
+    model_entry.write_text("""import csv, sys, tomllib
+from pathlib import Path
+
+def main_script():
+    assert sys.argv[1:3] == ['--seed', '123']
+    with Path(sys.argv[3]).open('rb') as stream:
+        params = tomllib.load(stream)['parameters']
+    scaffold = Path(params['smiles_file']).read_text().strip()
+    with Path(params['output_file']).open('w', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=['SMILES','SMILES_state','Scaffold','R-groups','NLL'])
+        writer.writeheader()
+        writer.writerow({'SMILES':'Cc1ccccc1','SMILES_state':'valid','Scaffold':scaffold,'R-groups':'C','NLL':'1.25'})
+""", encoding="utf-8")
     out = tmp_path / "run"
     result = reinvent4.run(
         scaffold_smiles="c1ccc([*:1])cc1", checkpoint=checkpoint,
@@ -113,7 +125,14 @@ print('fake adapter contract invocation')
     assert result["status"] == "completed"
     assert 'run_type = "sampling"' in config and 'version =' not in config
     assert "num_smiles = 7" in config and "unique_molecules = false" in config
-    assert result["commands"][0]["command"] == [str(fake.resolve()), "--seed", "123", str((out / "sampling.toml").resolve())]
+    entry = Path(reinvent4.__file__).with_name("reinvent_source_entry.py")
+    audit_path = out / "import_origins.json"
+    assert result["commands"][0]["command"] == [
+        str(python), "-I", str(entry), "--source", str(repo), "--audit", str(audit_path),
+        "--", "--seed", "123", str(out / "sampling.toml")]
+    audit = json.loads(audit_path.read_text())
+    assert audit["python"] == str(python) and audit["source"] == str(repo)
+    assert audit["imports"] == {"reinvent": str(package / "__init__.py"), "reinvent.Reinvent": str(model_entry)}
     assert candidates["candidates"][0]["SMILES"] == "Cc1ccccc1"
     assert reinvent4.scaffold_identity(candidates["candidates"][0]["Input_SMILES"]) == reinvent4.scaffold_identity("c1ccc([*:1])cc1")
     assert "[*]" in (out / "scaffold.smi").read_text()

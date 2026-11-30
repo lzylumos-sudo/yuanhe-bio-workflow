@@ -4,13 +4,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from scientific import artifacts, md_recovery
 
 
 path = Path(__file__).resolve().parents[2] / 'deployment/restore_md_checkpoint.py'
 spec = importlib.util.spec_from_file_location('restore_md_checkpoint', path)
 booking = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(booking)
+artifacts, md_recovery = booking.artifacts, booking.md_recovery
 
 
 def test_restart_again_from_numbered_checkpoint(tmp_path, monkeypatch):
