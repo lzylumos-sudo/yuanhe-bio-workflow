@@ -43,7 +43,7 @@ def test_production_protocol_and_early_stop_detection(tmp_path):
  (tmp_path/'production.log').write_text('Step Time\n 250000 500.0\n')
  (tmp_path/'production.gro').touch();(tmp_path/'production.xtc').touch()
  with pytest.raises(RuntimeError,match='before the planned'):check_completion(tmp_path,'production',recipe)
- (tmp_path/'production.log').write_text('Step Time\n 500000 1000.0\n')
+ (tmp_path/'production.log').write_text('Step Time\n 500000 1000.0\nFinished mdrun\n')
  check_completion(tmp_path,'production',recipe)
 
 def test_lipid_rounding_is_bounded_and_recorded():

@@ -515,6 +515,8 @@ def check_completion(folder,phase,recipe):
   if not steps or int(steps[-1])<expected:raise RuntimeError('Simulation ended before the planned step count; checkpoint retained for resume')
  if not (folder/(phase+'.gro')).is_file():raise RuntimeError('Final structure missing')
  if phase=='production' and not (folder/'production.xtc').is_file():raise RuntimeError('Production trajectory missing')
+ if phase=='production' and ('Finished mdrun' not in log or int(steps[-1])!=expected):
+  raise RuntimeError('Production log did not confirm the planned final step and Finished mdrun')
 
 
 def checkpoint_probe(folder,c,meta):

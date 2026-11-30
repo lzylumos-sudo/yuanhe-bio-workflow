@@ -119,6 +119,8 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
     observed = re.findall(r'^\s*Step\s+Time\s*\n\s*(\d+)\s+([\d.eE+-]+)', log, re.M)
     if 'Finished mdrun' not in logs[-1].read_text(errors='replace') or not observed or int(observed[-1][0]) != plan['final_step']:
         raise RuntimeError('MD did not finish its planned final step')
+    if initial_cpt and (int(observed[0][0])!=plan['resume_step'] or abs(float(observed[0][1])-plan['resume_time_ps'])>max(dt,.001)):
+        raise RuntimeError('Continuation log does not start at the parent checkpoint')
     if abs(float(observed[-1][1])-plan['final_time_ps']) > max(dt, .001):
         raise RuntimeError('Final simulation time differs from the TPR plan')
     if re.search(r'Fatal error|LINCS WARNING|constraint failure|not finite|nan detected', log, re.I):

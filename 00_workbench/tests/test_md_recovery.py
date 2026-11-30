@@ -39,6 +39,15 @@ def test_lease_and_replaced_booking(tmp_path):
         assert (guard.dest/'cont1.part0002.cpt').read_bytes()==b'own checkpoint'
 
 
+def test_booking_reuses_same_directory_inode(tmp_path):
+    work=tmp_path/'work';work.mkdir();(work/'a.tpr').write_bytes(b'original')
+    with recovery.Checkpoints(work,tmp_path/'backup','a','a.tpr') as guard:
+        (work/'.md-task-id').write_text('0'*32)
+        (work/'a.cpt').write_bytes(b'next booking')
+        with pytest.raises(RuntimeError,match='booking identity'):
+            guard.snapshot()
+        assert not (guard.dest/'a.cpt').exists()
+
 def test_disk_dispatch_and_governor(tmp_path,monkeypatch):
     monkeypatch.setenv('YUANHE_MD_BACKUP_ROOT',str(tmp_path/'backup'))
     monkeypatch.setattr(recovery,'persistent',Path)

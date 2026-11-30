@@ -39,7 +39,7 @@ def completed(tmp_path,monkeypatch):
         recipe=membrane.mdp(phase,params,17)
         steps=int(next(line.split('=')[1] for line in recipe.splitlines() if line.startswith('nsteps')))
         expected[phase]=steps
-        values={'.tpr':'input','.mdp':recipe,'.log':'converged to Fmax < 1000\n' if phase=='em' else f'Step Time\n{steps} {steps*.002}\n','.gro':'coordinates','.edr':'energy'}
+        values={'.tpr':'input','.mdp':recipe,'.log':'converged to Fmax < 1000\n' if phase=='em' else f'Step Time\n{steps} {steps*.002}\nFinished mdrun\n','.gro':'coordinates','.edr':'energy'}
         if phase!='em':values.update({'.cpt':'binary fixture','.xtc':'trajectory'})
         files={}
         for ext,value in values.items():

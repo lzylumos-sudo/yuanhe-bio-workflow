@@ -66,12 +66,15 @@ class Checkpoints:
             self.stack.callback(os.close, self.fd)
             lock = self.stack.enter_context((self.source/'.md-task.lock').open('a+'))
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.lock_id=os.fstat(lock.fileno())
             marker = self.source/'.md-task-id'
             if not marker.exists():
                 marker.write_text(uuid.uuid4().hex)
             task = marker.read_text().strip()
             if not re.fullmatch('[a-f0-9]{32}', task):
                 raise ValueError('Invalid MD task identity')
+            self.task=task
+            self.tpr_stat=(self.source/self.tpr).stat()
             self.dest = self.dest_root/task/self.prefix
             self.dest.mkdir(parents=True, exist_ok=True)
             lock = self.stack.enter_context((self.dest/'.backup.lock').open('a+'))
@@ -86,6 +89,17 @@ class Checkpoints:
 
     def __exit__(self, *exc):
         self.stack.close()
+
+    def assert_owner(self):
+        try:
+            same=(os.path.samestat(self.folder.stat(),os.fstat(self.fd))
+                  and os.path.samestat((self.source/'.md-task.lock').stat(),self.lock_id)
+                  and (self.source/'.md-task-id').read_text().strip()==self.task
+                  and os.path.samestat((self.source/self.tpr).stat(),self.tpr_stat))
+        except FileNotFoundError:
+            same=False
+        if not same:
+            raise RuntimeError('MD work directory or booking identity was replaced; previous task stopped')
 
     def copy(self, file, immutable=False):
         if file.is_symlink() or not file.is_file():
@@ -105,7 +119,17 @@ class Checkpoints:
                 raise ValueError('Backup TPR identity changed')
             with temp.open('rb') as completed:
                 os.fsync(completed.fileno())
-            temp.replace(self.dest/file.name)
+            self.assert_owner()
+            previous=self.dest/file.name
+            if previous.is_file() and self.hashes.get(file.name)!=digest:
+                fallback=self.dest/(file.name+'.previous')
+                spare=self.dest/(file.name+'.'+uuid.uuid4().hex+'.link')
+                try:
+                    os.link(previous,spare)
+                except OSError:
+                    shutil.copyfile(previous,spare)
+                spare.replace(fallback)
+            temp.replace(previous)
             self.hashes[file.name] = digest
             a.atomic(self.dest/'manifest.json', {'files':self.hashes, 'source':str(self.folder)})
             self.seen[file.name] = stamp
@@ -113,8 +137,7 @@ class Checkpoints:
             temp.unlink(missing_ok=True)
 
     def snapshot(self):
-        if not self.folder.exists() or not os.path.samestat(self.folder.stat(), os.fstat(self.fd)):
-            raise RuntimeError('MD work directory was replaced; previous task stopped')
+        self.assert_owner()
         for file in self.source.glob(self.prefix+'*.cpt'):
             if re.fullmatch(re.escape(self.prefix)+r'(?:\.part\d+)?(?:_prev)?\.cpt', file.name):
                 self.copy(file)

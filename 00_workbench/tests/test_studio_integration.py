@@ -190,7 +190,7 @@ def test_md_checkpoint_resume_skips_finished_phases(case,monkeypatch):
   recipe=(folder/(phase+'.mdp')).read_text()
   import re
   n=re.search(r'nsteps = (\d+)',recipe).group(1)
-  (folder/(phase+'.log')).write_text('converged to Fmax < 1000' if phase=='em' else f'    Step    Time\n    {n}    10.000\n')
+  (folder/(phase+'.log')).write_text('converged to Fmax < 1000' if phase=='em' else f'    Step    Time\n    {n}    10.000\nFinished mdrun\n')
   (folder/(phase+'.gro')).write_text('final')
   if phase=='production':(folder/'production.xtc').write_text('trajectory')
  monkeypatch.setattr(membrane,'execute',engine)

@@ -26,7 +26,10 @@ def restore(backup,target,checkpoint,gmx):
         folder.mkdir()
         for name in (tprs[0],checkpoint):
             if Path(name).name!=name:raise ValueError('Unexpected artifact path')
-            shutil.copyfile(artifacts.within(backup,name),folder/name)
+            original=artifacts.within(backup,name)
+            if artifacts.digest(original)!=manifest[name]:
+                original=artifacts.within(backup,name+'.previous')
+            shutil.copyfile(original,folder/name)
             if artifacts.digest(folder/name)!=manifest[name]:raise ValueError('Backup hash mismatch: '+name)
         command=[gmx,'mdrun','-s',tprs[0],'-cpi',checkpoint,'-deffnm','continued','-noappend','-nb','gpu']
         artifacts.atomic(folder/'recovery.json',{'source':str(backup),'files':{k:manifest[k] for k in [tprs[0],checkpoint]},'argv':command})
