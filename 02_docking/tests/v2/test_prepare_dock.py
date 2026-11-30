@@ -1,13 +1,14 @@
-import json, pathlib, pytest
+import json, pathlib, shutil, pytest
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
 FIX = pathlib.Path(__file__).parent / "fixtures"
-pytest.importorskip("openmm"); pytest.importorskip("pdbfixer"); pytest.importorskip("vina"); pytest.importorskip("meeko")
+pytest.importorskip("openmm"); pytest.importorskip("pdbfixer"); pytest.importorskip("meeko")
 
 from sbvs2.receptor.prepare import ReceptorPolicy, prepare_receptor, PolicyError
 from sbvs2.analysis.rmsd import symmetric_rmsd
-from sbvs2.docking.run_vina import parse_vina_pdbqt, run_vina_job
+from sbvs2.docking.run_vina import parse_vina_pdbqt, run_vina_job as legacy_vina_job
+from sbvs2.docking.vina_official import run_vina_job
 from sbvs2.docking.pdbqt import receptor_to_pdbqt, ligand_to_pdbqt
 from sbvs2.docking.box import box_from_reference
 from sbvs2.docking.protocol import Protocol
@@ -63,18 +64,40 @@ def test_parse_vina_output():
     assert parse_vina_pdbqt("garbage") == []
 
 
+@pytest.mark.skipif(shutil.which("vina") is None, reason="Official Vina CLI unavailable")
 def test_real_vina_job_and_no_overwrite(receptor, tmp_path):
+    from preflight.test_preflight import eligible
+    from yuanhe_preflight.config import defaults
+    from sbvs2.hashing import sha256_file
+
     out, m = receptor
     pdbqt = receptor_to_pdbqt(out / "receptor_prepared.pdb", out / "rec")
     ref = Chem.MolFromMolFile(str(FIX / "FOL_crystal.sdf"), removeHs=False, sanitize=False)
     box = box_from_reference([tuple(p) for p in ref.GetConformer().GetPositions()])
-    lig = Chem.AddHs(Chem.MolFromSmiles("CC(=O)Nc1ccccc1")); AllChem.EmbedMolecule(lig, randomSeed=3)
+    # Use the shared simulated route fixture with the actual risk and route-evidence gates.
+    policy = defaults(tmp_path)
+    policy.pop("engine")
+    row = eligible(tmp_path, policy, "CC(=O)Nc1ccccc1")
+    source = pathlib.Path(row["source_sdf"])
+    lig = Chem.SDMolSupplier(str(source), removeHs=False)[0]
     pq, _ = ligand_to_pdbqt(lig, 0)
     proto = Protocol.preset("quick", exhaustiveness=2, num_modes=3)
-    rec = run_vina_job(pdbqt, pq, box, proto, 11, tmp_path / "job")
+    job = tmp_path / "job"
+    with pytest.raises(ValueError, match="Legacy PDBQT-only execution disabled"):
+        legacy_vina_job(pdbqt, pq, box, proto, 11, job)
+    assert not job.exists()
+    argv = (shutil.which("vina"), pdbqt, source, box, proto, 11, job)
+    kwargs = {"cpu": 1, "qualification_evidence": row["qualification_evidence"]}
+    rec = run_vina_job(*argv, **kwargs)
     assert rec["status"] == "ok" and rec["poses"] and rec["poses"][0]["vina_affinity"] < 0
-    assert json.loads((tmp_path / "job" / "job_record.json").read_text())["output_sha256"] == rec["output_sha256"]
-    with pytest.raises(FileExistsError): run_vina_job(pdbqt, pq, box, proto, 11, tmp_path / "job")   # job dir never reused
+    assert rec["predocking_evidence"]["record_sha256"] == json.loads(pathlib.Path(row["qualification_evidence"]).read_text())["record_sha256"]
+    poses = list(Chem.SDMolSupplier(str(job / "poses.sdf"), removeHs=False))
+    assert len(poses) == len(rec["poses"])
+    for pose in poses:
+        assert pose.GetConformer().Is3D()
+        assert Chem.MolToSmiles(Chem.RemoveHs(pose)) == Chem.MolToSmiles(Chem.RemoveHs(lig))
+    assert json.loads((job / "job_record.json").read_text())["output_sha256"] == rec["output_sha256"] == sha256_file(job / "poses.sdf")
+    with pytest.raises(FileExistsError): run_vina_job(*argv, **kwargs)
     with pytest.raises(ValueError, match="CHARGE_MAP_MISMATCH"): ligand_to_pdbqt(lig, 0, [0.0])
 
 
