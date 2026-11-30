@@ -28,7 +28,7 @@ class NativePreparationTests(unittest.TestCase):
             self.skipTest("Local complex_R2 fixture not installed")
         config = yaml.safe_load((ROOT / "config/default.yaml").read_text())
         config.update(ligand=None, system_type="protein_protein", replicates=1)
-        config["MD"].update(production="4ps", equilibration="2ps", nvt="1ps", npt="1ps", report_interval="1ps", checkpoint_interval="2ps")
+        config["MD"].update(production="4ps", equilibration="2ps", nvt="1ps", npt="1ps", heating_duration="1ps", report_interval="1ps", checkpoint_interval="2ps")
         lines = []
         terminal = None
         for line in fixture.read_text().splitlines():
