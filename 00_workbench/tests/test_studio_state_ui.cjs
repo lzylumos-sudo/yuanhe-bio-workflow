@@ -34,7 +34,11 @@ const server=http.createServer((req,res)=>{
  async function select(id){await page.locator('#runs').selectOption(id);await page.waitForFunction(id=>document.querySelector('#runs').value===id&&document.querySelector('#tableBody').textContent.includes(id+'-'),id);}
  async function stage(key){await page.getByRole('button',{name:new RegExp(stageNames[key])}).first().click();}
  try{
-  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.getByText('Service connected',{exact:true}).waitFor();await select('A');
+  await page.goto('http://127.0.0.1:'+server.address().port+'/');
+  await page.waitForFunction(()=>document.documentElement.lang==='zh-CN'&&document.querySelector('#connection').textContent===window.YuanheUITranslation.translate('Service connected'));
+  assert.match(await page.locator('#connection').innerText(),/\p{Script=Han}/u);
+  await page.locator('#languageToggle').click();
+  await page.getByText('Service connected',{exact:true}).waitFor();await select('A');
   // A new selection stops exposing A as an actionable run while B is loading.
   holds.add('detail:B');await page.locator('#runs').selectOption('B');await until(()=>pending.has('detail:B'));
   assert.equal(await page.locator('#execute').isDisabled(),true);

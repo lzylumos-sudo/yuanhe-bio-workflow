@@ -4,6 +4,7 @@ const root=path.resolve(__dirname,'../..');
 (async()=>{
   const browser=await chromium.launch({headless:true,channel:process.env.CHROME_CHANNEL||'chrome'});
   const context=await browser.newContext({acceptDownloads:true});
+  await context.addInitScript(()=>localStorage.setItem('yuanhe.ui.language','en'));
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(String(error)));
   const base=process.env.UI_FIXTURE_URL;

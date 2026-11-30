@@ -11,6 +11,7 @@ assert(root && new URL(url).hostname === '127.0.0.1', 'Use isolated local fixtur
   let page;
   try {
     page = await browser.newPage({viewport: {width: 1400, height: 1000}});
+    await page.addInitScript(()=>localStorage.setItem('yuanhe.ui.language','en'));
     const errors = [], posts = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => {if(request.method() === 'POST') posts.push(request.url());});

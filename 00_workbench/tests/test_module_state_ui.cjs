@@ -27,6 +27,7 @@ const until=async(test)=>{for(let n=0;n<100;n++){if(test())return;await new Prom
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_EXECUTABLE?{executablePath:process.env.CHROME_EXECUTABLE}:{channel:process.env.CHROME_CHANNEL||'chrome'})});
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>localStorage.setItem('yuanhe.ui.language','en'));
  async function selected(id){await page.locator('#moduleJobSelect').selectOption(id);await page.waitForFunction(id=>document.getElementById('moduleJobIdentity').textContent.endsWith(' · '+id),id);}
  try{
   await page.goto(base+'/modules.html');await page.waitForFunction(()=>!document.getElementById('saveModule').disabled);
@@ -36,7 +37,10 @@ const until=async(test)=>{for(let n=0;n<100;n++){if(test())return;await new Prom
   await page.waitForTimeout(3200);assert.equal(startCount,1,'Busy jobs must not automatically resubmit');
   available=true;await page.locator('#refreshModules').click();await page.waitForFunction(()=>!document.getElementById('moduleStart').disabled);assert.equal(await page.locator('#moduleError').innerText(),'');
   await selected('B');assert.match(await page.locator('#moduleOperations').innerText(),/Valid molecules: 0.*Unique molecules: 0/);assert.match(await page.locator('#moduleOperations').innerText(),/No usable molecules/);
-  await selected('C');assert.match(await page.locator('#moduleOperations').innerText(),/does not establish candidate qualification/);
+  await selected('C');assert.match(await page.locator('#moduleOperations').innerText(),/proceed to screening and candidate review/);
+  const report=page.locator('#moduleOperations details').filter({has:page.getByText('Detailed result and evidence',{exact:true})});
+  await report.locator('summary').click();
+  assert.equal(JSON.parse(await report.locator('pre').innerText()).candidate_qualified,false);
   // A delayed response for a previous selection may not replace the new job.
   holdRead='A';await page.locator('#moduleJobSelect').selectOption('A');await until(()=>holdRead&&typeof holdRead!=='string');await selected('B');const lateRead=holdRead;holdRead=null;json(lateRead,jobs.A);await page.waitForTimeout(100);assert.match(await page.locator('#moduleJobIdentity').innerText(),/ · B$/);
   // The same protection applies to errors from an earlier start request.
