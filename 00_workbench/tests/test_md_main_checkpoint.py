@@ -1,11 +1,18 @@
 import json
 import os
 import hashlib
+import sys
 from pathlib import Path
 
 import pytest
 
 from scientific import artifacts, md_recovery, prepared_md
+
+
+def test_gromacs_capture_accepts_long_md_timeout_and_retains_both_streams(tmp_path):
+    command = [sys.executable,'-c',"import sys; print('frames'); print('diagnostics',file=sys.stderr)"]
+    text = prepared_md.capture(command,tmp_path,'long_check.txt',timeout=5184000)
+    assert text == 'frames\n\ndiagnostics\n' == (tmp_path/'long_check.txt').read_text()
 
 
 def test_watcher_rejects_in_place_replacement_with_same_size_and_mtime(tmp_path):

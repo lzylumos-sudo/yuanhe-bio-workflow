@@ -11,9 +11,15 @@ from . import md_recovery as recovery
 
 
 def capture(argv, folder, name, timeout=120):
-    proc = subprocess.run([str(x) for x in argv], cwd=folder, capture_output=True, text=True,
-                          errors='replace', timeout=timeout, pass_fds=a.lease_fds())
-    text = proc.stdout+'\n'+proc.stderr
+    # Linux poll() cannot accept more than INT_MAX milliseconds while reading
+    # subprocess pipes. File-backed diagnostics allow the full MD task timeout.
+    with (tempfile.TemporaryFile(mode='w+',encoding='utf-8',errors='replace',dir=folder) as stdout,
+          tempfile.TemporaryFile(mode='w+',encoding='utf-8',errors='replace',dir=folder) as stderr):
+        proc = subprocess.run([str(x) for x in argv],cwd=folder,stdout=stdout,stderr=stderr,
+                              timeout=timeout,pass_fds=a.lease_fds())
+        stdout.seek(0)
+        stderr.seek(0)
+        text = stdout.read()+'\n'+stderr.read()
     (folder/name).write_text(text, encoding='utf-8')
     if proc.returncode:
         raise RuntimeError('GROMACS command failed; inspect '+name)
