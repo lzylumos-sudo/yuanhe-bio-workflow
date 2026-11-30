@@ -167,6 +167,9 @@ def create(payload):
         path = d/'inputs'/(role+suffix); path.parent.mkdir(exist_ok=True); path.write_bytes(content)
         manifest[role] = {'path': path.relative_to(d).as_posix(), 'sha256': w.digest(path), 'size': len(content)}
     cfg = w.defaults()
+    if kind in {'md','md_tpr'}:
+        from scientific.md_recovery import timeout_seconds
+        cfg['md_task_timeout_seconds'] = timeout_seconds(cfg)
     cfg.pop('research', None)
     from yuanhe_preflight.config import absolute_paths
     cfg['predocking'] = absolute_paths(cfg['predocking'], w.ROOT)
@@ -226,7 +229,7 @@ def launch(ident, payload):
     if w.read(d/'source.json') != w.source_snapshot():
         raise ValueError('Source changed; create a new independent job')
     kind = req['module']; action = payload.get('action', 'build' if kind == 'md' else 'run')
-    if action not in ({'build', 'run', 'analyze'} if kind == 'md' else {'run'}):
+    if action not in ({'build', 'run', 'analyze'} if kind == 'md' else {'run','extend'} if kind == 'md_tpr' else {'run'}):
         raise ValueError('Unsupported module action')
     system = payload.get('system_id')
     if kind == 'md' and action != 'build':
@@ -240,6 +243,12 @@ def launch(ident, payload):
         if any(key[0] == ident for key in w._active):
             raise ResourceBusyError('Module job already has an active worker')
         history = get(ident)['operations']
+        if action == 'extend':
+            ns = payload.get('extension_ns')
+            if type(ns) not in (int,float) or not math.isfinite(ns) or not .001 <= ns <= 1000:
+                raise ValueError('Extension must be between 0.001 and 1000 ns')
+            if not any(x['action']=='run' and x['status']=='completed' for x in history):
+                raise ValueError('Complete and verify the production run before extending it')
         if any(x['status'] == 'running' for x in history):
             raise ResourceBusyError('A recorded worker is still running')
         if any(x['action'] == action and x['status'] == 'completed' for x in history):
@@ -261,6 +270,7 @@ def launch(ident, payload):
                     raise ValueError(check['detail'])
             op = str(time.time_ns()); out = d/'operations'/op; out.mkdir(parents=True)
             w.atomic(out/'operation.json', {'action': action, 'status': 'running', 'started': time.time(),
+                      'extension_ns':payload.get('extension_ns') if action=='extend' else None,
                       'system_id': system, 'system_reviewed': payload.get('system_reviewed') is True,
                       'review_reason': str(payload.get('review_reason', ''))[:4000]})
             from .readiness import runtime_env

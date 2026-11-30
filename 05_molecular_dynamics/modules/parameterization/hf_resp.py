@@ -5,6 +5,19 @@ No AM1-BCC fallback. Input atom order and bound heavy-atom coordinates are immut
 from __future__ import annotations
 import hashlib, importlib.metadata, json, os, subprocess, sys
 from pathlib import Path
+import tempfile, shutil
+if __package__:
+    from . import qm_monitor
+else:
+    import qm_monitor
+
+def amber_path():
+    bindir = str(Path(sys.executable).parent)
+    entries = os.environ.get('PATH','').split(os.pathsep)
+    os.environ['PATH'] = os.pathsep.join([bindir, *(p for p in entries if p != bindir)])
+    for name in ('antechamber','parmchk2','tleap'):
+        if not shutil.which(name):
+            raise RuntimeError('AmberTools executable missing from runtime: '+name)
 
 def sha(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def write(path, value): Path(path).write_text(json.dumps(value, indent=2, allow_nan=False)+'\n')
@@ -49,14 +62,21 @@ def compute(mol, output, settings=None):
             if sha(out/name)!=expected:raise ValueError('RESP cached evidence changed: '+name)
     else:
         write(out/'request.json',request)
-        with (out/'driver.log').open('w') as log:
-            subprocess.run([sys.executable,str(Path(__file__).resolve()),'--worker',str(out)],stdout=log,stderr=subprocess.STDOUT,check=True)
+        scratch = Path(os.environ.get('PSI_SCRATCH') or out/'scratch').resolve()
+        scratch.mkdir(parents=True, exist_ok=True)
+        (out/'qm_nonconverged.json').unlink(missing_ok=True)
+        with tempfile.TemporaryDirectory(prefix='hf-',dir=scratch) as private, (out/'driver.log').open('w') as log:
+            qm_monitor.run_worker([sys.executable,str(Path(__file__).resolve()),'--worker',str(out)],
+                                  out,log,{**os.environ,'PSI_SCRATCH':private})
         result=json.loads((out/'charges.json').read_text())
     q=np.asarray(result['charges_e'],dtype=float)
     if len(q)!=mol.GetNumAtoms() or not np.isfinite(q).all() or abs(q.sum()-net)>1e-6: raise ValueError('RESP charge vector invalid')
     return q,result
 
 def worker(out):
+    scratch = Path(os.environ.get('PSI_SCRATCH') or Path(out)/'scratch').resolve()
+    scratch.mkdir(parents=True,exist_ok=True)
+    os.environ['PSI_SCRATCH'] = str(scratch)
     import numpy as np
     import psi4, resp
     from rdkit import Chem
@@ -66,8 +86,15 @@ def worker(out):
     xyz=mol.GetConformer().GetPositions()
     lines=[f"{req['net_charge']} {req['multiplicity']}"]+[f'{a.GetSymbol()} {p[0]:.12f} {p[1]:.12f} {p[2]:.12f}' for a,p in zip(mol.GetAtoms(),xyz)]
     qm=psi4.geometry('\n'.join(lines+['units angstrom','no_reorient','no_com','symmetry c1']))
-    qm.set_name('ligand');psi4.set_options({'basis':'6-31G*','scf_type':'pk','e_convergence':1e-10,'d_convergence':1e-8,'g_convergence':'gau_tight'})
-    energy=psi4.optimize('hf/6-31G*',molecule=qm)
+    qm.set_name('ligand')
+    policy={'basis':'6-31G*','scf_type':'direct','geom_maxiter':400,'e_convergence':1e-10,'d_convergence':1e-8,'g_convergence':'gau_tight'}
+    psi4.set_options(policy)
+    write('optimizer.json', policy)
+    try:
+        energy=psi4.optimize('hf/6-31G*',molecule=qm)
+    except psi4.OptimizationConvergenceError as exc:
+        write('qm_nonconverged.json',{'reason':str(exc),'policy':policy})
+        raise
     optimized=Chem.Mol(mol);points=np.asarray(qm.geometry())*psi4.constants.bohr2angstroms
     for i,p in enumerate(points):optimized.GetConformer().SetAtomPosition(i,p.tolist())
     with Chem.SDWriter('qm_optimized.sdf') as w:w.write(optimized)
@@ -99,6 +126,7 @@ def gaff_topology(mol, output, settings=None):
     """Real antechamber/parmchk2/tleap chain with imported RESP charges."""
     import numpy as np, parmed
     settings=dict(settings or {});out=Path(output).resolve()
+    amber_path()
     q,report=compute(mol,out,settings)
     ff=settings.get('gaff','gaff2')
     if ff not in {'gaff','gaff2'}: raise ValueError('Explicit GAFF or GAFF2 required')

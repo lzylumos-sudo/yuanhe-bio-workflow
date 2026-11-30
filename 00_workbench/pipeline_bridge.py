@@ -332,10 +332,11 @@ def stage_screening(d,cfg,out):
  return {'input':read(d/'docking/stage.json')['counts']['remaining'],'remaining':len({x.get('compound_id') for x in rows if x.get('compound_id')}),'formal':len({x.get('compound_id') for x in rows if x.get('qualification')=='formal'}),'preliminary':len({x.get('compound_id') for x in rows if x.get('qualification')!='formal'})}
 
 def stage_gromacs(d,cfg,out):
+ from scientific.md_recovery import timeout_seconds
  if cfg.get('research') and not cfg.get('md_system_ids'):raise Blocked('Research MD requires reviewed membrane systems; external TPR bypass disabled')
  if cfg.get('md_system_ids'):
   py=executable(cfg.get('md_python'),'membrane simulation Python')
-  timeout=cfg['timeout_seconds'] if not cfg.get('research') else cfg['research']['md_task_timeout_seconds']*max(1,len(cfg['md_system_ids']))
+  timeout=timeout_seconds(cfg)*max(1,len(cfg['md_system_ids']))
   from webui.readiness import runtime_env
   command([py,str(UI/'md_stage.py'),'--run-id',d.name,'--output',out],out,timeout,env=runtime_env(py))
   systems=read(out/'systems.json',[])
@@ -346,7 +347,11 @@ def stage_gromacs(d,cfg,out):
  if not cfg.get('gromacs_tpr') or not tpr.is_file():raise Blocked('A constructed, equilibrated and reviewed system is required for production.tpr; Build and select a system in the membrane wizard, or import a reviewed TPR')
  shutil.copyfile(tpr,out/'production.tpr')
  command([exe,'--version'],out,60)
- command([exe,'mdrun','-s','production.tpr','-deffnm','production'],out,cfg['timeout_seconds'])
+ from scientific.md_recovery import cuda_binary,supervised
+ cuda_binary(exe,subprocess.check_output([exe,'--version'],text=True,timeout=60))
+ args=[exe,'mdrun','-s','production.tpr','-deffnm','production','-nb','gpu']
+ if (out/'production.cpt').exists():args+=['-cpi','production.cpt','-append']
+ if supervised(args,out,cfg,'production','production.tpr',pass_fds=lease_fds()):raise RuntimeError('External TPR production failed')
  if not (out/'production.gro').is_file() or not (out/'production.log').is_file():raise RuntimeError('GROMACS Final structure or log missing')
  atomic(out/'analysis_status.json',{'status':'not_evaluated','note':'Trajectory analysis requires receptor-specific/and ligand groups; external TPR mode only runs simulation; use the membrane wizard for integrated analysis'})
  return {'simulations_completed':1,'scientifically_validated':0}

@@ -142,7 +142,7 @@ def execute(d, req, operation, out):
         return {'ligands': rows, 'scope': 'Static interactions; no affinity or activity inference'}
     if kind == 'md_tpr':
         from .prepared_md import run
-        return run(d, cfg, p, files['production'])
+        return run(d, cfg, p, files['production'], operation.get('extension_ns'))
     if kind == 'md':
         from . import membrane
         action = operation['action']

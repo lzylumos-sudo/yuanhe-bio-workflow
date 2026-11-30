@@ -8,6 +8,7 @@ import json,math,os,re,subprocess,time,uuid,hashlib
 from pathlib import Path
 from . import artifacts as w
 from .artifacts import within
+from . import md_recovery as recovery
 
 AMINO={'ALA','ARG','ASN','ASP','ASH','CYS','CYX','GLN','GLU','GLH','GLY','HIS','HID','HIE','HIP','ILE','LEU','LYS','LYN','MET','PHE','PRO','SER','THR','TRP','TYR','VAL'}
 def topology_scope(path, structure):
@@ -241,6 +242,23 @@ def normalize_lipid_rounding(topology,system,lipid):
  return {'updated_coulomb_exceptions':exception_count,'lipid_residue_count':lipid_count,'policy':'Neutral-lipid rounding only, absolute residue charge <=1e-5 e; residual assigned to phosphorus; other parameters unchanged','edits':edits,'total_delta_e':sum(e['delta_charge_e'] for e in edits)}
 
 def build(d,c,p,out):
+ from .ligand_identity import CandidateRejected
+ candidates=p.get('compound_ids') or [p['compound_id']]
+ if len(candidates)==1:
+  return build_one(d,c,{**p,'compound_id':candidates[0]},out)
+ results=[]
+ for index,compound in enumerate(candidates):
+  operation=out/('candidate_'+str(index+1));operation.mkdir()
+  try:
+   result=build_one(d,c,{**p,'compound_id':compound},operation)
+   results.append({'compound_id':compound,'status':'built',**result})
+  except CandidateRejected as exc:
+   results.append({'compound_id':compound,'status':'skipped','reason':str(exc),**w.read(operation/'result.json',{})})
+  w.atomic(out/'batch.json',{'candidates':results,'planned':len(candidates)})
+ if not any(row['status']=='built' for row in results):raise CandidateRejected('All selected candidates skipped; inspect batch.json')
+ return {'candidates':results,'built':sum(row['status']=='built' for row in results)}
+
+def build_one(d,c,p,out):
  """Thin UI adapter: verify stage artifacts, then use the standalone engine."""
  from webui import workflow
  workflow.require(d,'screening');workflow.require(d,'docking')
@@ -252,16 +270,20 @@ def build(d,c,p,out):
  matches=[x for x in w.read(d/'docking/input_molecules.json',[]) if x.get('smiles')==row.get('smiles')]
  if len(matches)!=1:raise ValueError('Screening candidate must map to exactly one upstream molecule')
  row['molecule_id']=matches[0]['id']
+ from .ligand_identity import checked_pose
+ checked_pose(row['smiles'],within(d,row['sdf']))
  from .md_cli import export_bundle
  receptor=d/'docking/receptor.pdb'
  if c.get('research'):
   proof=row.get('research_receptor',{});receptor=Path(proof.get('path',''))
   if not receptor.is_file() or w.digest(receptor)!=proof.get('sha256'):raise ValueError('Selected pose receptor provenance changed')
- bundle=export_bundle(d/'md_handoffs'/('H_'+uuid.uuid4().hex[:12]),row,receptor,within(d,row['sdf']),p,{'gmx':c['gmx'],'seed':c['seed'],'timeout_seconds':c.get('timeout_seconds',86400)}, {'run_id':d.name,'source_revision':w.read(d/'active_source_revision.json'),'screening_stage_sha256':w.digest(d/'screening/stage.json'),'docking_stage_sha256':w.digest(d/'docking/stage.json')})
+ bundle=export_bundle(d/'md_handoffs'/('H_'+uuid.uuid4().hex[:12]),row,receptor,within(d,row['sdf']),p,{'gmx':c['gmx'],'seed':c['seed'],'md_task_timeout_seconds':recovery.timeout_seconds(c), **({ 'md_backup_root':c['md_backup_root']} if c.get('md_backup_root') else {})}, {'run_id':d.name,'source_revision':w.read(d/'active_source_revision.json'),'screening_stage_sha256':w.digest(d/'screening/stage.json'),'docking_stage_sha256':w.digest(d/'docking/stage.json')})
  return build_prepared(d,c,{**p,'handoff_bundle':str(bundle.relative_to(d))},out,row,within(d,row['sdf']),receptor,w.read(d/'active_source_revision.json'))
 
 def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  """Build from explicit screened pose/receptor files; no UI service required."""
+ from .ligand_identity import checked_pose, CandidateRejected
+ mol=checked_pose(row.get('smiles'),ligand_path)
  receptor_integrity=w.peptide_geometry(receptor)
  w.atomic(out/'receptor_integrity.json',receptor_integrity)
  if not receptor_integrity['passed']:raise ValueError('Receptor peptide connectivity failed before parameterization; explicit preparation is required')
@@ -301,11 +323,6 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  shutil.copyfile(ligand_path,folder/'ligand.sdf');shutil.copyfile(receptor,folder/'receptor.pdb')
  meta={'source_revision':source_revision,'receptor_preparation_review':c.get('receptor_review'),'molecule_id':row.get('molecule_id'),'id':ident,'compound_id':row['compound_id'],'state_id':row.get('state_id'),'pose_id':row.get('pose_id'),'qualification':row.get('qualification'),'qualification_provenance':row.get('qualification_provenance'),'status':'building','source_hashes':{'receptor':w.digest(receptor),'ligand':w.digest(ligand_path)},'parameters':{**p,'temperature_K':temp,'production_ns':production,'equilibration_ns':equil},'force_fields':['amber14-all.xml','amber14/tip3p.xml','gaff-2.11'],'membrane_model':lipid+' single-lipid idealised bilayer','orientation_rotation':rot.tolist(),'orientation_center_A':center.tolist(),'scientific_validation':'requires_review'}
  w.atomic(folder/'system.json',meta);w.atomic(out/'result.json',{'system_id':ident})
- mol=Chem.SDMolSupplier(str(ligand_path),removeHs=False)[0]
- if mol is None:raise ValueError('Ligand SDF cannot be read')
- canonical=Chem.MolToSmiles(Chem.RemoveHs(mol),isomericSmiles=True)
- expected=Chem.MolToSmiles(Chem.MolFromSmiles(row['smiles']),isomericSmiles=True)
- if canonical!=expected:raise ValueError('Screening identity and selected SDF chemistry differ')
  mol=Chem.AddHs(mol,addCoords=True)
  off=Molecule.from_rdkit(mol,allow_undefined_stereo=False)
  off.name='LIG'
@@ -314,7 +331,8 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  shared=next((parent/'05_molecular_dynamics' for parent in Path(__file__).resolve().parents if (parent/'05_molecular_dynamics/modules').is_dir()),None)
  if shared is None:raise RuntimeError('Shared 05_molecular_dynamics source is required')
  sys.path.insert(0,str(shared))
- from modules.parameterization.hf_resp import compute
+ from modules.parameterization.hf_resp import compute,amber_path,qm_monitor
+ amber_path()
  if p.get('mmpbsa',{}).get('enabled'):
   from modules.analysis.mmpbsa import pb_input
   pb=p['mmpbsa']
@@ -323,7 +341,11 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
   if not 0<=start<end<=production or type(stride)!=int or stride<1:raise ValueError('PB sampling window must lie within production; stride must be a positive integer')
   pb_input(pb,2,':1',':2')
  print('MD_BUILD: HF/6-31G* ESP and two-stage RESP',flush=True)
- q,resp_record=compute(mol,folder/'resp',p)
+ try:
+  q,resp_record=compute(mol,folder/'resp',p)
+ except qm_monitor.NonConverged as exc:
+  w.atomic(folder/'system.json',{**meta,'status':'skipped','error':str(exc)})
+  raise CandidateRejected(str(exc)) from exc
  off.partial_charges=q*offunit.elementary_charge
  charges=off.partial_charges.m_as(offunit.elementary_charge)
  if not np.isfinite(charges).all() or abs(float(sum(charges))-Chem.GetFormalCharge(mol))>1e-4:raise ValueError('Ligand partial charges do not match its formal charge')
@@ -390,7 +412,12 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  (folder/'system.xml').write_text(XmlSerializer.serialize(system))
  with (folder/'system.pdb').open('w') as f:PDBFile.writeFile(model.topology,model.positions,f,keepIds=True)
  structure.save(str(folder/'system.prmtop'),overwrite=False)
- structure.save(str(folder/'system.top'),overwrite=False);structure.save(str(folder/'system.gro'),overwrite=False)
+ exported=parmed.gromacs.GromacsTopologyFile.from_structure(structure)
+ if exported.combining_rule != 'lorentz':raise ValueError('Expected Amber Lorentz-Berthelot combining rule')
+ exported.defaults.comb_rule=2
+ exported.defaults.fudgeQQ=1/1.2
+ exported.defaults.fudgeLJ=0.5 if exported.defaults.gen_pairs=='yes' else 1.0
+ exported.write(str(folder/'system.top'));structure.save(str(folder/'system.gro'),overwrite=False)
  converted=parmed.load_file(str(folder/'system.top'),xyz=str(folder/'system.gro'))
  if not np.allclose([a.charge for a in converted.atoms],[a.charge for a in structure.atoms],atol=1e-6,rtol=0):raise ValueError('Topology conversion changed atom charges')
  # Reconstruct parameters only: no Context, energy evaluation, or dynamics.
@@ -428,6 +455,13 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
   try:versions[package]=im.version(package)
   except im.PackageNotFoundError:versions[package]='unknown'
  meta['software_versions']=versions
+ meta['box_vectors_nm']=np.asarray(model.topology.getPeriodicBoxVectors().value_in_unit(unit.nanometer)).tolist()
+ meta['padding_nm']=padding
+ # GRO and topology must retain identical ligand order, including same-element atoms.
+ ligand_names=[a.name for a in structure.atoms if a.residue.name=='LIG']
+ if [a.name for a in converted.atoms if a.residue.name=='LIG']!=ligand_names:
+  raise ValueError('Exported ligand atom order differs from bound pose')
+ meta['ligand_atom_order']=ligand_names
  from collections import Counter
  meta['residue_counts']=dict(Counter(r.name for r in model.topology.residues()))
  from yuanhe.protocols import membrane as protocol_identity
@@ -551,7 +585,9 @@ def run(d,c,p,out):
  progress['engine_sha256']=w.digest(gmx)
  if p.get('finalize_only'):
   meta['cpu_finalization']=verify_completed_cpu(folder,meta,progress,gmx,out)
- else:execute([gmx,'--version'],folder,60)
+ else:
+  version=subprocess.check_output([gmx,'--version'],text=True,stderr=subprocess.STDOUT,timeout=60)
+  recovery.cuda_binary(gmx,version)
  phases=['em','nvt','npt','npt_soft','production'];previous='system.gro'
  for phase in phases:
   record=progress['phases'].get(phase,{})
@@ -578,7 +614,8 @@ def run(d,c,p,out):
   if phase!='em':argv+=['-pme','gpu','-bonded','gpu']
   if (folder/(phase+'.cpt')).exists():argv+=['-cpi',phase+'.cpt','-append']
   elif record.get('status')=='running' and (folder/(phase+'.log')).exists():raise ValueError('No checkpoint after interruption; create a new system to preserve partial output')
-  execute(argv,folder,int(c.get('timeout_seconds',86400)))
+  if recovery.supervised(argv,folder,c,phase,phase+'.tpr',pass_fds=w.lease_fds()):
+   raise RuntimeError('GROMACS phase failed: '+phase)
   check_completion(folder,phase,recipe)
   progress['phases'][phase]={'status':'completed','tpr_sha256':tpr_hash,'files':{phase+s:w.digest(folder/(phase+s)) for s in ('.gro','.tpr','.mdp','.log','.cpt','.xtc','.edr') if (folder/(phase+s)).is_file()}}
   w.atomic(folder/'progress.json',progress);previous=phase+'.gro'

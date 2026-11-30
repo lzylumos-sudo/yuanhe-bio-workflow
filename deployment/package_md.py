@@ -8,7 +8,7 @@ def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);a=p.parse_args()
  if a.output.exists():raise ValueError('Refusing to overwrite an existing package')
  a.output.parent.mkdir(parents=True,exist_ok=True)
- files={f'scientific/{n}':ROOT/'00_workbench/scientific'/n for n in ['__init__.py','artifacts.py','membrane.py','md_cli.py']}
+ files={f'scientific/{n}':ROOT/'00_workbench/scientific'/n for n in ['__init__.py','artifacts.py','membrane.py','md_cli.py','md_recovery.py','ligand_identity.py']}
  for n in ['deployment/membrane-environment.yml','docs/07_MODULE_CONTRACTS.md']:files[n]=ROOT/n
  for f in (ROOT/'05_molecular_dynamics/modules').rglob('*.py'):
   files[str(f.relative_to(ROOT))]=f

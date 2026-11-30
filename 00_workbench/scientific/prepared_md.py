@@ -6,6 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 from . import artifacts as a
+from . import md_recovery as recovery
 
 
 def capture(argv, folder, name, timeout=120):
@@ -25,7 +26,7 @@ def value(text, name, cast=float):
     return cast(m[1])
 
 
-def run(d, cfg, params, source):
+def run(d, cfg, params, source, extension_ns=None):
     folder = d/'prepared_md'; folder.mkdir(exist_ok=True)
     gmx = shutil.which(cfg.get('gmx', '')) or cfg.get('gmx', '')
     if not gmx or not Path(gmx).is_file():
@@ -39,7 +40,27 @@ def run(d, cfg, params, source):
         shutil.copy2(source, folder/'production.tpr'); a.atomic(folder/'identity.json', identity)
     if a.digest(folder/'production.tpr') != source_hash:
         raise ValueError('Staged TPR changed')
-    capture([gmx, '--version'], folder, 'engine.txt')
+    version = capture([gmx, '--version'], folder, 'engine.txt')
+    if params['device'] == 'gpu':
+        recovery.cuda_binary(gmx, version)
+    initial_cpt = None
+    prefix = 'production'
+    if extension_ns is not None:
+        parent = folder
+        previous = a.read(parent/'completion.json', {})
+        if not previous.get('files') or any(a.digest(parent/k) != v for k,v in previous['files'].items()):
+            raise ValueError('Verified completed production required for extension')
+        folder = parent/'continuation'
+        folder.mkdir(exist_ok=True)
+        prefix = 'cont1'
+        initial_cpt = parent/'production.cpt'
+        frozen = {'extension_ns':extension_ns, 'parent_checkpoint':a.digest(initial_cpt), 'parent_tpr':source_hash}
+        if (folder/'identity.json').exists() and a.read(folder/'identity.json') != frozen:
+            raise ValueError('Continuation parameters changed')
+        a.atomic(folder/'identity.json', frozen)
+        if not (folder/'production.tpr').exists():
+            capture([gmx,'convert-tpr','-s',parent/'production.tpr','-extend',str(extension_ns*1000),'-o','extended.tpr'],folder,'convert.txt')
+            (folder/'extended.tpr').replace(folder/'production.tpr')
     print('Inspecting the uploaded production input', flush=True)
     dump = capture([gmx, 'dump', '-s', 'production.tpr'], folder, 'tpr_dump.txt')
     steps = value(dump, 'nsteps', int); initial = value(dump, 'init-step', int)
@@ -52,27 +73,42 @@ def run(d, cfg, params, source):
         raise ValueError('TPR must record a compressed trajectory')
     plan = {'initial_step': initial, 'final_step': initial+steps, 'dt_ps': dt,
             'final_time_ps': tinit+(initial+steps)*dt, 'duration_ns': steps*dt/1000}
+    if initial_cpt:
+        plan['resume_step'] = previous['plan']['final_step']
+        plan['resume_time_ps'] = previous['plan']['final_time_ps']
+        if abs(plan['final_time_ps']-plan['resume_time_ps']-extension_ns*1000) > dt:
+            raise ValueError('Extended TPR duration differs from request')
     a.atomic(folder/'plan.json', plan)
     if (folder/'completion.json').exists():
         done = a.read(folder/'completion.json')
         if all(a.digest(folder/k) == v for k, v in done['files'].items()):
             return done
         raise ValueError('Completed MD artifacts changed')
-    argv = [gmx, 'mdrun', '-s', 'production.tpr', '-deffnm', 'production',
+    argv = [gmx, 'mdrun', '-s', 'production.tpr', '-deffnm', prefix,
             '-ntmpi', '1', '-ntomp', str(params['threads']), '-nb', params['device'], '-cpt', '1']
-    if (folder/'production.cpt').exists():
+    if initial_cpt:
+        current = folder/(prefix+'.cpt')
+        argv += ['-cpi', str(current if current.is_file() else initial_cpt), '-noappend']
+    elif (folder/'production.cpt').exists():
         argv += ['-cpi', 'production.cpt', '-append']
     elif (folder/'production.log').exists():
         raise ValueError('Interrupted output has no checkpoint; preserve this job and create a new one')
     # The worker process group and inherited lease also cover this child.
     print('Running GROMACS: '+str(plan['final_step'])+' planned final steps', flush=True)
     with (folder/'execution.log').open('a', encoding='utf-8') as log:
-        proc = subprocess.run(argv, cwd=folder, stdout=log, stderr=subprocess.STDOUT,
-                              timeout=int(cfg.get('timeout_seconds', 86400)), pass_fds=a.lease_fds(),
-                              env={**os.environ, 'OMP_NUM_THREADS': str(params['threads'])})
-    if proc.returncode:
+        options = dict(stdout=log, stderr=subprocess.STDOUT, pass_fds=a.lease_fds(),
+                       env={**os.environ, 'OMP_NUM_THREADS': str(params['threads'])})
+        if params['device'] == 'cpu' and not initial_cpt:
+            status = subprocess.run(argv, cwd=folder, timeout=recovery.timeout_seconds(cfg), **options).returncode
+        else:
+            status = recovery.supervised(argv, folder, cfg, prefix, 'production.tpr', **options)
+    if status:
         raise RuntimeError('MD execution failed; inspect execution.log and retained checkpoint')
-    log = (folder/'production.log').read_text(errors='replace')
+    logs = sorted(folder.glob(prefix+'.part*.log')) if initial_cpt else [folder/'production.log']
+    if not logs:
+        raise RuntimeError('Missing production log')
+    last = logs[-1].stem
+    log = '\n'.join(path.read_text(errors='replace') for path in logs)
     observed = re.findall(r'^\s*Step\s+Time\s*\n\s*(\d+)\s+([\d.eE+-]+)', log, re.M)
     if 'Finished mdrun' not in log or not observed or int(observed[-1][0]) != plan['final_step']:
         raise RuntimeError('MD did not finish its planned final step')
@@ -80,12 +116,13 @@ def run(d, cfg, params, source):
         raise RuntimeError('Final simulation time differs from the TPR plan')
     if re.search(r'Fatal error|LINCS WARNING|constraint failure|not finite|nan detected', log, re.I):
         raise RuntimeError('MD log contains a fatal or constraint warning; acceptance blocked')
-    checkpoint = capture([gmx, 'dump', '-cp', 'production.cpt'], folder, 'checkpoint_audit.txt')
+    checkpoint = capture([gmx, 'dump', '-cp', prefix+'.cpt'], folder, 'checkpoint_audit.txt')
     if value(checkpoint, 'step', int) != plan['final_step']:
         raise RuntimeError('Final checkpoint does not match planned completion')
-    capture([gmx, 'check', '-f', 'production.xtc'], folder, 'trajectory_check.txt')
-    required = ['production.tpr', 'production.log', 'production.gro', 'production.cpt',
-                'production.xtc', 'production.edr', 'checkpoint_audit.txt', 'trajectory_check.txt', 'plan.json']
+    capture([gmx, 'check', '-f', last+'.xtc'], folder, 'trajectory_check.txt')
+    required = ['production.tpr', last+'.gro', prefix+'.cpt', 'checkpoint_audit.txt', 'trajectory_check.txt', 'plan.json']
+    for path in logs:
+        required.extend(path.stem+ext for ext in ('.log','.xtc','.edr'))
     done = {'status': 'completed', 'scope': 'prepared-input MD execution acceptance',
             'candidate_qualified': False, 'scientific_validation': 'not_established',
             'plan': plan, 'files': {name: a.digest(folder/name) for name in required}}

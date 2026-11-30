@@ -137,7 +137,8 @@ def main():
    ident=w.read(out/'result.json',{}).get('system_id')
    if ident:
     folder=d/'md_systems'/ident;meta=w.read(folder/'system.json',{})
-    w.atomic(folder/'system.json',{**meta,'status':'failed','error':str(e)})
+    from scientific.ligand_identity import CandidateRejected
+    w.atomic(folder/'system.json',{**meta,'status':'skipped' if isinstance(e,CandidateRejected) else 'failed','error':str(e)})
   if w.read(out/'operation.json')['status']=='running':w.atomic(out/'operation.json',{**rec,'status':'failed','error':str(e),'ended':time.time()})
   return 1
  finally:

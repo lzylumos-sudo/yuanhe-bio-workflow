@@ -83,6 +83,8 @@ function render(){
   $('moduleRunMD').hidden=!md;$('moduleAnalyzeMD').hidden=!md;
   $('moduleRunMD').disabled=!versionCompatible||resourceStatus?.available===false||running||busy||!reviewed||!system||!['built','completed'].includes(system.status)||job.operations.some(x=>x.action==='run'&&x.status==='completed');
   $('moduleAnalyzeMD').disabled=!versionCompatible||resourceStatus?.available===false||running||busy||!reviewed||system?.status!=='completed'||job.operations.some(x=>x.action==='analyze'&&x.status==='completed');
+  $('extensionPanel').hidden=job.module!=='md_tpr'||!job.operations.some(x=>x.action==='run'&&x.status==='completed');
+  $('extendMD').disabled=!versionCompatible||resourceStatus?.available===false||running||busy||job.operations.some(x=>x.action==='extend'&&x.status==='completed');
   $('moduleOperations').replaceChildren();
   for(const op of job.operations){const row=element('div');row.className='operation';row.append(element('strong',op.action+': '+op.status));if(op.error)row.append(element('p',op.error));
     const result=op.result?.result;
@@ -108,9 +110,10 @@ $('moduleForm').onsubmit=async event=>{
     const saved=await api('/api/modules/jobs',{module:kind,parameters,files,acknowledged:$('scopeAck').checked});if(epoch!==selectionEpoch)return;selectionEpoch++;current=saved;await refresh();
   }catch(e){fail(e,epoch,previousError);}finally{busy=false;render();}
 };
+$('extendMD').onclick=()=>start('extend');
 async function start(action){
   if(!current||busy||!versionCompatible||resourceStatus?.available===false)return;busy=true;clearError();const id=current.id,epoch=selectionEpoch,previousError=errorVersion;render();
-  try{const job=await api('/api/modules/jobs/'+id+'/start',{action,system_id:$('moduleSystem').value,system_reviewed:$('moduleReviewAck').checked,review_reason:$('moduleReviewReason').value});if(epoch===selectionEpoch&&$('moduleJobSelect').value===id)current=job;}
+  try{const job=await api('/api/modules/jobs/'+id+'/start',{action,extension_ns:action==='extend'?Number($('extensionNs').value):undefined,system_id:$('moduleSystem').value,system_reviewed:$('moduleReviewAck').checked,review_reason:$('moduleReviewReason').value});if(epoch===selectionEpoch&&$('moduleJobSelect').value===id)current=job;}
   catch(e){fail(e,epoch,previousError);}finally{busy=false;if(epoch===selectionEpoch&&$('moduleJobSelect').value===id)await load(id,{clearFailure:false});render();}
 }
 $('moduleStart').onclick=()=>start(current?.module==='md'?'build':'run');

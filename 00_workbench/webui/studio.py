@@ -117,7 +117,7 @@ def md_build_budget(existing,payload,limit):
   payload={**payload,'rebuilds_failed_systems':[x['id'] for x in prior],'rebuild_of':[x['id'] for x in prior],'rebuild_reason':str(payload['rebuild_reason']).strip()[:2000]}
  elif payload.get('rebuild_failed'):
   raise ValueError('No failed construction exists for this compound')
- candidates={x['compound_id'] for x in existing}
+ candidates={x['compound_id'] for x in existing if x.get('status')!='skipped'}
  if compound not in candidates and len(candidates)>=limit:raise ValueError('MD candidate budget exhausted')
  return payload
 
@@ -129,7 +129,13 @@ def launch(rid,kind,payload):
  if c.get('research') and kind=='md_build':
   if float(payload.get('production_ns',0))!=c['research']['md_production_ns']:raise ValueError('MD length differs from frozen research configuration')
   existing=[{**w.read(p,{}),'has_md_evidence':any(any(p.parent.glob(pattern)) for pattern in ('*.cpt','*.xtc','*.trr','*.tpr','progress.json'))} for p in (d/'md_systems').glob('*/system.json')]
-  payload=md_build_budget(existing,payload,c['research']['md_limit'])
+  selected=payload.get('compound_ids') or [payload.get('compound_id')]
+  if not isinstance(selected,list) or any(not isinstance(x,str) or not x for x in selected) or len(set(selected))!=len(selected):raise ValueError('Select distinct screening candidates')
+  if len(selected)>1 and payload.get('rebuild_failed'):raise ValueError('Review failed rebuilds individually')
+  for compound in selected:
+   checked=md_build_budget(existing,{**payload,'compound_id':compound},c['research']['md_limit'])
+   if not any(x['compound_id']==compound for x in existing):existing.append({'id':'planned','compound_id':compound})
+  if len(selected)==1:payload=checked
  with w._lock:
   if kind=='receptor':w.require(d,'prepare')
   if kind=='md_build':w.require(d,'screening')

@@ -15,11 +15,13 @@ def phase_records_complete(folder):
 def copy_runtime_package(package):
     """Keep runtime imports aligned with the official standalone MD package."""
     from webui import workflow as w
-    files={Path('scientific')/name:w.UI/'scientific'/name for name in ('__init__.py','artifacts.py','membrane.py','md_cli.py')}
+    files={Path('scientific')/name:w.UI/'scientific'/name for name in ('__init__.py','artifacts.py','membrane.py','md_cli.py','md_recovery.py','ligand_identity.py')}
     files.update({Path('yuanhe')/src.name:src for src in (w.UI/'yuanhe').glob('*.py')})
     for name in ('VERSION','configs/module_registry.yaml','configs/protocol_registry.yaml'):
         files[Path(name)]=w.ROOT/name
     files.update({Path('configs/schemas')/src.name:src for src in (w.ROOT/'configs/schemas').glob('*.json')})
+    for src in (w.ROOT/'05_molecular_dynamics'/'modules').rglob('*.py'):
+        files[src.relative_to(w.ROOT)]=src
     for name,src in files.items():
         target=package/name;target.parent.mkdir(parents=True,exist_ok=True)
         if target.exists() and w.digest(target)!=w.digest(src):raise ValueError('Standalone MD dependency changed: '+str(name))
@@ -86,7 +88,7 @@ def run(d,c,out):
             records.append({'system_id':ident,'compound_id':analysis['compound_id'],'analysis':analysis,'md_completed':True,'md_analysis_completed':True,'cpu_finalization':True,'files':{str(x.relative_to(d)):w.digest(x) for x in folder.rglob('*') if x.is_file()}})
             state[ident].update(status='md_completed',completed_ns=analysis['production_end_ns'],cpu_finalization=True)
             w.atomic(out/'systems.json',records)
-        except Exception as exc:state[ident].update(status='failed',error=str(exc))
+        except Exception as exc:state[ident].update(status='finalization_failed',integration_recorded=True,error=str(exc))
         persist()
     def worker(gpu):
         with ExitStack() as stack:
@@ -126,7 +128,9 @@ def run(d,c,out):
                     with lock:
                         records.append(rec);state[ident].update(status='md_completed',completed_ns=analysis['production_end_ns']);persist();w.atomic(out/'systems.json',records)
                 except Exception as exc:
-                    with lock:state[ident].update(status='failed',error=str(exc));persist()
+                    with lock:
+                        integrated=phase_records_complete(folder)
+                        state[ident].update(status='finalization_failed' if integrated else 'failed',integration_recorded=integrated,error=str(exc));persist()
                 finally:tasks.task_done()
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1,len(gpus))) as pool:
         futures=[pool.submit(worker,gpu) for gpu in gpus] if not tasks.empty() else []
