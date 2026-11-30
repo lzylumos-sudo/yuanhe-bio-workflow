@@ -55,13 +55,13 @@ def configured(existing, prefix, gmx, assets, root=ROOT):
 
 
 def write_config(prefix, gmx, root=ROOT):
+    from scientific.md_recovery import check_cuda, persistent
+    prefix = persistent(prefix)
     dest = root / 'deployment/runtime.json'
     assets = prefix / 'predocking-assets/predocking-config.json'
     if not assets.is_file():
         raise ValueError('Run install_workbench.sh synthesis first; missing ' + str(assets))
-    from scientific.md_recovery import persistent,check_cuda
-    persistent(prefix)
-    gmx=check_cuda(str(gmx))
+    gmx = check_cuda(str(gmx))
     cfg = configured(json.loads(dest.read_text()) if dest.exists() else {}, prefix, gmx,
                      json.loads(assets.read_text()), root)
     evidence = prefix / 'evidence'

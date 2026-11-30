@@ -57,17 +57,29 @@ def test_asset_binding_does_not_reset_existing_thresholds_or_search_budget(tmp_p
     assert result['predocking']['retro']['time_limit_seconds'] == 30
 
 
-def setup_config(tmp_path):
+@pytest.fixture
+def installed_checkout(tmp_path, monkeypatch):
+    from scientific import md_recovery
     root = tmp_path / 'checkout'
     prefix = tmp_path / 'installation'
     (root / 'deployment').mkdir(parents=True)
     (prefix / 'predocking-assets').mkdir(parents=True)
     (prefix / 'predocking-assets/predocking-config.json').write_text(json.dumps(assets(root)))
+    # Pytest may place its synthetic installation on booking scratch. Only this
+    # fixture represents a mounted installation; GROMACS uses the real checks.
+    persistent = md_recovery.persistent
+    monkeypatch.setattr(md_recovery, 'persistent', lambda p: prefix if p == prefix else persistent(p))
     return root, prefix
 
 
-def test_legacy_runtime_is_rejected_without_writing(tmp_path, monkeypatch):
-    root, prefix = setup_config(tmp_path)
+def test_configure_rejects_booking_scratch_before_writing(tmp_path):
+    with pytest.raises(ValueError, match='persistent path'):
+        configuration.write_config(Path('/work/booking/installation'), Path('/gmx'), tmp_path)
+    assert not (tmp_path / 'deployment/runtime.json').exists()
+
+
+def test_legacy_runtime_is_rejected_without_writing(installed_checkout, monkeypatch):
+    root, prefix = installed_checkout
     old = (ROOT / '00_workbench/configs/research_dual_blackwell.json').read_text()
     dest = root / 'deployment/runtime.json'
     dest.write_text(json.dumps({'research': json.loads(old)}))
@@ -80,8 +92,8 @@ def test_legacy_runtime_is_rejected_without_writing(tmp_path, monkeypatch):
     assert not (prefix / 'evidence').exists()
 
 
-def test_configure_backs_up_existing_valid_runtime(tmp_path, monkeypatch):
-    root, prefix = setup_config(tmp_path)
+def test_configure_backs_up_existing_valid_runtime(installed_checkout, monkeypatch):
+    root, prefix = installed_checkout
     dest = root / 'deployment/runtime.json'
     dest.write_text('{"structure":"data/structures/9nu4.pdb"}\n')
     before = dest.read_bytes()
@@ -92,8 +104,8 @@ def test_configure_backs_up_existing_valid_runtime(tmp_path, monkeypatch):
     assert json.loads(dest.read_text())['research']['md_production_ns'] == 500
 
 
-def test_configure_rejects_cpu_gromacs_before_touching_runtime(tmp_path, monkeypatch):
-    root, prefix = setup_config(tmp_path)
+def test_configure_rejects_cpu_gromacs_before_touching_runtime(installed_checkout, monkeypatch):
+    root, prefix = installed_checkout
     monkeypatch.setattr(configuration.subprocess, 'run', lambda *a, **k:
                         subprocess.CompletedProcess(a, 0, 'GPU support: disabled', ''))
     with pytest.raises(ValueError, match='CUDA'):
