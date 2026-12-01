@@ -18,7 +18,7 @@ from yuanhe_preflight.common import canonical, hash_obj
 def case(tmp_path, monkeypatch):
     monkeypatch.setattr(w, 'RUNS', tmp_path)
     monkeypatch.setattr(w, '_active', {})
-    monkeypatch.setattr(w, 'acquire_compute', ExitStack)
+    monkeypatch.setattr(w, 'acquire_compute', lambda rid: ExitStack())
     d = tmp_path/'case'
     cfg = defaults(tmp_path)
     w.atomic(d/'config.json', {'predocking': cfg, 'research': {'predocking': cfg}})

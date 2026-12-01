@@ -82,14 +82,24 @@ def test_independent_worker_holds_lease_for_gpu_actions(tmp_path,monkeypatch,adm
     assert module_worker.main()==0 and len(calls)==expected
 
 
-def test_legacy_stage_preserves_idle_default_and_holds_lease(tmp_path,monkeypatch,admission):
+@pytest.mark.parametrize('completed',[False,True])
+def test_legacy_stage_preserves_idle_default_and_holds_lease(tmp_path,monkeypatch,admission,completed):
     import md_stage
+    from research import md_queue
     calls,active=admission;d=tmp_path/'run';(d/'gromacs').mkdir(parents=True)
-    monkeypatch.setattr(md_stage,'config',lambda rid:(d,{}))
-    def legacy(*args):assert active;return 0
-    monkeypatch.setattr(md_stage,'run_legacy',legacy)
+    ident='MD_test'
+    monkeypatch.setattr(md_stage,'config',lambda rid:(d,{'gromacs_system_reviewed':True,'md_system_ids':[ident]}))
+    monkeypatch.setattr(md_queue,'phase_records_complete',lambda folder,gmx:completed)
+    def engine(argv,**kwargs):
+        assert bool(active)==(not completed)
+        request=w.read(Path(argv[-1]))
+        assert request['finalize_only']==completed
+        if completed:assert kwargs['env']['CUDA_VISIBLE_DEVICES']==''
+        w.atomic(Path(request['response']),{'compound_id':'sample'})
+    monkeypatch.setattr(md_stage.subprocess,'run',engine)
     monkeypatch.setattr(sys,'argv',['md_stage','--run-id','run','--output',str(d/'gromacs')])
-    assert md_stage.main()==0 and calls==[{'md_concurrency':1,'md_gpu_min_free_mib':0}]
+    assert md_stage.main()==0
+    assert calls==([] if completed else [{'md_concurrency':1,'md_gpu_min_free_mib':0}])
 
 
 @pytest.mark.parametrize('kind',['md','md_tpr'])

@@ -44,32 +44,57 @@ def upload(payload):
  dest.write_text(content,encoding='utf-8')
  return {key:str(dest.relative_to(w.ROOT)),'name':name,'sha256':w.digest(dest),'rows':count,'chemistry_validated':False}
 
-def core(rid,seed_id):
+def core_seed(rid,seed_id):
  from rdkit import Chem
- from rdkit.Chem.Draw import rdMolDraw2D
- d,c=config(rid);w.require(d,'peptide2mol')
+ d,_=config(rid);w.require(d,'peptide2mol')
  row=next((r for r in w.read(d/'peptide2mol/seeds.json',[]) if r['id']==seed_id),None)
  if not row:raise ValueError('Seed not found')
  m=Chem.SDMolSupplier(str(within(d,row['raw_sdf'])),removeHs=True)[0]
  if m is None:raise ValueError('Unreadable structure')
+ return row,m
+
+def core(rid,seed_id):
+ from scientific.design_core import mapped_seed,suggestions
+ from rdkit.Chem.Draw import rdMolDraw2D
  from rdkit.Chem import rdDepictor
+ row,m=core_seed(rid,seed_id)
+ options,no_suggestion=suggestions(mapped_seed(m),seed_id)
  rdDepictor.Compute2DCoords(m)
  draw=rdMolDraw2D.MolDraw2DSVG(800,500);draw.drawOptions().addAtomIndices=False
  for a in m.GetAtoms():a.SetProp('atomNote',str(a.GetIdx()+1))
  rdMolDraw2D.PrepareAndDrawMolecule(draw,m)
  points=[{'index':i+1,'x':draw.GetDrawCoords(i).x,'y':draw.GetDrawCoords(i).y,'element':m.GetAtomWithIdx(i).GetSymbol()} for i in range(m.GetNumAtoms())]
  draw.FinishDrawing()
- return {'svg':draw.GetDrawingText(),'atoms':points,'seed_id':seed_id,'smiles':row['smiles']}
+ return {'svg':draw.GetDrawingText(),'atoms':points,'seed_id':seed_id,'smiles':row['smiles'],'suggestions':options,'suggestion_reason':no_suggestion}
+
+def core_preview(rid,payload):
+ from scientific.design_core import mapped_seed,preview
+ seed=payload.get('seed_id');_,mol=core_seed(rid,seed)
+ return preview(mapped_seed(mol),payload.get('indices'),seed)
 
 def save_core(rid,payload):
- d,c=config(rid);seed=payload.get('seed_id');info=core(rid,seed)
- ids=payload.get('indices',[])
- if not ids or any(type(i)!=int or i<1 or i>len(info['atoms']) for i in ids):raise ValueError('Select valid core atoms')
- if not payload.get('reason','').strip():raise ValueError('Record the chemical rationale for preserving this core')
- rows=[r for r in c.get('core_selections',[]) if r['seed_id']!=seed]
- rows.append({'seed_id':seed,'key_atom_indices':sorted(set(ids)),'review_reason':payload['reason'][:2000]})
- w.review(rid,'reinvent4',{'reinvent_executable':c['reinvent_executable'],'core_selections':rows})
- return {'selections':rows}
+ seed=payload.get('seed_id');result=core_preview(rid,payload)
+ if not result['valid']:raise ValueError(result['reason'])
+ reason=payload.get('reason')
+ if not isinstance(reason,str) or not reason.strip():raise ValueError('Record the chemical rationale for preserving this core')
+ return update_reviewed_core(rid,seed,{'seed_id':seed,'key_atom_indices':result['indices'],'review_reason':reason.strip()[:2000]})
+
+def update_reviewed_core(rid,seed,selection=None):
+ with w._lock:
+  _,c=config(rid)
+  rows=list(c.get('core_selections',[]))
+  index=next((i for i,row in enumerate(rows) if row.get('seed_id')==seed),None)
+  if selection is None:
+   if index is None:raise ValueError('This seed has no reviewed core')
+   rows.pop(index)
+  elif index is None:
+   limit=(c.get('research') or {}).get('core_limit')
+   if limit is not None and len(rows)>=limit:raise ValueError('Reviewed core limit reached. Remove a reviewed core before adding another seed.')
+   rows.append(selection)
+  else:
+   rows[index]=selection
+  w.review(rid,'reinvent4',{'core_selections':rows})
+  return {'selections':rows}
 
 def structure(path):
  atoms=[]
@@ -94,8 +119,7 @@ def box(rid,payload):
 def operations(rid):
  d,c=config(rid);out=[]
  for p in sorted((d/'operations').glob('*/operation.json'),reverse=True):
-  x=w.read(p);x['id']=p.parent.name
-  if x['status']=='running' and (rid,'operation',p.parent.name) not in w._active and not w.live_record(x,rid):x={**x,'status':'interrupted','error':'Service restarted; confirm the old process has stopped before resuming'}
+  x=w.job_record(p,(rid,'operation',p.parent.name),'Service restarted; confirm the old process has stopped before resuming');x['id']=p.parent.name
   log=p.parent/'process.log'
   if log.exists():
    with log.open('rb') as f:f.seek(max(0,log.stat().st_size-20000));x['log']=f.read().decode('utf-8','replace')
@@ -111,7 +135,8 @@ def md_build_budget(existing,payload,limit):
  compound=payload.get('compound_id')
  if not compound:raise ValueError('A screening compound is required')
  if any(not x.get('compound_id') or not x.get('id') for x in existing):raise ValueError('Existing MD system identity is incomplete')
- prior=[x for x in existing if x['compound_id']==compound]
+ parent=payload.get('research_compound_id') or compound
+ prior=[x for x in existing if (x.get('research_compound_id') or x['compound_id'])==parent and x.get('status')!='skipped']
  if prior:
   if any(x.get('has_md_evidence') for x in prior):raise ValueError('Existing MD checkpoint, trajectory, or run evidence must use resume; rebuilding is prohibited')
   if any(x.get('status')!='failed' for x in prior):raise ValueError('Existing usable or unfinished system for this compound; resume it instead of creating a repeat')
@@ -119,12 +144,12 @@ def md_build_budget(existing,payload,limit):
   payload={**payload,'rebuilds_failed_systems':[x['id'] for x in prior],'rebuild_of':[x['id'] for x in prior],'rebuild_reason':str(payload['rebuild_reason']).strip()[:2000]}
  elif payload.get('rebuild_failed'):
   raise ValueError('No failed construction exists for this compound')
- candidates={x['compound_id'] for x in existing if x.get('status')!='skipped'}
- if compound not in candidates and len(candidates)>=limit:raise ValueError('MD candidate budget exhausted')
+ candidates={x.get('research_compound_id') or x['compound_id'] for x in existing if x.get('status')!='skipped'}
+ if parent not in candidates and len(candidates)>=limit:raise ValueError('MD candidate budget exhausted')
  return payload
 
 def launch(rid,kind,payload):
- if kind not in {'receptor','environment','install_membrane','md_build','md_run','md_analyze','md_validation'}:raise ValueError('Unknown operation')
+ if kind not in {'receptor','environment','install_membrane','md_build','md_run','md_analyze','md_validation','md_extend'}:raise ValueError('Unknown operation')
  d,c=config(rid);w.verify_source(d)
  cpu_control=kind=='md_validation' and payload.get('mode')=='docking_control'
  if kind=='md_build':w.require(d,'screening')
@@ -132,19 +157,36 @@ def launch(rid,kind,payload):
  if c.get('research') and kind=='md_build':
   if float(payload.get('production_ns',0))!=c['research']['md_production_ns']:raise ValueError('MD length differs from frozen research configuration')
   existing=[{**w.read(p,{}),'has_md_evidence':any(any(p.parent.glob(pattern)) for pattern in ('*.cpt','*.xtc','*.trr','*.tpr','progress.json'))} for p in (d/'md_systems').glob('*/system.json')]
-  selected=payload.get('compound_ids') or [payload.get('compound_id')]
-  if not isinstance(selected,list) or any(not isinstance(x,str) or not x for x in selected) or len(set(selected))!=len(selected):raise ValueError('Select distinct screening candidates')
+  from scientific.membrane import requested_poses,previous_skips,skip_reason
+  from scientific.ligand_identity import select_screening_row
+  from scientific.validation import effective_candidates
+  selected=requested_poses(payload)
+  rows=effective_candidates(d);skips=previous_skips(d);parents=set()
   if len(selected)>1 and payload.get('rebuild_failed'):raise ValueError('Review failed rebuilds individually')
-  for compound in selected:
-   checked=md_build_budget(existing,{**payload,'compound_id':compound},c['research']['md_limit'])
-   if not any(x['compound_id']==compound for x in existing):existing.append({'id':'planned','compound_id':compound})
-  if len(selected)==1:payload=checked
+  for sel in selected:
+   row=select_screening_row(rows,sel)
+   parent=row.get('research_compound_id') or row['compound_id']
+   if parent in parents:raise ValueError('Choose one pose per research compound')
+   parents.add(parent)
+   reason=skip_reason(sel,skips)
+   if reason:
+    if len(selected)==1:raise ValueError('Pose already skipped: '+reason)
+    continue
+   checked=md_build_budget(existing,{**payload,**sel,'research_compound_id':parent},c['research']['md_limit'])
+   if len(selected)==1:payload=checked
+  if len(selected)>1:payload={key:value for key,value in payload.items() if key not in {'rebuild_of','rebuilds_failed_systems'}}
  with w._lock:
   if kind=='receptor':w.require(d,'prepare')
   if kind.startswith('md_') and not cpu_control and not c.get('md_python'):raise ValueError('Select the membrane simulation environment in settings Python')
-  lease=w.acquire_compute(rid,lane='receptor') if kind=='receptor' else w.acquire_compute()
+  lease=w.acquire_compute(rid,lane='receptor') if kind=='receptor' else w.acquire_compute(rid)
   out=None
   try:
+   if kind=='md_extend':
+    from scientific.research_extension import bind
+    payload=bind(d,c,payload.get('system_id'),payload.get('extension_ns'))
+    for item in (d/'operations').glob('*/result.json'):
+     if w.read(item,{}).get('extension_id')==payload['extension_id'] and w.read(item.parent/'operation.json',{}).get('status')=='completed':
+      raise ValueError('This checkpoint extension already completed')
    ident=str(time.time_ns())+'_'+uuid.uuid4().hex[:8];out=d/'operations'/ident;out.mkdir(parents=True)
    w.atomic(out/'request.json',{'kind':kind,'payload':payload,'config':c,'run_id':rid,'source_revision':w.read(d/'active_source_revision.json')})
    from .scheduling import receptor_environment
@@ -193,21 +235,53 @@ def system_summary(meta):
  return meta
 
 def md_list(rid):
+ from scientific.membrane import phase_resume_status
  d,c=config(rid)
  rows=[{'id':p.parent.name,**system_summary(w.read(p)),'progress':w.read(p.parent/'progress.json',{})} for p in sorted((d/'md_systems').glob('*/system.json'))]
+ for row in rows:
+  if row.get('status') in {'built','completed'}:
+   row['resume']=phase_resume_status(d/'md_systems'/row['id'],c.get('gmx'))
  for ident,record in w.read(d/'inherited_md.json',{}).items():
-  source=w.run_dir(record['source_run']);rows.append({'id':ident,**system_summary(w.read(source/'md_systems'/ident/'system.json')),'reused_from':source.name})
+  folder,record=md_evidence_source(d,ident)
+  meta=md_evidence_json(folder,'system.json',record,{})
+  rows.append({'id':ident,**system_summary(meta),'reused_from':record['source_run']})
  return sorted(rows,key=lambda x:(x.get('status') not in {'built','completed'},x['id']))
+
+def extension_jobs(rid,system_id):
+ from scientific.membrane import system_dir
+ d,_=config(rid);system_dir(d,system_id);jobs={}
+ for path in sorted((d/'operations').glob('*/operation.json'),reverse=True):
+  op=w.read(path,{})
+  if op.get('kind')!='md_extend':continue
+  attempt=path.parent;payload=w.read(attempt/'request.json',{}).get('payload',{})
+  parent=payload.get('parent',{});ident=payload.get('extension_id')
+  if not ident or ident in jobs or parent.get('system_id')!=system_id:continue
+  op=w.job_record(path,(rid,'operation',attempt.name),'Extension worker is no longer running')
+  status=op.get('status');error=op.get('error','')
+  links=[(attempt.relative_to(d)/n).as_posix() for n in ('process.log','gpu_admission.json') if (attempt/n).is_file()]
+  row={'id':ident,'operation':attempt.name,'status':status,'error':error,'parent':parent,'artifacts':links}
+  if status=='completed':
+   result=w.read(attempt/'result.json',{});folder=d/'md_extensions'/ident/'continuation';proof=folder/'completion.json'
+   if not proof.is_file() or result.get('completion_sha256')!=w.digest(proof):
+    row.update(status='blocked',error='Continuation completion evidence changed')
+   else:
+    record=w.read(proof);row['plan']=record['plan']
+    links.extend((folder/p).relative_to(d).as_posix() for p in ['completion.json',*record['files']] if Path(p).name==p and (folder/p).is_file())
+  jobs[ident]=row
+ return list(jobs.values())
 
 def membrane_preview(rid,payload):
  import numpy as np
  from rdkit import Chem
- from scientific.membrane import rotation
+ from scientific.ligand_identity import select_screening_row
+ from scientific.validation import effective_candidates
+ from scientific.membrane import rotation,pose_receptor
  d,c=config(rid);w.require(d,'docking')
  center=np.asarray(payload.get('center'),dtype=float)
  if center.shape!=(3,) or not np.isfinite(center).all():raise ValueError('Invalid membrane center')
- rot=rotation(payload.get('normal'));atoms=structure(d/'docking/receptor.pdb')
- row=next((x for x in w.read(d/'screening/candidates.json',[]) if x['compound_id']==payload.get('compound_id')),None)
+ row=select_screening_row(effective_candidates(d),payload)
+ receptor,_=pose_receptor(d,c,row,payload)
+ rot=rotation(payload.get('normal'));atoms=structure(receptor)
  if row and row.get('sdf'):
   mol=Chem.SDMolSupplier(str(within(d,row['sdf'])),removeHs=True)[0]
   if mol:
@@ -215,21 +289,47 @@ def membrane_preview(rid,payload):
  for atom in atoms:atom['p']=((np.array(atom['p'])-center)@rot.T).tolist()
  return {'atoms':atoms,'box':{'center':[0,0,0],'size':[100,100,30]},'caption':'Membrane orientation preview: wireframes represent layers around the center ±15 Å ; actual thickness depends on the selected lipid'}
 
+def md_evidence_source(d,ident):
+ from scientific.membrane import system_dir
+ local=system_dir(d,ident)
+ inherited=w.read(d/'inherited_md.json',{}).get(ident)
+ if inherited is None:return local,None
+ if (local/'system.json').exists() or inherited.get('system_id')!=ident or inherited.get('source_run')==d.name:
+  raise ValueError('Ambiguous inherited system identity: '+ident)
+ source=w.run_dir(inherited['source_run']);folder=system_dir(source,ident)
+ if not folder.resolve().is_relative_to(source.resolve()):raise ValueError('Inherited MD system outside its source project')
+ if (Path('md_systems')/ident/'system.json').as_posix() not in inherited['files']:
+  raise ValueError('Inherited MD system metadata is missing')
+ return folder,inherited
+
+def md_evidence_file(folder,name,record):
+ path=within(folder,name)
+ if record is not None:
+  rel=(Path('md_systems')/folder.name/name).as_posix()
+  if record['files'].get(rel)!=w.digest(path):
+   raise ValueError('Inherited MD artifact changed: '+rel)
+ return path
+
+def md_evidence_json(folder,name,record,default):
+ rel=(Path('md_systems')/folder.name/name).as_posix()
+ if record is not None and rel not in record['files']:return default
+ if record is None and not (folder/name).is_file():return default
+ return w.read(md_evidence_file(folder,name,record))
+
 def md_data(rid,system_id):
  d,c=config(rid)
- if not system_id or any(x in system_id for x in ('/','\\','..')):raise ValueError('Invalid system identifier')
- folder=d/'md_systems'/system_id
- thermo=w.read(folder/'analysis/thermodynamics.json',[])
+ folder,record=md_evidence_source(d,system_id)
+ thermo=md_evidence_json(folder,'analysis/thermodynamics.json',record,[])
  thermo=thermo[::max(1,math.ceil(len(thermo)/2000))]
- return {'system':system_summary(w.read(folder/'system.json',{})),'analysis':w.read(folder/'analysis/summary.json',{}),'trajectory':w.read(folder/'analysis/frames.json',{}),'series':w.read(folder/'analysis/series.json',{}),'thermodynamics':thermo}
+ return {'system':system_summary(md_evidence_json(folder,'system.json',record,{})),'analysis':md_evidence_json(folder,'analysis/summary.json',record,{}),'trajectory':md_evidence_json(folder,'analysis/frames.json',record,{}),'series':md_evidence_json(folder,'analysis/series.json',record,{}),'thermodynamics':thermo}
 
 def md_structure(rid,system_id):
- from scientific.membrane import system_dir
- d,c=config(rid);folder=system_dir(d,system_id);meta=w.read(folder/'system.json',{})
+ d,c=config(rid);folder,record=md_evidence_source(d,system_id);meta=md_evidence_json(folder,'system.json',record,{})
  if meta.get('status') not in {'built','completed'}:raise ValueError('System has not been built successfully')
- if w.digest(folder/'system.pdb')!=meta['files']['system.pdb']:raise ValueError('System structure changed')
+ pdb=md_evidence_file(folder,'system.pdb',record)
+ if w.digest(pdb)!=meta['files']['system.pdb']:raise ValueError('System structure changed')
  protein=set(meta['groups']['Protein']);ligand=set(meta['groups']['Ligand']);atoms=[]
- for i,atom in enumerate(structure(folder/'system.pdb'),1):
+ for i,atom in enumerate(structure(pdb),1):
   if i in ligand and atom['element']!='H':atom['chain']='LIG';atoms.append(atom)
   elif i in protein and atom['name']=='CA':atom['role']='protein';atoms.append(atom)
   elif i not in protein and i not in ligand and atom['name']=='P':atom['role']='lipid';atoms.append(atom)
@@ -280,26 +380,57 @@ def diagnostics_start(payload):
 
 def export_run(rid,payload):
  import zipfile
- d,c=config(rid)
- with w._lock:
-  if w._active:raise ValueError('Wait for the active task to finish before exporting a consistent snapshot')
-  lease=w.acquire_compute()
-  target=d/'exports'/('run_'+str(time.time_ns())+'.zip');target.parent.mkdir(exist_ok=True)
-  full=bool(payload.get('full'));omitted=[];manifest={}
+ from contextlib import ExitStack
+ d,_=config(rid)
+ inherited=w.read(d/'inherited_md.json',{})
+ owners={rid}|{entry['source_run'] for entry in inherited.values()}
+ with ExitStack() as leases:
+  with w._lock:
+   if any(key[0] in owners for key in w._active):
+    raise ValueError('Wait for the active task in this project or its inherited source to finish before exporting')
+   for owner in sorted(owners):
+    leases.enter_context(w.acquire_compute(owner,lane='snapshot'))
+    project=w.run_dir(owner)
+    for record in [*project.glob('*/stage.json'),*project.glob('operations/*/operation.json')]:
+     if w.live_record(w.read(record,{}),owner):
+      raise ValueError('A worker in this project or its inherited source is active')
+  if w.read(d/'inherited_md.json',{})!=inherited:raise ValueError('Inherited MD sources changed during export')
+  target=d/'exports'/('run_'+uuid.uuid4().hex+'.zip');target.parent.mkdir(exist_ok=True)
+  staging=target.with_suffix('.partial')
+  full=bool(payload.get('full'));omitted=[];manifest={};sources={}
   try:
-   paths=[]
+   paths={}
    for path in sorted(d.rglob('*')):
     if not path.is_file() or path.is_symlink() or target.parent in path.parents:continue
-    rel=str(path.relative_to(d))
-    if not full and (path.suffix.lower() in {'.xtc','.trr','.cpt','.tpr','.edr'} or path.stat().st_size>20*1024*1024):
-     omitted.append({'path':rel,'sha256':w.digest(path),'bytes':path.stat().st_size});continue
-    paths.append(path)
-   with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=3,allowZip64=True) as archive:
-    for path in paths:
-     rel=str(path.relative_to(d));manifest[rel]=w.digest(path);archive.write(path,rel)
+    paths[path.relative_to(d).as_posix()]=(path,None)
+   for ident in sorted(inherited):
+    folder,record=md_evidence_source(d,ident)
+    prefix=Path('md_systems')/ident
+    archive_prefix=Path('inherited')/record['source_run']/prefix
+    sources[ident]={'source_run':record['source_run'],'archive_prefix':archive_prefix.as_posix()}
+    for name,expected in record['files'].items():
+     path=Path(name)
+     if not path.is_relative_to(prefix) or '..' in path.parts:raise ValueError('Invalid inherited MD artifact path: '+name)
+     member=(archive_prefix/path.relative_to(prefix)).as_posix()
+     if member in paths:raise ValueError('Duplicate archive member: '+member)
+     paths[member]=(within(folder,path.relative_to(prefix)),expected)
+   if 'EXPORT_MANIFEST.json' in paths:raise ValueError('Archive already contains a root export manifest')
+   with zipfile.ZipFile(staging,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=3,allowZip64=True) as archive:
+    for rel,(path,expected) in paths.items():
+     size=path.stat().st_size
+     if not full and (path.suffix.lower() in {'.xtc','.trr','.cpt','.tpr','.edr'} or size>20*1024*1024):
+      actual=w.digest(path)
+      omitted.append({'path':rel,'sha256':actual,'bytes':size})
+     else:
+      digest=hashlib.sha256()
+      info=zipfile.ZipInfo.from_file(path,rel);info.compress_type=zipfile.ZIP_DEFLATED
+      with path.open('rb') as source,archive.open(info,'w',force_zip64=True) as dest:
+       for chunk in iter(lambda:source.read(1<<20),b''):
+        digest.update(chunk);dest.write(chunk)
+      actual=digest.hexdigest();manifest[rel]=actual
+     if expected is not None and actual!=expected:raise ValueError('Inherited MD artifact changed: '+rel)
     release=w.read(w.ROOT/'deployment/release.json',{})
-    archive.writestr('EXPORT_MANIFEST.json',json.dumps({'run_id':rid,'created':time.time(),'mode':'full' if full else 'review','files':manifest,'omitted':omitted,'release':release,'note':'Large files omitted from review archives remain in the original run directory; full archives still exclude weights and installed environments'},ensure_ascii=False,indent=2))
+    archive.writestr('EXPORT_MANIFEST.json',json.dumps({'run_id':rid,'created':time.time(),'mode':'full' if full else 'review','files':manifest,'omitted':omitted,'inherited_sources':sources,'release':release,'note':'Review archives list omitted large files with their hashes. Inherited MD files are grouped by source project.'},ensure_ascii=False,indent=2))
+   staging.replace(target)
    return {'url':f'/artifacts/{rid}/exports/{target.name}?download=1','files':len(manifest),'omitted':len(omitted),'sha256':w.digest(target)}
-  except Exception:
-   target.unlink(missing_ok=True);raise
-  finally:lease.close()
+  finally:staging.unlink(missing_ok=True)

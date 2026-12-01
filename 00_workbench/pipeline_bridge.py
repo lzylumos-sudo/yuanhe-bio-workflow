@@ -109,7 +109,7 @@ def stage_reinvent4(d,cfg,out):
  from yuanhe.runtime import runtime_env, resolve_python
  from src.adapters.registry import backend
  reinvent4=backend("reinvent4")
- from src.cores import derive_design_core
+ from scientific.design_core import mapped_seed,sampling_core
  from rdkit import Chem
  from rdkit.Chem import AllChem
  selections=cfg.get('core_selections') or []
@@ -130,12 +130,7 @@ def stage_reinvent4(d,cfg,out):
   if mol is None:raise ValueError('Seed SDF could not be parsed')
   keys=selection.get('key_atom_indices',[])
   if not keys or any(not isinstance(x,int) or x<1 or x>mol.GetNumAtoms() for x in keys):raise ValueError('Invalid core atom indices')
-  for atom in mol.GetAtoms():atom.SetAtomMapNum(atom.GetIdx()+1)
-  core=derive_design_core(mol,keys,seed_id=seed['id'],max_attachment_points=1)
-  coremol=Chem.MolFromSmiles(core.design_core)
-  for atom in coremol.GetAtoms():
-   if atom.GetAtomicNum()!=0:atom.SetAtomMapNum(0)
-  scaffold=Chem.MolToSmiles(coremol,isomericSmiles=True)
+  core,scaffold=sampling_core(mapped_seed(mol),keys,seed['id'])
   core_records.append({'seed_id':seed['id'],'core':scaffold,'key_atom_indices':keys,'mapped_core':core.design_core})
   kwargs=dict(scaffold_smiles=scaffold,checkpoint=GEN/mc['prior'],checkpoint_sha256=mc['prior_sha256'],output_dir=out/f'core_{n:04d}',budget=quotas[n],seed=cfg['seed']+n,executable=exe,repo=GEN/'vendor/REINVENT4')
   if rc:

@@ -19,7 +19,7 @@ def main():
     args = parser.parse_args()
     args.root.mkdir(parents=True, exist_ok=False)
     w.RUNS = args.root.resolve()
-    w.acquire_compute = ExitStack  # No jobs are allowed in this local fixture server.
+    w.acquire_compute = lambda *args, **kwargs: ExitStack()  # Synthetic fixture without jobs.
     def no_jobs(*args, **kwargs):
         raise ValueError('Synthetic UI fixture: scientific execution forbidden')
     w.start = no_jobs

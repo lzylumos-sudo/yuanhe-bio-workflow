@@ -9,3 +9,8 @@
 .tool-dialog>.panel-title{position:sticky;top:-30px;background:white;z-index:2;padding:12px 0;border-bottom:1px solid #e5ebe5}
 .core-canvas svg{max-height:380px;display:block;margin:auto}
 .tool-body>button{margin:6px 6px 6px 0}
+#basicFields > details {grid-column:1 / -1;}
+#basicFields .form-grid {margin:12px 0;}
+#stageGuide {margin:12px 0;}
+#stageGuide[hidden] {display:none;}
+#stageGuide p {flex-basis:100%;margin:0;}

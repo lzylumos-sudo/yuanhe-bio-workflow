@@ -58,6 +58,8 @@ def main():
    c.update({key:runtime[key] for key in ('gmx','md_backup_root') if key in runtime})
    c['md_task_timeout_seconds']=recovery.timeout_seconds(runtime)
   if args.md_timeout_seconds is not None:c['md_task_timeout_seconds']=args.md_timeout_seconds
+  if (args.runtime or args.md_timeout_seconds is not None) and c.get('research'):
+   c['research']={**c['research'],'md_task_timeout_seconds':c['md_task_timeout_seconds']}
   if 'md_task_timeout_seconds' not in c and not c.get('research') and c.get('timeout_seconds')==86400:
    c['md_task_timeout_seconds']=5184000
   recovery.timeout_seconds(c)

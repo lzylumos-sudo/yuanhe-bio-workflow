@@ -3,6 +3,100 @@
 (() => {
   'use strict';
   const catalog = Object.fromEntries(`
+Editable single-attachment suggestions|可编辑的单连接点核心建议
+Extend a completed trajectory from its verified checkpoint|从已核验的终点检查点延长轨迹
+The extension is a linked job. The original production duration and candidate qualification stay frozen.|续跑将保存为当前研究的关联子作业，原生产时长和候选资格保留在原记录中。
+Additional production time / ns|追加生产时长 / ns
+Start / resume checkpoint extension|从检查点开始或恢复延长作业
+Verified trajectory interval|已核验的时间和步数区间
+System details|体系详情
+This checkpoint extension already completed|该检查点对应的延长作业已经完成。
+Continuation completion evidence changed|延长作业的完成证据已改变。
+Remove this reviewed core|撤下此已复核的核心
+Reviewed core limit reached. Remove a reviewed core before adding another seed.|已达到当前任务的核心数上限。请先撤下一个已复核的核心，再添加其他种子。
+This seed has no reviewed core|该种子没有已复核的核心。
+Choose atoms or a suggested core to preview the attachment boundary.|请点击原子或选择一组建议原子，预览核心的实际连接边界。
+Selected atoms|选中的原子
+Retained atoms|实际保留的原子
+Attachment bonds (retained → outside)|切断的连接键（保留侧 → 外侧）
+LibInvent scaffold|LibInvent 采样骨架
+Select valid core atoms|请选择有效的核心原子。
+No single attachment bond leaves the required ring/linker framework intact.|没有找到能保留必要环与连接链的单连接键。
+seed has no ring/linker Murcko scaffold|该种子没有可保留的 Murcko 环与连接链骨架。
+Upload your inputs, choose the chains and compute plan, then save the run.|上传输入文件，选择受体链、肽链和计算规模，然后保存任务。
+Candidate source|候选分子来源
+Models and uploaded library|模型生成并加入上传的分子库
+Generate with both models|使用两个模型生成分子
+Uploaded library only|只使用上传的分子库
+Choose sources from available inputs|根据现有输入选择来源（兼容历史任务）
+Compute plan|计算规模
+Chains in uploaded PDB|上传结构中的链及残基编号范围
+Use selected receptor chain residue range|采用所选受体链的完整残基范围
+Use configured plan|使用当前配置的计算规模
+Short workflow verification (1 ns)|短流程验收（每个体系生产 1 ns）
+Sampling and MD budget|采样与分子动力学预算
+Screening target profile|筛选靶标配置
+Screening depth|筛选深度
+This research run uses the screening depth selected at creation.|本任务按新建时选定的筛选深度执行。
+Copy this plan and choose a different screening depth|复制配置并调整筛选深度
+Pre-docking model settings|对接前筛选模型设置
+Docking search settings|对接搜索设置
+Initial docking|初轮对接
+Refined docking|精细对接
+Receptors|受体数量
+Ligand states|配体状态数
+Docking seeds|对接随机种子数
+Exhaustiveness|搜索强度
+Poses per search|每次搜索保留的构象数
+Selection criterion|候选选择依据
+Diversity|分子多样性
+Docking score|对接评分
+REINVENT4 device|REINVENT4 计算设备
+Automatic|自动选择
+Stages|个阶段
+Peptide2Mol samples|Peptide2Mol 采样次数
+Maximum reviewed cores|最多复核核心数
+REINVENT4 samples|REINVENT4 采样次数
+Generated molecule limit|生成分子数上限
+Imported molecule limit|外部分子数上限
+Initial docking limit|初轮对接分子数上限
+Refined docking limit|精细对接分子数上限
+Structural review limit|结构复核分子数上限
+MD candidate limit|MD 候选数上限
+Production per candidate (ns)|每个体系的生产时长（ns）
+Simultaneous MD jobs|并行 MD 任务数
+Wet-lab target minimum|拟交接实验的最少候选数
+Wet-lab target maximum|拟交接实验的最多候选数
+Generation workers|生成模型并行进程数
+Concurrent Vina jobs|Vina 并行任务数
+CPU threads per Vina job|每个 Vina 任务的 CPU 线程数
+Total Vina CPU threads|Vina 总线程预算
+MD timeout (seconds)|MD 任务超时（秒）
+Reserved disk space (GiB)|预留磁盘空间（GiB）
+Peptide2Mol GPU memory (MiB)|Peptide2Mol 所需显存（MiB）
+Minimum free GPU memory for MD (MiB)|MD 要求的最少空闲显存（MiB）
+Create derived run|创建派生任务
+Frozen settings and execution records|冻结配置与执行记录
+Leave unreviewed candidates pending. Approval records the named reviewer’s assessment.|未复核的候选可直接导出为待审。勾选批准会记录具名复核人的判断。
+Export review package|导出交接包
+Download review manifest (JSON)|下载复核清单（JSON）
+Review date|复核日期
+Structural evidence reviewed|已复核结构证据
+Synthesis evidence reviewed|已复核合成证据
+Download candidate synthesis evidence|下载该候选的合成证据
+Uncertainties and limitations|不确定性与局限
+Approve this candidate for handoff|批准该候选交接
+Complete the review fields before approving a candidate|请先填好姓名、日期和不确定性，复核结构及合成证据，再批准候选。
+Check the uploaded chains and residue range, then run complex preparation.|检查上传结构的链和残基范围，然后点击“运行当前阶段”。
+Run Peptide2Mol and inspect the generated seeds.|运行 Peptide2Mol，然后查看生成的种子分子。
+Select the seed core atoms and save your review before running REINVENT4.|先选择种子分子中需要保留的核心原子并保存，再运行 REINVENT4。
+Run structural alerts. Review any flagged molecules in the evidence form.|运行结构风险筛查。如有需要人工复核的分子，可打开证据表单逐个检查。
+Run pre-docking screening and inspect the candidate decisions and synthesis routes.|运行对接前筛选，查看候选的筛选结论及合成路线。
+Prepare the receptor, preview the box and apply the review before starting docking.|先准备受体，预览并确认对接盒，然后运行对接。
+Run screening on the docked poses and inspect the resulting candidate list.|对已完成对接的构象运行筛选，查看产出的候选清单。
+Select a pose, build its membrane system, then review the system and start or resume the queue.|选择具体构象并构建膜体系，然后复核体系，在队列中启动或续跑。
+Open the trajectory plots or export the results and review package.|查看轨迹分析图，或导出复现记录和交接包。
+Go to next unfinished stage|前往下一个待处理阶段
 Missing sidechains: one-template initialization (author chain:residue)|缺失侧链：使用一个固定模板初始化（原链名:残基号）
 Missing-sidechain template rationale|缺失侧链模板初始化依据
 template_initialization|缺失侧链模板初始化审计
@@ -15,8 +109,17 @@ Extend from verified checkpoint|从已验证的检查点续跑
 Use the reviewed hydrogenated receptor for MD|MD 使用已复核的补氢受体
 Registered screening SMILES (optional, compared with the uploaded SDF)|筛选登记 SMILES（可选，用于与上传的 SDF 核对）
 Additional reviewed candidates under the same build conditions (one ID per line, in priority order)|同条件建系的其他已复核候选 ID（按优先级，每行一个，可留空）
+No screened pose is available for construction.|当前没有可用于建系的筛选构象。
+Additional screened pose|其他已筛选构象
+Add to batch in this order|按此顺序加入批次
+Remove|移除
+Choose one pose per candidate|每个候选请选择一个构象
+Choose built systems for the queue|请选择已建成的体系加入队列
+No built systems are available.|目前没有已建成的体系。
 Candidate ID is absent from this screening list|候选 ID 未出现在本次筛选清单
 Yuanhe Bio|元核生物
+Yuanhe SUDO|元核生物 SUDO
+Yuanhe SUDO Research Workbench|元核 SUDO 科研工作台
 Yuanhe Bio Platform|元核生物平台
 AI-Driven Drug Discovery Platform|人工智能药物发现平台
 WORKSPACE|工作空间
@@ -488,6 +591,7 @@ Code and model availability do not establish real computational acceptance. Hist
   const status={pending:'尚未运行',running:'运行中',completed:'已完成',failed:'失败',blocked:'已阻断',cancelled:'已停止',interrupted:'已中断',built:'已构建',building:'构建中',queued:'已排队',unverified:'尚未验证',not_run:'未运行',available:'可用'};
   const action={run:'运行',build:'构建',analyze:'分析',receptor:'受体准备',md_build:'膜体系构建',md_run:'MD 运行',md_analyze:'轨迹分析',environment:'环境检查'};
   const patterns=[
+    [/^seed yields (\d+) attachment points; expected 1-1$/,m=>`该选择有 ${m[1]} 个连接点，LibInvent 需要恰好 1 个。`],
     [/^(.+) · Current substage:(.+)$/,m=>`${catalog[m[1]]||m[1]} · 当前子阶段：${m[2]}`],
 
     [/^(\d+) \/ (\d+) stages$/,m=>`${m[1]} / ${m[2]} 个阶段`],

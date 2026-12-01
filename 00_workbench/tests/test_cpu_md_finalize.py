@@ -77,7 +77,7 @@ def test_finalization_rejects_incomplete_or_changed_data(completed,monkeypatch,f
 def test_cpu_ready_queue_does_not_take_gpu_lease(tmp_path,monkeypatch):
     d=tmp_path/'run';out=d/'gromacs';out.mkdir(parents=True)
     folder=d/'md_systems/MD_a';folder.mkdir(parents=True)
-    w.atomic(folder/'system.json',{'compound_id':'C1','parameters':{'production_ns':.01}})
+    w.atomic(folder/'system.json',{'status':'built','compound_id':'C1','parameters':{'production_ns':.01}})
     w.atomic(folder/'progress.json',{'phases':{name:{'status':'completed','files':{'x':'hash'}} for name in md_queue.PHASES}})
     cfg={'research':{'md_limit':1,'md_production_ns':.01,'md_concurrency':1,'md_gpu_min_free_mib':4096,'md_task_timeout_seconds':60},'md_system_ids':['MD_a'],'gromacs_system_reviewed':True}
     monkeypatch.setattr(md_queue,'disk_guard',lambda *a:None)

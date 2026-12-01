@@ -68,6 +68,35 @@ def continuation_logs(folder):
     return logs
 
 
+def continuation_checkpoint(gmx, folder, plan, *, final=False):
+    """Resolve actual noappend names and task-bound backups by checkpoint step."""
+    from .membrane import checkpoint_step
+    pattern = re.compile(r'cont1(?:\.part\d+)?(?:_prev)?\.cpt')
+    candidates = [(p,None) for p in folder.glob('cont1*.cpt') if pattern.fullmatch(p.name)]
+    runtime = a.read(folder/'cont1.runtime.json',{})
+    marker = folder/'.md-task-id'
+    if runtime.get('backup') and marker.is_file():
+        backup = Path(runtime['backup'])
+        if backup.name=='cont1' and backup.parent.name==marker.read_text().strip():
+            saved = a.read(backup/'manifest.json',{}).get('files',{})
+            if saved.get('production.tpr')==a.digest(folder/'production.tpr'):
+                candidates.extend((backup/name,sha) for name,sha in saved.items()
+                                  if pattern.fullmatch(name) and (backup/name).is_file())
+    choices = []
+    for path,expected in candidates:
+        try:
+            stat=path.stat()
+            if expected and a.digest(path)!=expected:
+                continue
+            stamp=(stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
+            step=checkpoint_step(gmx,path,stamp)
+        except (OSError,subprocess.TimeoutExpired):
+            continue
+        if step is not None and plan['resume_step']<=step<=plan['final_step'] and (not final or step==plan['final_step']):
+            choices.append((step,path.parent==folder,path.name=='cont1.cpt',path))
+    return max(choices)[-1] if choices else None
+
+
 def audit_continuation(gmx, folder, logs, plan, stride, timeout):
     dt = plan['dt_ps']
     interval = stride*dt
@@ -111,7 +140,7 @@ def audit_continuation(gmx, folder, logs, plan, stride, timeout):
     return parts
 
 
-def run(d, cfg, params, source, extension_ns=None, folder=None):
+def run(d, cfg, params, source, extension_ns=None, folder=None, research_parent=None):
     folder = folder or d/'prepared_md'; folder.mkdir(exist_ok=True)
     gmx = shutil.which(cfg.get('gmx', '')) or cfg.get('gmx', '')
     if not gmx or not Path(gmx).is_file():
@@ -136,7 +165,7 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
     prefix = 'production'
     if extension_ns is not None:
         parent = folder
-        previous = a.read(parent/'completion.json', {})
+        previous = research_parent if research_parent is not None else a.read(parent/'completion.json', {})
         if not previous.get('files') or any(a.digest(parent/k) != v for k,v in previous['files'].items()):
             raise ValueError('Verified completed production required for extension')
         folder = parent/'continuation'
@@ -182,9 +211,18 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
         raise ValueError('Completed MD artifacts changed')
     argv = [gmx, 'mdrun', '-s', 'production.tpr', '-deffnm', prefix,
             '-ntmpi', '1', '-ntomp', str(params['threads']), '-nb', params['device'], '-cpt', '1']
+    finalize = False
     if initial_cpt:
-        current = folder/(prefix+'.cpt')
-        argv += ['-cpi', str(current if current.is_file() else initial_cpt), '-noappend']
+        current = continuation_checkpoint(gmx,folder,plan)
+        if current and current==continuation_checkpoint(gmx,folder,plan,final=True):
+            segments = continuation_logs(folder) if any(folder.glob('cont1.part*.log')) else []
+            finalize = bool(segments and 'Finished mdrun' in segments[-1].read_text(errors='replace')
+                            and all(segments[-1].with_suffix(ext).is_file() for ext in ('.gro','.xtc','.edr')))
+            if not finalize:
+                current=continuation_checkpoint(gmx,folder,{**plan,'final_step':plan['final_step']-1})
+        if current is None and any(folder.glob('cont1.part*.log')):
+            raise ValueError('Continuation output has no readable matching checkpoint; retained the existing segments')
+        argv += ['-cpi', str(current or initial_cpt), '-noappend']
     elif (folder/'production.cpt').exists():
         argv += ['-cpi', 'production.cpt', '-append']
     elif (folder/'production.log').exists():
@@ -194,7 +232,9 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
     with (folder/'execution.log').open('a', encoding='utf-8') as log:
         options = dict(stdout=log, stderr=subprocess.STDOUT, pass_fds=a.lease_fds(),
                        env={**os.environ, 'OMP_NUM_THREADS': str(params['threads'])})
-        if params['device'] == 'cpu' and not initial_cpt:
+        if finalize:
+            status=0
+        elif params['device'] == 'cpu' and not initial_cpt:
             status = subprocess.run(argv, cwd=folder, timeout=recovery.timeout_seconds(cfg), **options).returncode
         else:
             status = recovery.supervised(argv, folder, cfg, prefix, 'production.tpr', **options)
@@ -214,7 +254,16 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
         raise RuntimeError('Final simulation time differs from the TPR plan')
     if re.search(r'Fatal error|LINCS WARNING|constraint failure|not finite|nan detected', log, re.I):
         raise RuntimeError('MD log contains a fatal or constraint warning; acceptance blocked')
-    checkpoint = capture([gmx, 'dump', '-cp', prefix+'.cpt'], folder, 'checkpoint_audit.txt')
+    checkpoint_path = folder/(prefix+'.cpt')
+    if initial_cpt:
+        checkpoint_path = continuation_checkpoint(gmx,folder,plan,final=True)
+        if checkpoint_path is None:
+            raise RuntimeError('No continuation checkpoint matches the planned final step')
+        if checkpoint_path.parent!=folder:
+            restored=folder/'verified-final.cpt'
+            shutil.copyfile(checkpoint_path,restored)
+            checkpoint_path=restored
+    checkpoint = capture([gmx, 'dump', '-cp', checkpoint_path.name], folder, 'checkpoint_audit.txt')
     if value(checkpoint, 'step', int) != plan['final_step']:
         raise RuntimeError('Final checkpoint does not match planned completion')
     parts = None
@@ -223,7 +272,7 @@ def run(d, cfg, params, source, extension_ns=None, folder=None):
         shutil.copyfile(folder/parts[-1]['check'], folder/'trajectory_check.txt')
     else:
         capture([gmx,'check','-f',last+'.xtc'],folder,'trajectory_check.txt',timeout=recovery.timeout_seconds(cfg))
-    required = ['production.tpr', last+'.gro', prefix+'.cpt', 'checkpoint_audit.txt', 'trajectory_check.txt', 'plan.json']
+    required = ['production.tpr', last+'.gro', checkpoint_path.name, 'checkpoint_audit.txt', 'trajectory_check.txt', 'plan.json']
     for path in logs:
         required.extend(path.stem+ext for ext in ('.log','.xtc','.edr'))
     if parts:

@@ -45,7 +45,7 @@ def queue_case(tmp_path,monkeypatch):
         'md_gpu_min_free_mib':4096,'md_task_timeout_seconds':60}
     c={'research':rc,'md_system_ids':['MD_a'],'gromacs_system_reviewed':True}
     for ident in ('MD_a','MD_b'):
-        w.atomic(d/'md_systems'/ident/'system.json',{'compound_id':ident,'parameters':{'production_ns':.01}})
+        w.atomic(d/'md_systems'/ident/'system.json',{'status':'built','compound_id':ident,'parameters':{'production_ns':.01}})
     monkeypatch.setattr(md_queue,'disk_guard',lambda *args:None)
     monkeypatch.setattr(w,'lease_fds',lambda:())
     entered=[];released=[];calls=[]

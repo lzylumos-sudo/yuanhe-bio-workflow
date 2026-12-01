@@ -8,6 +8,36 @@ class CandidateRejected(ValueError):
     """A candidate-specific scientific failure. Other candidates may proceed."""
 
 
+def select_screening_row(rows, selection):
+    matches = [r for r in rows if r.get('compound_id') == selection.get('compound_id')]
+    for key in ('pose_id', 'sdf'):
+        if selection.get(key):
+            matches = [r for r in matches if r.get(key) == selection[key]]
+    if len(matches) != 1 or not matches[0].get('sdf'):
+        raise ValueError('Select one traceable screened pose, including its receptor-specific SDF')
+    return matches[0]
+
+
+def registered_molecule(row, inputs):
+    from yuanhe_preflight.common import identity
+    exact, parent = row['compound_id'], row.get('research_compound_id') or row['compound_id']
+    matches = {}
+    for item in inputs:
+        declared = item.get('compound_id')
+        if declared and declared not in (exact, parent):
+            continue
+        chemistry = identity(item['smiles'])
+        if not declared and chemistry['compound_id'] != exact:
+            continue
+        if row.get('state_id') and row['state_id'] not in (item.get('state_id'), chemistry['state_id']):
+            continue
+        if item.get('id'):
+            matches[(item['id'], chemistry['smiles'])] = item
+    if len(matches) != 1:
+        raise CandidateRejected('Screened compound/state does not map to one registered docking molecule')
+    return next(iter(matches.values()))
+
+
 def checked_pose(smiles, sdf):
     from rdkit import Chem
     from rdkit.Chem import rdMolDescriptors

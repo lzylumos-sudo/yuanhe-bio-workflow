@@ -55,7 +55,7 @@ def test_queue_finalizes_completed_system_with_pending_gpu_work(tmp_path, monkey
     output.mkdir()
     for system in ('MD_ready', 'MD_pending'):
         workflow.atomic(tmp_path / 'md_systems' / system / 'system.json', {
-            'compound_id': system, 'parameters': {'production_ns': 0.01}})
+            'compound_id': system, 'status': 'built', 'parameters': {'production_ns': 0.01}})
     progress = {phase: {'status': 'completed', 'files': {'x': 'hash'}} for phase in md_queue.PHASES}
     workflow.atomic(tmp_path / 'md_systems/MD_ready/progress.json', {'phases': progress})
     config = {'research': {'md_limit': 2, 'md_production_ns': 0.01, 'md_concurrency': 1,

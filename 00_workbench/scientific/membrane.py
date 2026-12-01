@@ -5,6 +5,8 @@ ParmEd exports the same System to GROMACS. No surrogate energies or trajectories
 """
 from __future__ import annotations
 import json,math,os,re,subprocess,time,uuid,hashlib
+import functools
+import tempfile
 from pathlib import Path
 from . import artifacts as w
 from .artifacts import within
@@ -254,18 +256,61 @@ def normalize_lipid_rounding(topology,system,lipid):
   force.setExceptionParameters(i,a,b,qprod*(new/old),sigma,epsilon);exception_count+=1
  return {'updated_coulomb_exceptions':exception_count,'lipid_residue_count':lipid_count,'policy':'Neutral-lipid rounding only, absolute residue charge <=1e-5 e; residual assigned to phosphorus; other parameters unchanged','edits':edits,'total_delta_e':sum(e['delta_charge_e'] for e in edits)}
 
+def requested_poses(p):
+ selections=p.get('selected_poses')
+ if selections is None:
+  selections=[{'compound_id':v} for v in (p.get('compound_ids') or [p.get('compound_id')])]
+ if not isinstance(selections,list) or not selections or any(not isinstance(s,dict) or not isinstance(s.get('compound_id'),str) or not s['compound_id'] or any(s.get(k) is not None and not isinstance(s[k],str) for k in ('pose_id','sdf')) for s in selections):
+  raise ValueError('Choose at least one screened candidate and pose')
+ if len({s['compound_id'] for s in selections})!=len(selections):raise ValueError('Choose one pose per candidate')
+ return [{k:s[k] for k in ('compound_id','pose_id','sdf') if s.get(k)} for s in selections]
+
+def previous_skips(d):
+ rows=[]
+ for path in (d/'operations').glob('*/skipped_pose.json'):
+  rows.append(w.read(path))
+ for path in (d/'operations').glob('*/batch.json'):
+  rows.extend(row for row in w.read(path,{}).get('candidates',[]) if row.get('status')=='skipped')
+ for path in (d/'md_systems').glob('*/system.json'):
+  meta=w.read(path,{})
+  if meta.get('status')=='skipped':
+   rows.append({'compound_id':meta['compound_id'],'pose_id':meta.get('pose_id'),'sdf':meta.get('parameters',{}).get('sdf'),'reason':meta.get('error','Previously skipped')})
+ return rows
+
+def skip_reason(selection,records):
+ for record in records:
+  if record.get('compound_id')==selection['compound_id'] and all(not selection.get(k) or not record.get(k) or selection[k]==record[k] for k in ('pose_id','sdf')):
+   return record.get('reason') or 'Previously skipped'
+
 def build(d,c,p,out):
  from .ligand_identity import CandidateRejected
- candidates=p.get('compound_ids') or [p['compound_id']]
+ candidates=requested_poses(p)
+ skips=previous_skips(d)
  if len(candidates)==1:
-  return build_one(d,c,{**p,'compound_id':candidates[0]},out)
+  selected=candidates[0]
+  try:
+   reason=skip_reason(selected,skips)
+   if reason:raise CandidateRejected(reason)
+   return build_one(d,c,{**p,**selected},out)
+  except CandidateRejected as exc:
+   w.atomic(out/'skipped_pose.json',{**selected,'reason':str(exc)})
+   raise
  results=[]
  batch={'candidates':results,'planned':len(candidates)}
- for index,compound in enumerate(candidates):
+ existing={r['compound_id'] for path in (d/'md_systems').glob('*/system.json') if (r:=w.read(path)).get('status')!='skipped'}
+ limit=(c.get('research') or {}).get('md_limit')
+ for index,selected in enumerate(candidates):
+  compound=selected['compound_id']
   operation=out/('candidate_'+str(index+1));operation.mkdir()
   try:
-   result=build_one(d,c,{**p,'compound_id':compound},operation)
-   results.append({'compound_id':compound,'status':'built',**result})
+   reason=skip_reason(selected,skips)
+   if reason:raise CandidateRejected(reason)
+   if limit is not None and compound not in existing and len(existing)>=limit:
+    results.append({**selected,'status':'not_started','reason':'MD candidate budget reached'})
+    continue
+   result=build_one(d,c,{**p,**selected},operation)
+   results.append({**selected,'status':'built',**result})
+   existing.add(compound)
   except Exception as exc:
    rejected=isinstance(exc,CandidateRejected)
    status='skipped' if rejected else 'failed'
@@ -275,11 +320,11 @@ def build(d,c,p,out):
     system=w.read(system_file,{})
     if system.get('status')=='building':
      w.atomic(system_file,{**system,'status':status,'error':str(exc)})
-   results.append({**record,'compound_id':compound,'status':status,'reason':str(exc)})
+   results.append({**record,**selected,'status':status,'reason':str(exc)})
    if not rejected:raise
   finally:
    w.atomic(out/'batch.json',batch)
- if not any(row['status']=='built' for row in results):raise CandidateRejected('All selected candidates skipped; inspect batch.json')
+ if not any(row['status']=='built' for row in results):raise CandidateRejected('No selected candidate was built; inspect batch.json')
  return {'candidates':results,'built':sum(row['status']=='built' for row in results)}
 
 def build_one(d,c,p,out):
@@ -288,15 +333,19 @@ def build_one(d,c,p,out):
  workflow.require(d,'screening');workflow.require(d,'docking')
  from .validation import effective_candidates
  rows=effective_candidates(d)
- row=next((r for r in rows if r['compound_id']==p.get('compound_id')),None)
- if not row or not row.get('sdf'):raise ValueError('Candidate has no traceable screening pose')
- row=dict(row)
- matches=[x for x in w.read(d/'docking/input_molecules.json',[]) if x.get('smiles')==row.get('smiles')]
- if len(matches)!=1:raise ValueError('Screening candidate must map to exactly one upstream molecule')
- row['molecule_id']=matches[0]['id']
- from .ligand_identity import checked_pose
+ from .ligand_identity import checked_pose,select_screening_row,registered_molecule
+ row=select_screening_row(rows,p)
+ registry=registered_molecule(row,w.read(d/'docking/input_molecules.json',[]))
+ row={**row,'molecule_id':registry['id'],'smiles':registry['smiles']}
+ p={**p,'sdf':row['sdf'],'pose_id':row.get('pose_id')}
  checked_pose(row['smiles'],within(d,row['sdf']))
  from .md_cli import export_bundle
+ receptor,comparison=pose_receptor(d,c,row,p)
+ if comparison:p={**p,'receptor_comparison':comparison}
+ bundle=export_bundle(d/'md_handoffs'/('H_'+uuid.uuid4().hex[:12]),row,receptor,within(d,row['sdf']),p,{'gmx':c['gmx'],'seed':c['seed'],'md_task_timeout_seconds':recovery.timeout_seconds(c), **({ 'md_backup_root':c['md_backup_root']} if c.get('md_backup_root') else {})}, {'run_id':d.name,'source_revision':w.read(d/'active_source_revision.json'),'screening_stage_sha256':w.digest(d/'screening/stage.json'),'docking_stage_sha256':w.digest(d/'docking/stage.json')})
+ return build_prepared(d,c,{**p,'handoff_bundle':str(bundle.relative_to(d))},out,row,within(d,row['sdf']),receptor,w.read(d/'active_source_revision.json'))
+
+def pose_receptor(d,c,row,p):
  receptor=d/'docking/receptor.pdb'
  if c.get('research'):
   proof=row.get('research_receptor',{});receptor=Path(proof.get('path',''))
@@ -308,10 +357,8 @@ def build_one(d,c,p,out):
   if not reviewed.get('reviewed') or w.digest(prepared)!=reviewed.get('sha256'):
    raise ValueError('Review the prepared MD receptor and verify its recorded hash')
   comparison=compare_receptors(receptor,prepared)
-  p={**p,'receptor_comparison':{**comparison,'pose_receptor_sha256':w.digest(receptor),'md_receptor_sha256':w.digest(prepared),'pH':reviewed.get('pH')}}
-  receptor=prepared
- bundle=export_bundle(d/'md_handoffs'/('H_'+uuid.uuid4().hex[:12]),row,receptor,within(d,row['sdf']),p,{'gmx':c['gmx'],'seed':c['seed'],'md_task_timeout_seconds':recovery.timeout_seconds(c), **({ 'md_backup_root':c['md_backup_root']} if c.get('md_backup_root') else {})}, {'run_id':d.name,'source_revision':w.read(d/'active_source_revision.json'),'screening_stage_sha256':w.digest(d/'screening/stage.json'),'docking_stage_sha256':w.digest(d/'docking/stage.json')})
- return build_prepared(d,c,{**p,'handoff_bundle':str(bundle.relative_to(d))},out,row,within(d,row['sdf']),receptor,w.read(d/'active_source_revision.json'))
+  return prepared,{**comparison,'pose_receptor_sha256':w.digest(receptor),'md_receptor_sha256':w.digest(prepared),'pH':reviewed.get('pH')}
+ return receptor,None
 
 def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  """Build from explicit screened pose/receptor files; no UI service required."""
@@ -356,6 +403,7 @@ def build_prepared(d,c,p,out,row,ligand_path,receptor,source_revision=None):
  import shutil
  shutil.copyfile(ligand_path,folder/'ligand.sdf');shutil.copyfile(receptor,folder/'receptor.pdb')
  meta={'source_revision':source_revision,'receptor_preparation_review':c.get('receptor_review'),'molecule_id':row.get('molecule_id'),'id':ident,'compound_id':row['compound_id'],'state_id':row.get('state_id'),'pose_id':row.get('pose_id'),'qualification':row.get('qualification'),'qualification_provenance':row.get('qualification_provenance'),'status':'building','source_hashes':{'receptor':w.digest(receptor),'ligand':w.digest(ligand_path)},'parameters':{**p,'temperature_K':temp,'production_ns':production,'equilibration_ns':equil},'force_fields':['amber14-all.xml','amber14/tip3p.xml','gaff-2.11'],'membrane_model':lipid+' single-lipid idealised bilayer','orientation_rotation':rot.tolist(),'orientation_center_A':center.tolist(),'scientific_validation':'requires_review'}
+ if row.get('research_compound_id'):meta['research_compound_id']=row['research_compound_id']
  w.atomic(folder/'system.json',meta);w.atomic(out/'result.json',{'system_id':ident})
  mol=Chem.AddHs(mol,addCoords=True)
  off=Molecule.from_rdkit(mol,allow_undefined_stereo=False)
@@ -545,17 +593,30 @@ def checkpoint_probe(folder,c,meta):
  if not (probe/'probe.tpr').exists():
   execute([gmx,'grompp','-f','probe.mdp','-c','../npt_soft.gro','-t','../npt_soft.cpt','-p','../system.top','-n','../index.ndx','-o','probe.tpr'],probe)
  args=[gmx,'mdrun','-deffnm','probe','-ntmpi','1','-ntomp',str(int(os.environ.get('YUANHE_MD_THREADS','12'))),'-nb','gpu','-pme','gpu','-bonded','gpu','-cpt','1']
+ def saved_step(path):
+  if not path.is_file():return None
+  stat=path.stat()
+  return checkpoint_step(gmx,path,(stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns))
+ def run_probe(extra):
+  if recovery.supervised(args+extra,probe,c,'probe','probe.tpr',pass_fds=w.lease_fds()):
+   raise RuntimeError('Checkpoint acceptance probe failed; inspect retained probe outputs')
+ step=saved_step(probe/'probe.cpt')
+ if step is None and ((probe/'probe.cpt').exists() or (probe/'probe.log').exists()):
+  raise ValueError('Interrupted checkpoint acceptance probe has no readable checkpoint')
  if not (probe/'first_checkpoint.json').exists():
-  execute(args+['-nsteps','5000'],probe)
-  if not (probe/'probe.cpt').exists():raise ValueError('Checkpoint not produced')
+  if step is None or step<5000:
+   run_probe(['-nsteps','5000']+(['-cpi','probe.cpt','-append'] if step is not None else []))
+   step=saved_step(probe/'probe.cpt')
+  if step!=5000:raise ValueError('First checkpoint acceptance step is not 5000')
   dump=subprocess.run([gmx,'dump','-cp','probe.cpt'],cwd=probe,capture_output=True,text=True,check=True)
   (probe/'first_checkpoint.txt').write_text(dump.stdout+dump.stderr)
   if not re.search(r'step\s*=\s*5000\b',dump.stdout):raise ValueError('Unexpected first checkpoint step')
   shutil.copyfile(probe/'probe.cpt',probe/'step5000.cpt')
   w.atomic(probe/'first_checkpoint.json',{'step':5000,'sha256':w.digest(probe/'step5000.cpt'),'tpr_sha256':w.digest(probe/'probe.tpr')})
  first=w.read(probe/'first_checkpoint.json')
- if w.digest(probe/'probe.tpr')!=first['tpr_sha256']:raise ValueError('Probe TPR changed')
- execute(args+['-cpi','probe.cpt','-append'],probe)
+ if w.digest(probe/'probe.tpr')!=first['tpr_sha256'] or w.digest(probe/'step5000.cpt')!=first['sha256']:raise ValueError('Frozen checkpoint probe input changed')
+ if step is None or step<5000 or step>10000:raise ValueError('Probe checkpoint lies outside its continuation interval')
+ if step<10000:run_probe(['-cpi','probe.cpt','-append'])
  check_completion(probe,'probe',recipe)
  log=(probe/'probe.log').read_text(errors='replace')
  if re.search(r'LINCS WARNING|Fatal error',log):raise ValueError('Checkpoint test has constraint warnings')
@@ -563,28 +624,187 @@ def checkpoint_probe(folder,c,meta):
  w.atomic(evidence,rec);return rec
 
 def finished_log(folder,phase):
- path=folder/(phase+'.log')
- if not path.is_file():return False
- with path.open('rb') as log:
-  log.seek(max(0,path.stat().st_size-16384))
-  return b'Finished mdrun' in log.read()
+ return log_progress(folder,phase)[1]
 
-def reconcile_production(folder,meta,progress,gmx,out,seed):
- phases=progress.get('phases',{})
- last=phases.get('production',{})
- if last.get('status')!='running' or not finished_log(folder,'production'):return
- names=['production'+ext for ext in ('.gro','.tpr','.mdp','.log','.cpt','.xtc','.edr')]
- if not all((folder/name).is_file() for name in names):raise ValueError('Production recovery evidence is incomplete')
- recipe=mdp('production',meta['parameters'],seed)
- if (folder/'production.mdp').read_text()!=recipe or last.get('tpr_sha256')!=w.digest(folder/'production.tpr'):
-  raise ValueError('Production recovery TPR or recipe changed')
- check_completion(folder,'production',recipe)
- from .prepared_md import value
- dump=subprocess.check_output([gmx,'dump','-cp',str(folder/'production.cpt')],text=True,timeout=120)
- if value(dump,'step',int)!=value(recipe,'nsteps',int):raise ValueError('Recovery checkpoint has not reached the planned final step')
- subprocess.run([gmx,'check','-f',str(folder/'production.xtc')],check=True,timeout=300)
- phases['production']={**last,'status':'completed','reconciled':True,'files':{name:w.digest(folder/name) for name in names}}
- w.atomic(folder/'progress.json',progress)
+
+MEMBRANE_PHASES=('em','nvt','npt','npt_soft','production')
+
+
+def log_progress(folder,phase):
+    path=folder/(phase+'.log')
+    if not path.is_file():
+        return None,False,False
+    with path.open('rb') as stream:
+        stream.seek(max(0,path.stat().st_size-262144))
+        tail=stream.read().decode(errors='replace')
+    rows=list(re.finditer(r'^\s*Step\s+Time\s*\n\s*(\d+)\s+[\d.eE+-]+',tail,re.M))
+    last=rows[-1] if rows else None
+    finished=tail.rfind('Finished mdrun')>max(tail.rfind('Started mdrun'), last.start() if last else -1)
+    return int(last[1]) if last else None,finished,bool(re.search(r'converged to Fmax\s*<',tail,re.I))
+
+
+@functools.lru_cache(maxsize=256)
+def checkpoint_step(gmx,path,stamp):
+    # Only the step is retained in memory. A successful full dump also detects a
+    # truncated state whose initial metadata still looks readable.
+    with tempfile.TemporaryFile() as result:
+        proc=subprocess.run([gmx,'dump','-cp',str(path)],stdout=result,stderr=subprocess.DEVNULL,timeout=120)
+        result.seek(0)
+        match=re.search(rb'^\s*step\s*=\s*(\d+)\s*$',result.read(65536),re.M)
+        return int(match[1]) if proc.returncode==0 and match else None
+
+
+def phase_resume_status(folder,gmx=None):
+    """Inspect the next unfinished phase without writing or acquiring a GPU."""
+    folder=Path(folder)
+    phases=w.read(folder/'progress.json',{}).get('phases',{})
+    phase=next((name for name in MEMBRANE_PHASES if phases.get(name,{}).get('status')!='completed'),None)
+    if phase is None:
+        path=folder/'production.cpt'
+        recipe=folder/'production.mdp'
+        target=re.search(r'^nsteps\s*=\s*(\d+)',recipe.read_text(),re.M) if recipe.is_file() else None
+        final=dict(phase='production',action='completed',checkpoint=path.name if path.is_file() else None,step=None,
+                   target_step=int(target[1]) if target else None,step_source=None,reason='')
+        if gmx and not path.is_file():
+            final.update(action='blocked',reason='Completed production checkpoint is missing')
+        elif gmx and path.is_file():
+            try:
+                stat=path.stat()
+                measured=checkpoint_step(gmx,path,(stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns))
+            except (OSError,subprocess.TimeoutExpired):
+                measured=None
+            if measured is None or final['target_step']!=measured:
+                final.update(action='blocked',reason='Completed production checkpoint differs from the recorded target')
+            else:
+                final.update(step=measured,step_source='checkpoint',checkpoint_storage='system')
+        return final
+    record=phases.get(phase,{})
+    recipe=folder/(phase+'.mdp')
+    expected=re.search(r'^nsteps\s*=\s*(\d+)',recipe.read_text(),re.M) if recipe.is_file() else None
+    goal=int(expected[1]) if expected else None
+    step,finished,converged=log_progress(folder,phase)
+    state=dict(phase=phase,checkpoint=None,step=step,target_step=goal,step_source='log' if step is not None else None)
+    def response(action,reason=''):
+        return {**state,'action':action,'reason':reason}
+    def exists(ext):
+        return (folder/(phase+ext)).is_file()
+    if not record:
+        if any(exists(ext) for ext in ('.log','.cpt','_prev.cpt','.gro','.edr','.xtc')):
+            return response('blocked','Existing integration output has no matching phase record')
+        return response('start')
+    if record.get('status')!='running':
+        return response('blocked','Unknown stored phase status')
+    if not record.get('tpr_sha256') or not exists('.tpr') or not expected:
+        return response('blocked','Running phase lacks its recorded TPR or MDP')
+    tpr=folder/(phase+'.tpr')
+    tpr_stat=tpr.stat()
+    stamp=(tpr_stat.st_dev,tpr_stat.st_ino,tpr_stat.st_size,tpr_stat.st_mtime_ns,tpr_stat.st_ctime_ns)
+    if _checkpoint_digest(tpr,stamp)!=record['tpr_sha256']:
+        return response('blocked','Running phase TPR differs from its recorded hash')
+    if phase=='em' and finished and converged and exists('.gro') and exists('.edr'):
+        return response('finalize')
+    local=[folder/(phase+ext) for ext in ('.cpt','_prev.cpt') if exists(ext)]
+    runtime=w.read(folder/(phase+'.runtime.json'),{})
+    backup=Path(runtime['backup']) if runtime.get('backup') else None
+    saved={}
+    marker=folder/'.md-task-id'
+    if (backup and backup.name==phase and marker.is_file()
+            and marker.read_text().strip()==backup.parent.name):
+        try:
+            saved=w.read(backup/'manifest.json',{}).get('files',{})
+        except (OSError,ValueError):
+            saved={}
+        if saved.get(phase+'.tpr')!=record['tpr_sha256']:
+            saved={}
+    candidates=[(path,None) for path in local]
+    for name in (phase+'.cpt',phase+'_prev.cpt'):
+        if name in saved:
+            candidates.extend((path,saved[name]) for path in (backup/name,backup/(name+'.previous')) if path.is_file())
+    choices=[]
+    for path,sha in candidates:
+        try:
+            stat=path.stat()
+            stamp=(stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
+            if sha and _checkpoint_digest(path,stamp)!=sha:
+                continue
+            actual=checkpoint_step(gmx,path,stamp) if gmx else None
+        except (OSError,subprocess.TimeoutExpired):
+            continue
+        if gmx and (actual is None or actual>goal):
+            continue
+        # An exact last checkpoint is completed only with matching original outputs.
+        final=(finished and step==goal and exists('.gro') and exists('.edr') and exists('.xtc'))
+        if actual==goal and not final:
+            continue
+        choices.append((actual or 0,path.parent==folder,path.name==phase+'.cpt',path,sha))
+    if choices:
+        actual,here,canonical,path,sha=max(choices,key=lambda entry:entry[:3])
+        state.update(checkpoint=path.name if here else str(path),checkpoint_storage='system' if here else 'backup')
+        if sha:
+            state['checkpoint_sha256']=sha
+        if gmx:
+            state.update(step=actual,step_source='checkpoint')
+        if finished and step==goal and exists('.gro') and exists('.edr') and exists('.xtc') and (not gmx or actual==goal):
+            return response('finalize')
+        if not all(exists(ext) for ext in ('.log','.edr')) or (phase!='em' and step is not None and step>0 and not exists('.xtc')):
+            return response('blocked','Append requires the original phase output files')
+        return response('resume')
+    if record.get('runtime_record_before_engine') and not runtime and not any(exists(ext) for ext in ('.log','.cpt','_prev.cpt','.edr','.gro','.xtc')):
+        return response('start')
+    return response('blocked','No usable checkpoint for the recorded phase and original output')
+
+
+@functools.lru_cache(maxsize=256)
+def _checkpoint_digest(path,stamp):
+    return w.digest(path)
+
+
+def install_phase_checkpoint(folder,phase,status):
+    """Preserve damaged originals and stage a verified seed for normal append/retry."""
+    import shutil
+    chosen=Path(status['checkpoint'])
+    if not chosen.is_absolute():
+        chosen=folder/chosen
+    target=folder/(phase+'.cpt')
+    if target==chosen:
+        return target
+    recovery_dir=folder/'.md-recovery'
+    recovery_dir.mkdir(exist_ok=True)
+    expected=status.get('checkpoint_sha256') or w.digest(chosen)
+    with tempfile.TemporaryDirectory(dir=recovery_dir) as temporary:
+        replacement=Path(temporary)/target.name
+        shutil.copyfile(chosen,replacement)
+        if w.digest(replacement)!=expected:
+            raise ValueError('Checkpoint changed during recovery')
+        if target.exists():
+            preserved=recovery_dir/(target.name+'.'+w.digest(target))
+            if not preserved.exists():
+                os.link(target,preserved)
+        replacement.replace(target)
+    return target
+
+def record_finished_phase(folder,meta,progress,gmx,seed,status,timeout,reconciled=False):
+    from .prepared_md import audit_continuation,value
+    phase=status['phase']
+    record=progress['phases'][phase]
+    recipe=mdp(phase,meta['parameters'],seed)
+    if (folder/(phase+'.mdp')).read_text()!=recipe or record['tpr_sha256']!=w.digest(folder/(phase+'.tpr')):
+        raise ValueError('Phase recovery TPR or recipe changed: '+phase)
+    check_completion(folder,phase,recipe)
+    names=[phase+ext for ext in ('.gro','.tpr','.mdp','.log','.edr')]
+    if phase!='em':
+        install_phase_checkpoint(folder,phase,status)
+        steps=value(recipe,'nsteps',int)
+        dt=value(recipe,'dt')
+        if status['step_source']!='checkpoint' or status['step']!=steps:
+            raise ValueError('Phase checkpoint has not reached the planned final step: '+phase)
+        plan=dict(resume_step=0,resume_time_ps=0,dt_ps=dt,final_step=steps,final_time_ps=steps*dt)
+        rows=audit_continuation(gmx,folder,[folder/(phase+'.log')],plan,value(recipe,'nstxout-compressed',int),timeout)
+        names.extend((phase+'.cpt',phase+'.xtc',rows[0]['check']))
+    progress['phases'][phase]={**record,'status':'completed','files':{name:w.digest(folder/name) for name in names}}
+    if reconciled:
+        progress['phases'][phase]['reconciled']=True
+    w.atomic(folder/'progress.json',progress)
 
 def verify_completed_cpu(folder,meta,progress,gmx,out):
  """Verify saved integration evidence on CPU; never call mdrun or grompp."""
@@ -632,13 +852,33 @@ def run(d,c,p,out):
  c={**c,'seed':seed}
  import shutil
  gmx=shutil.which(c['gmx']) or str(Path(c['gmx']).resolve());progress=w.read(folder/'progress.json',{'phases':{}})
- fingerprint=hashlib.sha256(json.dumps({'files':meta['files'],'parameters':meta['parameters'],'gmx':gmx,'gmx_sha256':w.digest(gmx)},sort_keys=True).encode()).hexdigest()
- if progress.get('fingerprint',fingerprint)!=fingerprint:raise ValueError('Simulation protocol changed; resume blocked')
+ engine_sha=w.digest(gmx)
+ def fingerprint_for(path):
+  return hashlib.sha256(json.dumps({'files':meta['files'],'parameters':meta['parameters'],'gmx':path,'gmx_sha256':engine_sha},sort_keys=True).encode()).hexdigest()
+ fingerprint=fingerprint_for(gmx)
+ stored=progress.get('fingerprint',fingerprint)
+ if stored!=fingerprint:
+  old_paths=[progress.get('engine_path')]
+  for phase in MEMBRANE_PHASES:
+   runtime=w.read(folder/(phase+'.runtime.json'),{})
+   if runtime.get('argv'):old_paths.append(runtime['argv'][0])
+   log=folder/(phase+'.log')
+   if log.is_file():
+    with log.open(errors='replace') as stream:
+     match=re.search(r'^Executable:\s*(.+)$',stream.read(16384),re.M)
+     if match:old_paths.append(match[1].strip())
+  if progress.get('engine_sha256')!=engine_sha or not any(path and fingerprint_for(path)==stored for path in old_paths):
+   raise ValueError('Simulation protocol changed; resume blocked')
  progress['fingerprint']=fingerprint
+ progress['engine_path']=gmx
  progress['execution_source_revision']=w.read(d/'active_source_revision.json',meta.get('source_revision'))
- progress['engine_sha256']=w.digest(gmx)
- reconcile_production(folder,meta,progress,gmx,out,seed)
- if p.get('finalize_only'):
+ progress['engine_sha256']=engine_sha
+ status=phase_resume_status(folder,gmx)
+ while status['action']=='finalize':
+  record_finished_phase(folder,meta,progress,gmx,seed,status,recovery.timeout_seconds(c),reconciled=True)
+  status=phase_resume_status(folder,gmx)
+ if status['action']=='blocked':raise ValueError(status['phase']+': '+status['reason'])
+ if p.get('finalize_only') or status['action']=='completed':
   meta['cpu_finalization']=verify_completed_cpu(folder,meta,progress,gmx,out)
  else:
   recovery.check_cuda(gmx)
@@ -649,6 +889,8 @@ def run(d,c,p,out):
    for name,sha in record['files'].items():
     if w.digest(folder/name)!=sha:raise ValueError('Completed simulation artifact validation failed')
    previous=phase+'.gro';continue
+  status=phase_resume_status(folder,gmx)
+  if status['action'] not in {'start','resume'}:raise ValueError(phase+': '+status.get('reason',status['action']))
   if phase=='production':
    print('MD: validating independent checkpoint continuation before production',flush=True)
    checkpoint_probe(folder,c,meta)
@@ -663,21 +905,25 @@ def run(d,c,p,out):
    execute(argv,folder)
   tpr_hash=w.digest(folder/(phase+'.tpr'))
   if record.get('tpr_sha256',tpr_hash)!=tpr_hash:raise ValueError('TPR validation failed')
-  progress['phases'][phase]={'status':'running','tpr_sha256':tpr_hash};w.atomic(folder/'progress.json',progress)
+  progress['phases'][phase]={'status':'running','tpr_sha256':tpr_hash,'runtime_record_before_engine':True};w.atomic(folder/'progress.json',progress)
   argv=[gmx,'mdrun','-deffnm',phase,'-ntmpi','1','-ntomp',str(int(os.environ.get('YUANHE_MD_THREADS','12'))),'-cpt',str(meta['parameters'].get('checkpoint_minutes',2)),'-nb','gpu','-gpu_id',str(os.environ.get('YUANHE_GPU_INDEX',meta['parameters'].get('gpu_id','0')))]
   if phase!='em':argv+=['-pme','gpu','-bonded','gpu']
-  if (folder/(phase+'.cpt')).exists():argv+=['-cpi',phase+'.cpt','-append']
-  elif record.get('status')=='running' and (folder/(phase+'.log')).exists():raise ValueError('No checkpoint after interruption; create a new system to preserve partial output')
+  if status['action']=='resume':
+   checkpoint=install_phase_checkpoint(folder,phase,status)
+   argv+=['-cpi',checkpoint.name,'-append']
   if recovery.supervised(argv,folder,c,phase,phase+'.tpr',pass_fds=w.lease_fds()):
    raise RuntimeError('GROMACS phase failed: '+phase)
-  check_completion(folder,phase,recipe)
-  progress['phases'][phase]={'status':'completed','tpr_sha256':tpr_hash,'files':{phase+s:w.digest(folder/(phase+s)) for s in ('.gro','.tpr','.mdp','.log','.cpt','.xtc','.edr') if (folder/(phase+s)).is_file()}}
-  w.atomic(folder/'progress.json',progress);previous=phase+'.gro'
+  status=phase_resume_status(folder,gmx)
+  if status['action']!='finalize':
+   raise RuntimeError(phase+' ended before verified completion; '+(status['reason'] or 'checkpoint retained for resume'))
+  record_finished_phase(folder,meta,progress,gmx,seed,status,recovery.timeout_seconds(c))
+  previous=phase+'.gro'
  if meta.get('protocol'):
   from yuanhe.configuration import integration_steps
   expected=integration_steps(meta['parameters']['production_ns'],2)
   actual=int(re.search(r'^nsteps\s*=\s*(\d+)',mdp('production',meta['parameters'],c['seed']),re.M).group(1))
   if actual!=expected or meta['protocol']['production_steps']!=expected:raise ValueError('Production steps differ from frozen protocol')
+ if stored!=fingerprint:w.atomic(folder/'progress.json',progress)
  meta['status']='completed';w.atomic(folder/'system.json',meta)
  return {'system_id':meta['id'],'status':'completed','scientific_validation':'requires_trajectory_review'}
 

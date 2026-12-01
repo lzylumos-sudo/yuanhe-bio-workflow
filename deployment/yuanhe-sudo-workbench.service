@@ -1,0 +1,14 @@
+[Unit]
+Description=Independent Yuanhe SUDO research workbench
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/YuanheHomework/source
+Environment=YUANHE_MD_BACKUP_ROOT=%h/YuanheHomework/checkpoint-backups
+ExecStart=/bin/bash %h/YuanheHomework/source/start_linux.sh --host 127.0.0.1 --port 8877
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

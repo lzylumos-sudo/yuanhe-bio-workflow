@@ -206,9 +206,7 @@ def get(ident):
     d, req = verified(ident)
     ops = []
     for path in sorted((d/'operations').glob('*/operation.json'), reverse=True):
-        rec = w.read(path)
-        if rec['status'] == 'running' and (ident, 'module', path.parent.name) not in w._active and not w.live_record(rec, ident):
-            rec = {**rec, 'status': 'interrupted', 'error': 'Worker no longer exists; inspect retained logs and checkpoints'}
+        rec = w.job_record(path,(ident,'module',path.parent.name),'Worker no longer exists; inspect retained logs and checkpoints')
         rec['id'] = path.parent.name; rec['result'] = w.read(path.parent/'result.json')
         log = path.parent/'process.log'
         if log.exists():
@@ -269,7 +267,7 @@ def launch(ident, payload):
             raise ValueError('Create a new job to preserve the previous experiment')
         if action == 'build' and history:
             raise ValueError('Create a new job after a failed build; partial artifacts are retained')
-        lease = w.acquire_compute()
+        lease = w.acquire_compute(ident)
         out = None
         try:
             py = req['config'].get(spec(kind)['environment']) or req['config']['chem_python']

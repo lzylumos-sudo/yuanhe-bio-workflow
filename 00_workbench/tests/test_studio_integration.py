@@ -50,13 +50,37 @@ def test_core_numbers_and_save(case):
  from rdkit import Chem
  from rdkit.Chem import AllChem
  _,rid,d=case;complete(d,'peptide2mol')
- mol=Chem.AddHs(Chem.MolFromSmiles('CCO'));AllChem.EmbedMolecule(mol,randomSeed=17)
- with Chem.SDWriter(str(d/'peptide2mol/seed.sdf')) as f:f.write(mol)
- w.atomic(d/'peptide2mol/seeds.json',[{'id':'seed_0','smiles':'CCO','raw_sdf':'peptide2mol/seed.sdf'}])
- info=studio.core(rid,'seed_0');assert [a['index'] for a in info['atoms']]==[1,2,3]
+ seeds=[]
+ for seed_id,smiles in [('seed_0','Cc1ccccc1'),('acyclic','CCO'),('bare','c1ccccc1'),('branched','Cc1cccc(C)c1')]:
+  mol=Chem.AddHs(Chem.MolFromSmiles(smiles));AllChem.EmbedMolecule(mol,randomSeed=17)
+  sdf=f'peptide2mol/{seed_id}.sdf'
+  with Chem.SDWriter(str(d/sdf)) as f:f.write(mol)
+  seeds.append({'id':seed_id,'smiles':smiles,'raw_sdf':sdf})
+ w.atomic(d/'peptide2mol/seeds.json',seeds)
+ info=studio.core(rid,'seed_0');assert [a['index'] for a in info['atoms']]==list(range(1,8))
+ suggestion=info['suggestions'][0]
+ assert suggestion['retained']==list(range(2,8))
+ assert suggestion['boundary']==[{'inside':2,'outside':1,'bond':'SINGLE'}]
+ assert studio.core_preview(rid,{'seed_id':'seed_0','indices':suggestion['indices']})==suggestion
+ for seed_id,match in [('acyclic','no ring'),('bare','No single attachment')]:
+  info=studio.core(rid,seed_id);assert info['suggestions']==[] and match in info['suggestion_reason']
+ ambiguous=studio.core_preview(rid,{'seed_id':'branched','indices':[2]})
+ assert not ambiguous['valid'] and len(ambiguous['boundary'])==2 and '2 attachment points' in ambiguous['reason']
+ with pytest.raises(ValueError,match='no ring'):studio.save_core(rid,{'seed_id':'acyclic','indices':[1,2],'reason':'test'})
+ with pytest.raises(ValueError,match='0 attachment'):studio.save_core(rid,{'seed_id':'seed_0','indices':[1,2],'reason':'test'})
  with pytest.raises(ValueError):studio.save_core(rid,{'seed_id':'seed_0','indices':[0],'reason':'test'})
- with pytest.raises(ValueError):studio.save_core(rid,{'seed_id':'seed_0','indices':[1],'reason':''})
- assert studio.save_core(rid,{'seed_id':'seed_0','indices':[1,2],'reason':'Preserve continuous carbon core'})['selections'][0]['key_atom_indices']==[1,2]
+ with pytest.raises(ValueError,match='rationale'):studio.save_core(rid,{'seed_id':'seed_0','indices':[2],'reason':' '})
+ assert not (d/'reviews/reinvent4.json').exists()
+ assert studio.save_core(rid,{'seed_id':'seed_0','indices':[2],'reason':'Retain the aromatic ring for decoration at the methyl bond'})['selections'][0]['key_atom_indices']==[2]
+ cfg=w.read(d/'config.json');cfg['research']['core_limit']=1
+ w.atomic(d/'config.json',cfg)
+ w.atomic(d/'run.json',{**w.read(d/'run.json'),'config_sha256':w.digest(d/'config.json')})
+ complete(d,'peptide2mol')
+ branch=studio.core(rid,'branched')['suggestions'][0]
+ second={'seed_id':'branched','indices':branch['indices'],'reason':'Retain the aromatic ring and one methyl group'}
+ with pytest.raises(ValueError,match='core limit'):studio.save_core(rid,second)
+ assert studio.update_reviewed_core(rid,'seed_0')['selections']==[]
+ assert studio.save_core(rid,second)['selections'][0]['seed_id']=='branched'
 
 def test_relative_receptor_hash_guard(case):
  _,rid,d=case;out=d/'operations/op1';out.mkdir(parents=True);(out/'receptor.pdb').write_text(''.join(f'ATOM  {i:5d} {name:^4s} ALA A   1    {float(i):8.3f}{0.:8.3f}{0.:8.3f}  1.00 20.00          {name[0]:>2s}  \n' for i,name in enumerate(('N','CA','C','O'),1))+'TER\nEND\n')
@@ -122,7 +146,7 @@ def test_resumed_tpr_tamper_is_rejected(case,monkeypatch):
  w.atomic(folder/'progress.json',{'phases':{'em':{'status':'running','tpr_sha256':'different'}}})
  calls=[];monkeypatch.setattr(membrane.recovery,'check_cuda',lambda gmx:calls.append([gmx,'--version']))
  with pytest.raises(ValueError,match='TPR'):membrane.run(d,{'gmx':sys.executable,'seed':17},{'system_id':'MD_test','system_reviewed':True},d)
- assert calls==[[sys.executable,'--version']]
+ assert calls==[]
 
 def test_export_records_omissions_and_avoids_recursive_archives(case):
  import zipfile
@@ -184,19 +208,29 @@ def test_md_checkpoint_resume_skips_finished_phases(case,monkeypatch):
   if 'grompp' in argv:(folder/argv[argv.index('-o')+1]).write_text('tpr');return
   if 'mdrun' not in argv:return
   phase=argv[argv.index('-deffnm')+1]
-  (folder/(phase+'.cpt')).write_text('checkpoint')
+  (folder/(phase+'.edr')).write_text('energy')
   if phase=='npt' and not interrupted[0]:
-   interrupted[0]=True;(folder/(phase+'.log')).write_text('partial');raise RuntimeError('simulated interruption')
+   interrupted[0]=True;(folder/(phase+'.log')).write_text('Step Time\n500 1.000\nFinished mdrun\n')
+   (folder/(phase+'.cpt')).write_text('500');(folder/(phase+'.xtc')).write_text('partial')
+   raise RuntimeError('simulated interruption')
   recipe=(folder/(phase+'.mdp')).read_text()
   import re
   n=re.search(r'nsteps = (\d+)',recipe).group(1)
-  (folder/(phase+'.log')).write_text('converged to Fmax < 1000' if phase=='em' else f'    Step    Time\n    {n}    10.000\nFinished mdrun\n')
+  (folder/(phase+'.log')).write_text('converged to Fmax < 1000\nFinished mdrun\n' if phase=='em' else f'    Step    Time\n    {n}    10.000\nFinished mdrun\n')
   (folder/(phase+'.gro')).write_text('final')
-  if phase=='production':(folder/'production.xtc').write_text('trajectory')
+  if phase!='em':
+   (folder/(phase+'.xtc')).write_text('trajectory')
+   (folder/(phase+'.cpt')).write_text(n)
  monkeypatch.setattr(membrane,'execute',engine)
  monkeypatch.setattr(membrane.recovery,'check_cuda',lambda binary:binary)
  monkeypatch.setattr(membrane.recovery,'supervised',lambda argv,cwd,*a,**k:engine(argv,cwd) or 0)
  monkeypatch.setattr(membrane,'checkpoint_probe',lambda *a,**k:{'status':'mocked for orchestration only'})
+ monkeypatch.setattr(membrane,'checkpoint_step',lambda gmx,path,stamp:int(path.read_text()))
+ from scientific import prepared_md
+ def audit(gmx,folder,logs,plan,stride,timeout):
+  evidence=logs[0].stem+'.trajectory_check.txt';(folder/evidence).write_text('orchestration fixture')
+  return [{'check':evidence}]
+ monkeypatch.setattr(prepared_md,'audit_continuation',audit)
  c={'gmx':sys.executable,'seed':17};p={'system_id':'MD_test','system_reviewed':True}
  with pytest.raises(RuntimeError,match='simulated'):membrane.run(d,c,p,d)
  assert membrane.run(d,c,p,d)['status']=='completed'

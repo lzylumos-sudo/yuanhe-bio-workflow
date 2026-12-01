@@ -20,7 +20,9 @@ def fingerprint(value):
 
 
 def _verified_upstream(d, cfg, stage):
-    imported=w.read(d/'reviews/risk.json', {}).get('imported_candidates') or cfg.get('imported_candidates')
+    research=cfg.get('research') or {}
+    imported=(w.read(d/'reviews/risk.json', {}).get('imported_candidates') or cfg.get('imported_candidates')
+              or research.get('external_library') or research.get('supplier_library'))
     external=None
     upstream=['prepare']
     if imported:
@@ -37,7 +39,7 @@ def _verified_upstream(d, cfg, stage):
         external={'path':str(library),'sha256':frozen,'asset_manifest_sha256':w.digest(d/'research_assets.json')}
         for key in ('peptide2mol','reinvent4'):
             status=w.read(d/key/'stage.json', {}).get('status')
-            if status=='completed':upstream.append(key)
+            if status=='completed' or cfg.get('candidate_source') in ('combined','generated'):upstream.append(key)
             elif status not in (None,'pending') or any(p.is_file() and p.name!='stage.json' for p in (d/key).rglob('*')):
                 raise ValueError('Incomplete generator evidence cannot be mixed with external-library review: '+key)
     else:
@@ -128,7 +130,7 @@ def submit(rid, stage, payload):
     with w._lock:
         if w._active:
             raise ValueError('Wait for active work to finish')
-        lease = w.acquire_compute()
+        lease = w.acquire_compute(rid)
         try:
             current = context(rid, stage)
             if payload['revision_token'] != current['revision_token']:

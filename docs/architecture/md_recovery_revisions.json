@@ -13,6 +13,14 @@
     [
       "837c69322e78b935865c9f34692b8fe66ce07878e184686d66c2226925ce77a9",
       "7b0cc0e9e8d9ee2f70773e073b66ee5dccc2ac18bf376808c07ee059df0092c2"
+    ],
+    [
+      "7b0cc0e9e8d9ee2f70773e073b66ee5dccc2ac18bf376808c07ee059df0092c2",
+      "2387f3332bbbbf410f1e056ccb0af90d6b328c3317cce1ba71f1f798d88dafd0"
+    ],
+    [
+      "837c69322e78b935865c9f34692b8fe66ce07878e184686d66c2226925ce77a9",
+      "2387f3332bbbbf410f1e056ccb0af90d6b328c3317cce1ba71f1f798d88dafd0"
     ]
   ],
   "00_workbench/scientific/prepared_md.py": [
@@ -51,6 +59,26 @@
     [
       "fc8dac0abf153d1fbf40ac201869173f6d693dced737e3de5c865978250525b9",
       "491df7b2b46814adab15c7ed9d87123c5c9fb6d59402dd14a4e3f4b6bc3a76a5"
+    ],
+    [
+      "491df7b2b46814adab15c7ed9d87123c5c9fb6d59402dd14a4e3f4b6bc3a76a5",
+      "2dd10b63f9fc4490dc4b8f43fbaf95fb37bbe7fcc7d965a743c271ebd70eac8d"
+    ],
+    [
+      "8eec660d25824ed0f25080e288fa5736d341022a2e6cb9a9a0a906c43e5933c2",
+      "2dd10b63f9fc4490dc4b8f43fbaf95fb37bbe7fcc7d965a743c271ebd70eac8d"
+    ],
+    [
+      "9eff3f07db74321946088f7f7a99f5df353e59781a8f6f8a081bab2af6364bad",
+      "2dd10b63f9fc4490dc4b8f43fbaf95fb37bbe7fcc7d965a743c271ebd70eac8d"
+    ],
+    [
+      "bb5f22cbd0c28eaea34fe18c6e3b29162ff92ec7fef4cc958501ba2d365be22b",
+      "2dd10b63f9fc4490dc4b8f43fbaf95fb37bbe7fcc7d965a743c271ebd70eac8d"
+    ],
+    [
+      "fc8dac0abf153d1fbf40ac201869173f6d693dced737e3de5c865978250525b9",
+      "2dd10b63f9fc4490dc4b8f43fbaf95fb37bbe7fcc7d965a743c271ebd70eac8d"
     ]
   ],
   "00_workbench/scientific/module_adapters.py": [
@@ -67,6 +95,48 @@
     [
       "e77956c9f3cb01eb7e5034b95024058e73ce1e4b28ce737239e36559a609d203",
       "bd262d98d7850e6e79590fa92fe556c959cb4de0863c8bb4a29fdb02a8c966af"
+    ],
+    [
+      "bd262d98d7850e6e79590fa92fe556c959cb4de0863c8bb4a29fdb02a8c966af",
+      "e52b562b98d9befd137ba740084dc0d601cc70c11e319b4d406ecada5e4f4ca5"
+    ],
+    [
+      "d272ba77615e0a4218576d434ba2aa68ed770705d2e9a500c61889ecbd44dd1f",
+      "e52b562b98d9befd137ba740084dc0d601cc70c11e319b4d406ecada5e4f4ca5"
+    ],
+    [
+      "e77956c9f3cb01eb7e5034b95024058e73ce1e4b28ce737239e36559a609d203",
+      "e52b562b98d9befd137ba740084dc0d601cc70c11e319b4d406ecada5e4f4ca5"
+    ]
+  ],
+  "00_workbench/scientific/design_core.py": [
+    [
+      null,
+      "f1a4f7042530525e1bdea142a5fbc8e5ee1499d1b40afd84a82a73ad7b588c95"
+    ]
+  ],
+  "00_workbench/scientific/research_extension.py": [
+    [
+      null,
+      "76afc336b9e9e4919763fce7ceadb7271b072c8e6ba941cc0630333c7419570d"
+    ]
+  ],
+  "00_workbench/research/lifecycle.py": [
+    [
+      "165c6555107ffaa0c2347e687f953b8b286f285d870b2a58d60724dab8cc077d",
+      "81aec80886f12f07ee9181df3076d978f6304403bd1e74a19f9fd9d4e112819c"
+    ]
+  ],
+  "00_workbench/webui/preflight_revision.py": [
+    [
+      "9a7e57700955d83851e97a33e15ffd1e962bd9f6725a93d544ff6982f9112a72",
+      "fcdb24f59f8322ce01cd52029e78a1cfe83e13f4b4771e795cfd822ffd9dd38c"
+    ]
+  ],
+  "00_workbench/webui/scheduling.py": [
+    [
+      "0eb9bd1311efe073895f83f4a4baf9633ea77e4e6fa363488942dbdcffc4f322",
+      "8c7e930ebfa6720977c1d5fa0ec2cb6b0e4b11f9598935452bd6e34bb9fd092b"
     ]
   ]
 }

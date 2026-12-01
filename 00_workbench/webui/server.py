@@ -289,6 +289,10 @@ def api_research_handoff(q,body,rid):
     from research.lifecycle import handoff
     return _json(handoff(rid,body))
 
+def api_handoff_options(q,rid):
+    from research.lifecycle import handoff_options
+    return _json({'candidates':handoff_options(rid)})
+
 def api_project_create(q, body):
     return _json(workflow.create(body), 201)
 
@@ -415,6 +419,8 @@ def api_studio_run(q,body,rid,action):
     if action=='continue-md':return _json(workflow.continue_md(rid))
     if action=='export':return _json(studio.export_run(rid,body))
     if action=='core':return _json(studio.save_core(rid,body))
+    if action=='core-preview':return _json(studio.core_preview(rid,body))
+    if action=='core-remove':return _json(studio.update_reviewed_core(rid,body.get('seed_id')))
     if action=='box':return _json(studio.box(rid,body))
     if action=='membrane-preview':return _json(studio.membrane_preview(rid,body))
     if action=='cancel-operation':return _json(workflow.cancel(rid,operation=body.get('operation','')))
@@ -426,6 +432,7 @@ def api_studio_get(q,rid,action):
     if action=='seeds':return _json({'rows':workflow.read(workflow.run_dir(rid)/'peptide2mol/seeds.json',[])})
     if action=='core':return _json(studio.core(rid,q.get('id',[''])[0]))
     if action=='md':return _json({'systems':studio.md_list(rid)})
+    if action=='md-extensions':return _json({'jobs':studio.extension_jobs(rid,q.get('id',[''])[0])})
     if action=='md-structure':return _json(studio.md_structure(rid,q.get('id',[''])[0]))
     if action=='trajectory':return _json(studio.md_data(rid,q.get('id',[''])[0]))
     if action=='candidates':
@@ -435,7 +442,10 @@ def api_studio_get(q,rid,action):
         workflow.require(workflow.run_dir(rid),'screening')
         orientation=workflow.read(workflow.run_dir(rid)/'screening/workspace/runs/screen/stages/membrane/summary.json',{})
         from scientific.validation import effective_candidates
-        return _json({'rows':effective_candidates(workflow.run_dir(rid)), 'orientation':orientation.get('plane') if orientation.get('orientation_verified') else None})
+        from scientific.membrane import previous_skips,skip_reason
+        d=workflow.run_dir(rid);records=previous_skips(d)
+        rows=[{**row,'md_skip_reason':skip_reason(row,records)} for row in effective_candidates(d)]
+        return _json({'rows':rows,'orientation':orientation.get('plane') if orientation.get('orientation_verified') else None})
     raise ValueError('Unknown read operation')
 
 def api_versions(q):
@@ -496,6 +506,7 @@ ROUTES = [
     ('POST', r'^/api/research/preview$', api_research_preview),
     ('POST', r'^/api/research/run/(?P<rid>[^/]+)/derive$', api_research_derive),
     ('POST', r'^/api/research/run/(?P<rid>[^/]+)/handoff$', api_research_handoff),
+    ('GET', r'^/api/research/run/(?P<rid>[^/]+)/handoff$', api_handoff_options),
     ('GET', r'^/api/stage/(?P<key>[a-z_]+)/molecules$', api_stage_molecules),
     ('GET', r'^/api/stage/(?P<key>[a-z_]+)/pose$', api_stage_pose),
     ('GET', r'^/api/mol2d$', api_mol2d),

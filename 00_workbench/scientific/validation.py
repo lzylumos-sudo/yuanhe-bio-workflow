@@ -186,12 +186,17 @@ def effective_candidates(d):
   if a.read(path.parent/'result.json')!=proof:raise ValueError('Reassessment result mismatch')
   files={'source_candidate_sha256':d/'screening/candidates.json','source_selection_sha256':d/'screening/workspace/runs/screen/stages/selection/summary.json','source_redock_sha256':d/'screening/workspace/runs/screen/stages/redock/summary.json'}
   if any(a.digest(f)!=proof[k] for k,f in files.items()):raise ValueError('Reassessment inputs changed')
-  revised=[]
+  revised=[];validated=set()
   for row in rows:
    q=proof['qualification'].get(row['compound_id'])
-   if not q or row['pose_id']!=q['pose_id'] or a.digest(a.within(d,row['sdf']))!=q['reference_sha256']:raise ValueError('Reassessment pose mismatch')
+   if not q:raise ValueError('Reassessment pose mismatch')
+   if row['pose_id']!=q['pose_id'] or a.digest(a.within(d,row['sdf']))!=q['reference_sha256']:
+    # Only the exact pose used for this reassessment can inherit its verdict.
+    revised.append(row);continue
+   validated.add(row['compound_id'])
    passed=all(r['status']=='pass' for r in q['requirements'])
    if passed!=q['formal_qualified']:raise ValueError('Reassessment verdict mismatch')
    revised.append({**row,'qualification':'formal' if passed else 'preliminary','qualification_provenance':{'artifact':str(path.relative_to(d)),'sha256':a.digest(path),'original':row['qualification']}})
+  if validated!=set(proof['qualification']):raise ValueError('Reassessment pose mismatch')
   return sorted(revised,key=lambda r:r['qualification']!='formal')
  return rows

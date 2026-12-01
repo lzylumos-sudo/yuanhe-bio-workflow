@@ -111,13 +111,16 @@ def main():
  os.environ['PATH']=str(Path(sys.executable).parent)+os.pathsep+os.environ.get('PATH','')
  lease_context=None
  try:
-  if kind in {'md_build','md_run'}:
+  if kind in {'md_build','md_run','md_extend'}:
    from research.resources import md_gpu_session,disk_guard
    resource=c.get('research') or {'md_concurrency':1,'md_gpu_min_free_mib':0}
    if c.get('research'):disk_guard(d,resource)
    lease_context=md_gpu_session(d,resource,out/'gpu_admission.json');lease_context.__enter__()
    p={**p,'gpu_id':'0'}
   if kind=='receptor':result=receptor(d,c,p,out)
+  elif kind=='md_extend':
+   from scientific.research_extension import run
+   result=run(d,c,p,out)
   elif kind=='environment':result=environment(d,c,p,out)
   elif kind=='md_validation':
    from scientific.validation import run

@@ -10,7 +10,10 @@ STAGES=[('prepare','Complex preparation','Separate protein and peptide; retain f
 _lock=threading.RLock(); _active={}
 
 def stages_for(cfg):
- return STAGES if cfg.get('research') or cfg.get('predocking') else [s for s in STAGES if s[0] not in {'risk','availability'}]
+ stages=STAGES if cfg.get('research') or cfg.get('predocking') else [s for s in STAGES if s[0] not in {'risk','availability'}]
+ if cfg.get('candidate_source')=='library':
+  return [s for s in stages if s[0] not in {'peptide2mol','reinvent4'}]
+ return stages
 
 
 def digest(path):
@@ -41,6 +44,7 @@ def defaults():
  cfg['research']=research_defaults()
  cfg['predocking']=cfg['research']['predocking']
  cfg['imported_candidates']=''
+ cfg['candidate_source']='auto'
  from yuanhe.runtime import validate_runtime_config
  runtime=validate_runtime_config(read(ROOT/'deployment/runtime.json',{}))
  cfg.update({k:v for k,v in runtime.items() if k in cfg and k!='research'})
@@ -87,18 +91,27 @@ def completed_upstream_keys(d,*,screening=False):
  supplied=read(d/'reviews/risk.json',{}).get('imported_candidates') or cfg.get('imported_candidates') or research.get('external_library') or research.get('supplier_library')
  keys=['prepare']
  for key in ('peptide2mol','reinvent4'):
-  if not supplied or (d/key/'stage.json').exists() or (d/key/'candidates.json').exists():keys.append(key)
+  required=cfg.get('candidate_source') in ('combined','generated') or not supplied
+  if required or (d/key/'stage.json').exists() or (d/key/'candidates.json').exists():keys.append(key)
  if cfg.get('research') or cfg.get('predocking'):keys.extend(('risk','availability'))
  keys.append('docking')
  if screening:keys.append('screening')
  return keys
+
+def run_stages(d,cfg):
+ stages=stages_for(cfg)
+ if cfg.get('candidate_source','auto')=='auto' and (d/'risk/stage.json').is_file():
+  generators={'peptide2mol','reinvent4'}
+  if not generators.intersection(completed_upstream_keys(d)):
+   return [stage for stage in stages if stage[0] not in generators]
+ return stages
 
 def continue_md(rid):
  """Audit MD-only changes without recreating or relabeling upstream results."""
  d=run_dir(rid)
  with _lock:
   if _active:raise RuntimeError('A calculation is still active')
-  lease=acquire_compute()
+  lease=acquire_compute(rid)
   try:
    upstream={k:require(d,k) for k in completed_upstream_keys(d,screening=True)}
    initial=read(d/'source_snapshot.json');current=source_snapshot()
@@ -144,7 +157,7 @@ def rescreen(rid):
  d=run_dir(rid)
  with _lock:
   if _active:raise RuntimeError('A calculation is still active')
-  lease=acquire_compute()
+  lease=acquire_compute(rid)
   try:
    if (d/'gromacs').exists() or list((d/'md_systems').glob('*/system.json')):
     raise ValueError('Downstream MD exists; create a separate run instead')
@@ -182,6 +195,11 @@ def validate_config(config):
  if 'budget' in config and (type(config['budget']) is not int or not 1<=config['budget']<=100000000):raise ValueError('budget Out of range')
  from research.config import resolve
  cfg['research']=resolve(cfg['research'])
+ source_mode=cfg['candidate_source']
+ if source_mode not in ('auto','generated','combined','library'):raise ValueError('Unknown candidate source')
+ has_library=bool(cfg.get('imported_candidates') or cfg['research'].get('external_library') or cfg['research'].get('supplier_library'))
+ if source_mode in ('combined','library') and not has_library:raise ValueError('Upload a candidate library for this source selection')
+ if source_mode=='generated' and has_library:raise ValueError('Select combined sources to include the uploaded candidate library')
  cfg['predocking']=json.loads(json.dumps(cfg['research']['predocking']))
  for key in ('rules_path','cache_dir'):
   if not Path(cfg['predocking'][key]).is_absolute():cfg['predocking'][key]=str(ROOT/cfg['predocking'][key])
@@ -205,10 +223,10 @@ def validate_config(config):
  if not isinstance(cfg['target_profile'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]+',cfg['target_profile']) or not (ROOT/'03_virtual_screening/configs/targets'/(cfg['target_profile']+'.yaml')).is_file():raise ValueError('Invalid target configuration')
  return cfg,assets,source
 
-def create(config):
+def create(config,*,staging_root=None):
  cfg,assets,source=validate_config(config)
  from yuanhe.records import new_run_id
- rid=new_run_id();d=run_dir(rid);d.mkdir(parents=True)
+ rid=new_run_id();d=run_dir(rid) if staging_root is None else staging_root/rid;d.mkdir(parents=True)
  shutil.copyfile(source,d/'input.pdb');cfg['input_sha256']=digest(d/'input.pdb')
  # External executables are configured locally, never inferred from old machine paths.
  from research.config import environment,fingerprint,plan
@@ -249,20 +267,31 @@ def live_record(rec,rid):
  try:return argv[argv.index('--run-id')+1]==rid and os.getpgid(pid)==pid
  except (ValueError,IndexError,ProcessLookupError):return False
 
+def job_record(path,key,interrupted_message):
+ rec=read(path,{})
+ if rec.get('status')=='running' and key not in _active:
+  # Launch writes the stage, the child identity and the process table under
+  # this lock. Observe them together before reporting a lost process.
+  with _lock:
+   rec=read(path,{})
+   if rec.get('status')=='running' and key not in _active and not live_record(rec,key[0]):
+    return {**rec,'status':'interrupted','error':interrupted_message}
+ return rec
+
 
 def status(rid):
  d=run_dir(rid);cfg=read(d/'config.json')
  if cfg is None:raise FileNotFoundError('Run not found')
  stages=[]
- for key,label,desc in stages_for(cfg):
-  rec=read(d/key/'stage.json',{})
-  if rec.get('status')=='running' and (rid,'stage',key) not in _active and not live_record(rec,rid):
-   rec={**rec,'status':'interrupted','error':'Original process not found after restart. Stop the task to archive its interrupted state, then retry; membrane simulations retain separate checkpoints.'}
+ for key,label,desc in run_stages(d,cfg):
+  rec=job_record(d/key/'stage.json',(rid,'stage',key),'Original process not found after restart. Stop the task to archive its interrupted state, then retry; membrane simulations retain separate checkpoints.')
   if rec.get('status')=='running' and key in ('risk','availability'):
    rec={**rec,'counts':read(d/key/'progress.json',{})}
   if rec.get('status')=='running' and key=='docking':
    prog=read(d/key/'progress.json',{})
-   if prog:rec={**rec,'counts':{'input':prog['input'],'processed':prog['processed'],'remaining':prog['successful'],'failed':prog['failed']}}
+   if prog:
+    processed=prog['processed'];successful=prog['successful']
+    rec={**rec,'counts':{'input':prog['input'],'processed':processed,'remaining':successful,'failed':prog.get('failed',processed-successful)},'substage':prog.get('phase')}
   if rec.get('status')=='running' and key=='screening':
    prog=read(d/key/'workspace/runs/screen/live_progress.json',{})
    if prog:rec={**rec,'counts':prog.get('counts',{}),'substage':prog.get('current_stage')}
@@ -292,7 +321,8 @@ def inventory():
  legacy=[{**x,'present':(ROOT/x['path']).is_file()} for x in registry['legacy_inventory']]
  return {'version':identity(),'backends':registry['backends'],'registered_modules':modules,'modules':legacy,'structures':[str(p.relative_to(ROOT)) for p in sorted(list((ROOT/'data/structures').glob('*.pdb'))+list((ROOT/'inputs').glob('*.pdb')))],
  'runs':[p.name for p in sorted(RUNS.glob('*'),reverse=True) if (p/'run.json').is_file()],
- 'defaults':defaults(),'research_schema':__import__('research.config',fromlist=['defaults']).defaults(),'platform':sys.platform,'target_platform':'Windows + WSL2 + NVIDIA',
+ 'defaults':defaults(),'target_profiles':sorted(p.stem for p in (ROOT/'03_virtual_screening/configs/targets').glob('*.yaml')),
+ 'research_schema':__import__('research.config',fromlist=['defaults']).defaults(),'platform':sys.platform,'target_platform':'Windows + WSL2 + NVIDIA',
  'notice':'Code and model availability do not establish real computational acceptance. Historical scaffolds are not counted as model outputs.'}
 
 def acquire_compute(rid=None,lane=None,stage=None,review=None):
@@ -346,8 +376,14 @@ def start(rid,stage):
     previous_record=read(target/'stage.json',{})
     if previous_record.get('status') not in {'failed','blocked','cancelled'}:
      raise RuntimeError('This stage has completed or interrupted records and cannot be overwritten')
-   previous=[k for k,_,_ in stages_for(cfg)];idx=previous.index(stage)
-   if idx and not (stage=='risk' and (read(d/'reviews/risk.json',{}).get('imported_candidates') or cfg.get('imported_candidates'))):require(d,previous[idx-1])
+   previous=[k for k,_,_ in run_stages(d,cfg)]
+   if stage not in previous:raise ValueError('This stage is outside the selected candidate source')
+   idx=previous.index(stage)
+   if idx:
+    predecessor=previous[idx-1]
+    if stage=='risk' and cfg.get('candidate_source','auto')=='auto' and not {'peptide2mol','reinvent4'}.intersection(completed_upstream_keys(d)):
+     predecessor='prepare'
+    require(d,predecessor)
    if cfg.get('research'):
     from research.assets import verify
     verify(d)
@@ -424,7 +460,7 @@ def cancel(rid,stage=None,operation=None):
    changed=changed or bool(pid)
   if (d/'run_manifest.json').is_file():
    from yuanhe.records import sync
-   sync(d,[x[0] for x in stages_for(read(d/'config.json'))])
+   sync(d,[x[0] for x in run_stages(d,read(d/'config.json'))])
  return {'cancelled':changed}
 
 
@@ -478,6 +514,9 @@ def review(rid,stage,payload):
  if stage=='docking':validate_docking_settings({**read(d/'config.json'),**read(d/'reviews/docking.json',{}),**payload})
  with _lock:
   with acquire_compute(rid,review=stage):
+   if stage=='gromacs' and 'md_system_ids' in payload and (payload['md_system_ids'] or read(d/'config.json').get('research')):
+    from research.md_queue import validate_selection
+    validate_selection(d,read(d/'config.json'),payload['md_system_ids'])
    if (d/stage).exists() and read(d/stage/'stage.json',{}).get('status') not in {'failed','blocked','cancelled'}:raise RuntimeError('Stage started or completed; settings are immutable')
    atomic(d/'reviews'/f'{stage}.json',{**read(d/'reviews'/f'{stage}.json',{}),**payload})
  return {'saved':True}

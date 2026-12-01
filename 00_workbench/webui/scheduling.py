@@ -1,8 +1,8 @@
 """Bounded local job leases for Linux/WSL workers and their descendants.
 
 One pipeline computation and one CPU receptor preparation may overlap. The
-original installation-wide lock remains an exclusive maintenance barrier, so
-old servers, exports and environment changes cannot race the new workers.
+installation-wide lock remains an exclusive maintenance barrier. Project
+exports hold a snapshot lock on the run and each inherited source they read.
 """
 from __future__ import annotations
 
@@ -61,13 +61,30 @@ def acquire(root, run=None, lane=None, stage=None, review=None):
     prefix = Path(tempfile.gettempdir()) / ('yuanhe-compute-' + key)
     lease = Lease()
     try:
+        run_key = hashlib.sha256(str(Path(run).resolve()).encode()).hexdigest()[:24] if run is not None else None
+        def scoped(name):
+            return Path(str(prefix) + '-' + run_key + '-' + name + '.lock')
+        maintenance = Path(str(prefix) + '-export-maintenance.lock')
+        if lane in {'snapshot','artifact-write'} and run is None:
+            raise ValueError('A project is required for artifact access')
+        if lane == 'snapshot':
+            lease.take(maintenance,shared=True,message='Installation maintenance is active')
+            lease.take(scoped('snapshot'),message='This project has an active task or export')
+            # Older pipeline/receptor workers may predate the snapshot lock.
+            for resource in ('compute','receptor'):
+                lease.take(scoped(resource),message='This project has an active '+resource+' task')
+            return lease
+        if run is None:
+            lease.take(maintenance,message='A project export or maintenance operation is active')
+        else:
+            lease.take(scoped('snapshot'),shared=True,message='A snapshot of this project is being exported')
+            if lane == 'artifact-write':
+                lease.take(maintenance,shared=True,message='Installation maintenance is active')
+                return lease
         lease.take(Path(str(prefix) + '.lock'), shared=lane is not None or review is not None,
                    message='A background process or maintenance operation is active')
         if lane is None and review is None:
             return lease
-        run_key = hashlib.sha256(str(Path(run).resolve()).encode()).hexdigest()[:24]
-        def scoped(name):
-            return Path(str(prefix) + '-' + run_key + '-' + name + '.lock')
         if review is not None:
             lease.take(scoped('review-' + review), message='This stage is still active; settings are immutable')
             return lease
@@ -88,7 +105,7 @@ def exclusive_status(root):
     """Advisory availability for independent jobs; launch still acquires a lease."""
     result = {'available': None, 'policy': 'exclusive', 'queued': False}
     try:
-        with acquire(root):
+        with acquire(root,Path(root)/'.capacity-check'):
             pass
     except ResourceBusyError as exc:
         return {**result, 'available': False, 'message': str(exc)}

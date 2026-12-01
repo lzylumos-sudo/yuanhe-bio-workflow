@@ -14,8 +14,13 @@ export function mountStudio(ctx){
  async function launch(kind,payload){const result=await api(route(kind),payload);dialog?.close();await poll();return result}
  async function poll(){if(!getRun()||polling)return;polling=true;const rid=getRun().id;try{const data=await api(`/api/studio/run/${rid}/operations`);if(getRun()?.id!==rid)return;const list=document.querySelector('#operationList');list.replaceChildren();const active=data.operations.filter(x=>x.status==='running');document.querySelector('#operationStatus').textContent=active.length?'Executing: '+active.map(x=>x.kind).join(', '):'No preparation task running';if(active.length||data.operations.some(x=>x.status==='interrupted'))document.querySelector('#cancel').disabled=false;for(const op of data.operations){const d=E('details');d.className='operation-card';d.append(E('summary',`${op.kind} · ${op.status} · ${op.id}`));if(['running','interrupted'].includes(op.status))button(d,'Stop this operation',async()=>{await api(`/api/studio/run/${rid}/cancel-operation`,{operation:op.id});await poll();await reload()});if(op.error)d.append(E('p',op.error));table(d,op.result);d.append(E('pre',op.log||'No log yet'));list.append(d)}}catch(e){message(e)}finally{polling=false}}
  const tools=document.querySelector('#studioTools');
+ function tool(key,caption,action){
+  const control=button(tools,caption,action);
+  control.dataset.tool=key;control.dataset.caption=caption;
+  return control;
+ }
  button(tools,'Verify upstream and continue MD',async()=>{const body=open('MD continuation audit');const result=await api(route('continue-md'),{});table(body,result);note(body,'Original generation, docking and screening outputs are hash-verified. Exploratory MD does not change formal qualification.');});
- button(tools,'① Prepare and review receptor / Docking box',async()=>{
+ tool('receptor','① Prepare and review receptor / Docking box',async()=>{
   const r=getRun();if(!r)throw Error('Create a run first');const body=open('Receptor preparation and docking box');
   note(body,'Available after complex preparation, including while molecular generation is running. CPU preparation has an independent slot; review and apply the result before docking. Construct and existing heavy-atom coordinates are preserved; protonation, artificial termini and new side chains require review.');
   const g=grid(body),ph=input(g,'Preparation pH',7.4,'number'),repair=input(g,'Allow missing side-chain completion (no missing-loop rebuilding)',false,'checkbox');
@@ -41,19 +46,103 @@ export function mountStudio(ctx){
   const review=input(body,'I reviewed the receptor, termini,pH assumptions and box coverage',false,'checkbox');
   button(body,'Apply receptor and docking box',async()=>{if(!chosen.value)throw Error('Wait for receptor preparation, then reopen this wizard');await api(route('receptor-apply'),{operation:chosen.value,box:currentBox(),reviewed:review.checked});dialog.close();await reload()});
  });
- button(tools,'② Select molecular core',async()=>{
+ tool('core','② Select molecular core',async()=>{
   const body=open('Select core atoms to preserve');note(body,'Select key atoms that must be retained. The core also automatically retains the complete ring/linker framework and shortest paths to selected atoms. Indices follow the actual SDF heavy-atom order. LibInvent requires exactly one attachment boundary; record the rationale.');
   const seeds=(await api(route('seeds'))).rows;if(!seeds.length)throw Error('First complete Peptide2Mol Generate');
-  const select=input(body,'Seed',seeds[0].id,'text',seeds.map(s=>[s.id,s.id+' · '+s.smiles]));const panel=E('div');panel.className='core-canvas';body.append(panel);const status=E('p');body.append(status);let picked=new Set();
-  async function show(){const info=await api(route('core')+'?id='+encodeURIComponent(select.value));const prev=(getRun().reviews.reinvent4?.core_selections||getRun().config.core_selections||[]).find(x=>x.seed_id===select.value);picked=new Set(prev?.key_atom_indices||[]);reason.value=prev?.review_reason||'';panel.replaceChildren();const doc=new DOMParser().parseFromString(info.svg,'image/svg+xml');const svg=document.importNode(doc.documentElement,true);panel.append(svg);for(const a of info.atoms){const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('cx',a.x);dot.setAttribute('cy',a.y);dot.setAttribute('r',13);dot.setAttribute('class','core-hit'+(picked.has(a.index)?' selected':''));dot.setAttribute('tabindex','0');dot.setAttribute('role','button');dot.setAttribute('aria-label',`Atom ${a.index} ${a.element}`);const toggle=()=>{if(picked.has(a.index))picked.delete(a.index);else picked.add(a.index);dot.setAttribute('class','core-hit'+(picked.has(a.index)?' selected':''));status.textContent='Selected:'+[...picked].sort((a,b)=>a-b).join(', ')};dot.onclick=toggle;dot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}};svg.append(dot)}status.textContent='Selected:'+[...picked].join(', ')}
-  select.onchange=()=>show().catch(fail);const reason=input(body,'Core retention rationale','','textarea');
-  button(body,'Save core',async()=>{await api(route('core'),{seed_id:select.value,indices:[...picked],reason:reason.value});dialog.close();await reload()});await show();
+  const select=input(body,'Seed',seeds[0].id,'text',seeds.map(s=>[s.id,s.id+' · '+s.smiles]));
+  const suggestions=E('div'),panel=E('div'),status=E('div');panel.className='core-canvas';status.setAttribute('aria-live','polite');
+  body.append(suggestions,panel,status);
+  const reason=input(body,'Core retention rationale','','textarea');
+  const save=E('button','Save core');save.type='button';save.className='subtle';body.append(save);
+  const remove=button(body,'Remove this reviewed core',async()=>{await api(route('core-remove'),{seed_id:select.value});dialog.close();await reload()});
+  remove.hidden=true;
+  let seedVersion=0,previewVersion=0,picked=new Set(),selectedInfo=null,overlay=null,valid=false,saving=false;
+  const svgNode=name=>document.createElementNS('http://www.w3.org/2000/svg',name);
+  const values=()=>[...picked].sort((a,b)=>a-b);
+  const syncSave=()=>{save.disabled=saving||!valid||!reason.value.trim()};
+  reason.oninput=syncSave;
+  function paint(result){
+   overlay?.replaceChildren();
+   for(const dot of panel.querySelectorAll('.core-hit')){
+    const active=picked.has(Number(dot.dataset.atom));dot.classList.toggle('selected',active);dot.setAttribute('aria-pressed',String(active));
+   }
+   for(const edge of result?.boundary||[]){
+    const from=selectedInfo.atoms[edge.inside-1],to=selectedInfo.atoms[edge.outside-1],line=svgNode('line');
+    for(const [key,value] of Object.entries({x1:from.x,y1:from.y,x2:to.x,y2:to.y,stroke:'#cd520c','stroke-width':5,'stroke-dasharray':'6 4'}))line.setAttribute(key,value);
+    overlay.append(line);
+   }
+  }
+  function facts(label,value){const p=E('p');p.append(E('strong',label),document.createTextNode(' '+value));status.append(p)}
+  async function preview(){
+   const version=++previewVersion,seed=select.value;valid=false;syncSave();paint();status.replaceChildren();
+   if(!picked.size){status.append(E('p','Choose atoms or a suggested core to preview the attachment boundary.'));return}
+   facts('Selected atoms',values().join(', '));
+   let result;
+   try{result=await api(route('core-preview'),{seed_id:seed,indices:values()})}
+   catch(err){if(version===previewVersion)fail(err);return}
+   if(version!==previewVersion||seed!==select.value||!panel.isConnected)return;
+   valid=result.valid;syncSave();paint(result);
+   facts('Retained atoms',result.retained.join(', ')||'—');
+   facts('Attachment bonds (retained → outside)',result.boundary.map(b=>b.inside+' → '+b.outside+' ('+b.bond+')').join(', ')||'0');
+   if(valid)facts('LibInvent scaffold',result.scaffold);else status.append(E('p',result.reason));
+  }
+  async function show(){
+   const version=++seedVersion,seed=select.value;++previewVersion;selectedInfo=null;overlay=null;valid=false;picked=new Set();
+   reason.value='';remove.hidden=true;syncSave();panel.replaceChildren();status.replaceChildren();suggestions.replaceChildren();
+   let info;try{info=await api(route('core')+'?id='+encodeURIComponent(seed))}
+   catch(err){if(version===seedVersion)fail(err);return}
+   if(version!==seedVersion||seed!==select.value||!panel.isConnected)return;
+   selectedInfo=info;
+   const prev=(getRun().reviews.reinvent4?.core_selections||getRun().config.core_selections||[]).find(x=>x.seed_id===seed);
+   picked=new Set(prev?.key_atom_indices||[]);reason.value=prev?.review_reason||'';remove.hidden=!prev;
+   if(info.suggestions.length){
+    suggestions.append(E('h3','Editable single-attachment suggestions'));
+    for(const option of info.suggestions){
+     const b=button(suggestions,option.indices.join(', ')+' · '+option.boundary[0].inside+' → '+option.boundary[0].outside,async()=>{picked=new Set(option.indices);await preview()});
+     b.dataset.coreSuggestion=option.indices.join(',');
+    }
+   }else suggestions.append(E('p',info.suggestion_reason));
+   const doc=new DOMParser().parseFromString(info.svg,'image/svg+xml'),svg=document.importNode(doc.documentElement,true);
+   panel.append(svg);overlay=svgNode('g');overlay.setAttribute('pointer-events','none');svg.append(overlay);
+   for(const a of info.atoms){
+    const dot=svgNode('circle');
+    for(const [key,value] of Object.entries({cx:a.x,cy:a.y,r:13,class:'core-hit',tabindex:'0',role:'button','aria-label':'Atom '+a.index+' '+a.element}))dot.setAttribute(key,value);
+    dot.dataset.atom=a.index;
+    const toggle=()=>{if(picked.has(a.index))picked.delete(a.index);else picked.add(a.index);preview().catch(fail)};
+    dot.onclick=toggle;dot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}};svg.append(dot);
+   }
+   await preview();
+  }
+  select.onchange=()=>show().catch(fail);
+  save.onclick=async()=>{
+   if(save.disabled)return;saving=true;syncSave();
+   try{await api(route('core'),{seed_id:select.value,indices:values(),reason:reason.value});dialog.close();await reload()}
+   catch(err){fail(err)}finally{saving=false;syncSave()}
+  };
+  await show();
  });
- button(tools,'③ Choose screening depth',async()=>{const body=open('Virtual screening and redocking');note(body,'Quick screening skips multiseed redocking. Redocking trials and/full screening retain strict qualification rules; preliminary and qualified candidates are counted separately.');const r=getRun();if(!r)throw Error('Create a run first');const sel=input(body,'Budget',(r.reviews.screening||{}).screening_budget||r.config.screening_budget||'quick','text',[['quick','Quick screening: skip redocking'],['redock_trial','Redocking trial: up to 5 molecules × 3 seeds'],['full','Full screening: up to 200 molecules redocked']]);button(body,'Save screening plan',async()=>{await api(`/api/project/run/${r.id}/review/screening`,{screen_python:r.config.screen_python||r.config.chem_python,screening_budget:sel.value});dialog.close();await reload()})});
- button(tools,'④ Select candidate and build membrane',async()=>{
-  const body=open('Build ligand/–MurJ membrane system');const r=getRun();if(!r)throw Error('Create a run first');const candidateData=await api(route('candidates'));const orientation=candidateData.orientation;const rows=candidateData.rows,unique=[...new Map(rows.map(x=>[x.compound_id,x])).values()];if(!unique.length)throw Error('Complete screening and confirm candidate poses first');
+ tool('screen','③ Choose screening depth',async()=>{
+  const body=open('Virtual screening and redocking'),r=getRun();if(!r)throw Error('Create a run first');
+  note(body,'Quick screening skips multiseed redocking. Redocking trials and/full screening retain strict qualification rules; preliminary and qualified candidates are counted separately.');
+  const sel=input(body,'Budget',(r.reviews.screening||{}).screening_budget||r.config.screening_budget||'quick','text',[['quick','Quick screening: skip redocking'],['redock_trial','Redocking trial: up to 5 molecules × 3 seeds'],['full','Full screening: up to 200 molecules redocked']]);
+  if(r.config.research){
+   sel.disabled=true;note(body,'This research run uses the screening depth selected at creation.');
+   button(body,'Copy this plan and choose a different screening depth',()=>{dialog.close();document.querySelector('#copyConfig').click();});return;
+  }
+  button(body,'Save screening plan',async()=>{await api(`/api/project/run/${r.id}/review/screening`,{screen_python:r.config.screen_python||r.config.chem_python,screening_budget:sel.value});dialog.close();await reload()});
+ });
+ tool('build','④ Select candidate and build membrane',async()=>{
+  const body=open('Build ligand/–MurJ membrane system');const r=getRun();if(!r)throw Error('Create a run first');
+  const candidateData=await api(route('candidates')),orientation=candidateData.orientation;
+  const rows=candidateData.rows.filter(row=>!row.md_skip_reason);
+  for(const row of candidateData.rows.filter(x=>x.md_skip_reason))note(body,[row.compound_id,row.pose_id,row.md_skip_reason].filter(Boolean).join(' · '));
+  if(!rows.length){note(body,'No screened pose is available for construction.');return}
+  const poseLabel=row=>[row.compound_id,row.pose_id,row.research_receptor?.sha256?.slice(0,12),row.qualification].filter(Boolean).join(' · ');
+  const options=rows.map((row,index)=>[String(index),poseLabel(row)]);
+  const selection=row=>Object.fromEntries(['compound_id','pose_id','sdf'].filter(key=>row[key]).map(key=>[key,row[key]]));
+  const parent=row=>row.research_compound_id||row.compound_id;
   note(body,'Uses Amber14/Lipid17 + GAFF2 / HF-RESP to construct an idealized single-lipid bilayer. Pure POPE/POPC does not represent a complete bacterial membrane. Preview and review orientation first; the default Z direction is not a validated membrane orientation.');
-  const g=grid(body),candidate=input(g,'Screening candidate',unique[0].compound_id,'text',unique.map(x=>[x.compound_id,x.compound_id+' · '+x.qualification]));
+  const g=grid(body),candidate=input(g,'Screening candidate','0','text',options);
   const lipid=input(g,'Idealized membrane lipid','POPE','text',['POPE','POPC','DPPC','DOPC'].map(x=>[x,x]));
   const salt=input(g,'Salt concentration / mol/L',.15,'number'),temp=input(g,'Temperature / K',310,'number'),padding=input(g,'Solvent padding / nm',1.2,'number'),equil=input(g,'NPT Total equilibration duration / ns',2,'number'),production=input(g,'Single trajectory production / ns',r.config.research?.md_production_ns??500,'number');
   const gpu=input(g,'GPU device index',0,'number'),alignment=input(g,'Stable backbone / TM core selection','protein and backbone'),thickness=input(g,'Reviewed PB slab thickness / Å',30,'number'),pbsource=input(g,'Membrane PB geometry source / rationale',''),pback=input(g,'I reviewed PB slab geometry and parameters',false,'checkbox');
@@ -67,24 +156,99 @@ export function mountStudio(ctx){
   const source=input(body,'Orientation source or positioning rationale',orientation?JSON.stringify(orientation):'','textarea'),ack=input(body,'I reviewed membrane orientation, receptor construct and candidate pose',false,'checkbox'),explore=input(body,'Explicitly treat unqualified candidates as exploratory simulations',false,'checkbox');
   const rebuild=input(body,'Rebuild previously failed construction and preserve its evidence',false,'checkbox'),rebuildReason=input(body,'Reason for rebuilding failed construction','','textarea');
   const mdReceptor=input(body,'Use the reviewed hydrogenated receptor for MD',false,'checkbox');
-  const batch=input(body,'Additional reviewed candidates under the same build conditions (one ID per line, in priority order)','','textarea');
-  const preview=E('div');body.append(preview);button(body,'Preview membrane orientation',async()=>{const view=await api(route('membrane-preview'),{compound_id:candidate.value,center:center.map(x=>Number(x.value)),normal:normal.map(x=>Number(x.value))});preview.replaceChildren();miniViewer(preview,view.atoms,view.box);preview.append(E('p',view.caption));});
-  button(body,'Parameterize and build membrane system',()=>{if(pbEnabled.checked&&Number(production.value)<500)throw Error('Formal MM/PBSA requires at least 500 ns. For a short engineering run, explicitly disable MM/PBSA; formal trajectory statistics remain unavailable.');const others=batch.value.trim()?batch.value.trim().split(/\s+/):[];if(others.some(id=>!unique.some(x=>x.compound_id===id)))throw Error('Candidate ID is absent from this screening list');return launch('md_build',{use_reviewed_md_receptor:mdReceptor.checked,compound_ids:[candidate.value,...others],compound_id:candidate.value,lipid:lipid.value,salt_M:Number(salt.value),temperature_K:Number(temp.value),padding_nm:Number(padding.value),equilibration_ns:Number(equil.value),production_ns:Number(production.value),replica_seed:Number(velocitySeed.value),output_interval_ps:Number(outputInterval.value),checkpoint_minutes:Number(checkpoint.value),qm_threads:Number(qmThreads.value),gpu_id:String(gpu.value),alignment_selection:alignment.value,mmpbsa:{enabled:pbEnabled.checked,start_ns:Number(pbStart.value),end_ns:Number(pbEnd.value),stride:Number(pbStride.value),interior_dielectric:Number(pbIn.value),exterior_dielectric:Number(pbOut.value),salt_molar:Number(salt.value),membrane:true,entropy:false,membrane_model:{reviewed:pback.checked,source:pbsource.value,normal:[0,0,1],thickness_A:Number(thickness.value),dielectric:Number(pbMem.value),poretype:Number(pbPore.value)}},center:center.map(x=>Number(x.value)),normal:normal.map(x=>Number(x.value)),orientation_source:source.value,orientation_reviewed:ack.checked,exploratory_ack:explore.checked,rebuild_failed:rebuild.checked,rebuild_reason:rebuildReason.value});});
+  const extra=[];
+  if(rows.length>1){
+   const additional=input(body,'Additional screened pose','0','text',options);
+   const list=E('ol');body.append(list);
+   const render=()=>{list.replaceChildren();for(const row of extra){const item=E('li',poseLabel(row));button(item,'Remove',()=>{extra.splice(extra.indexOf(row),1);render()});list.append(item)}};
+   button(body,'Add to batch in this order',()=>{const row=rows[Number(additional.value)];if([rows[Number(candidate.value)],...extra].some(x=>parent(x)===parent(row)))throw Error('Choose one pose per candidate');extra.push(row);render()});
+  }
+  const preview=E('div');body.append(preview);button(body,'Preview membrane orientation',async()=>{const view=await api(route('membrane-preview'),{...selection(rows[Number(candidate.value)]),use_reviewed_md_receptor:mdReceptor.checked,center:center.map(x=>Number(x.value)),normal:normal.map(x=>Number(x.value))});preview.replaceChildren();miniViewer(preview,view.atoms,view.box);preview.append(E('p',view.caption));});
+  button(body,'Parameterize and build membrane system',()=>{if(pbEnabled.checked&&Number(production.value)<500)throw Error('Formal MM/PBSA requires at least 500 ns. For a short engineering run, explicitly disable MM/PBSA; formal trajectory statistics remain unavailable.');const chosen=[rows[Number(candidate.value)],...extra];if(new Set(chosen.map(parent)).size!==chosen.length)throw Error('Choose one pose per candidate');return launch('md_build',{use_reviewed_md_receptor:mdReceptor.checked,selected_poses:chosen.map(selection),compound_id:chosen[0].compound_id,lipid:lipid.value,salt_M:Number(salt.value),temperature_K:Number(temp.value),padding_nm:Number(padding.value),equilibration_ns:Number(equil.value),production_ns:Number(production.value),replica_seed:Number(velocitySeed.value),output_interval_ps:Number(outputInterval.value),checkpoint_minutes:Number(checkpoint.value),qm_threads:Number(qmThreads.value),gpu_id:String(gpu.value),alignment_selection:alignment.value,mmpbsa:{enabled:pbEnabled.checked,start_ns:Number(pbStart.value),end_ns:Number(pbEnd.value),stride:Number(pbStride.value),interior_dielectric:Number(pbIn.value),exterior_dielectric:Number(pbOut.value),salt_molar:Number(salt.value),membrane:true,entropy:false,membrane_model:{reviewed:pback.checked,source:pbsource.value,normal:[0,0,1],thickness_A:Number(thickness.value),dielectric:Number(pbMem.value),poretype:Number(pbPore.value)}},center:center.map(x=>Number(x.value)),normal:normal.map(x=>Number(x.value)),orientation_source:source.value,orientation_reviewed:ack.checked,exploratory_ack:explore.checked,rebuild_failed:rebuild.checked,rebuild_reason:rebuildReason.value});});
  });
- button(tools,'⑤ Equilibration, production and checkpoint recovery',async()=>{
+ tool('queue','⑤ Equilibration, production and checkpoint recovery',async()=>{
   const body=open('GROMACS Run and resume');note(body,'Execute minimization,NVT, two restrained NPT stages and unrestrained production in sequence. Input hash changes block resume; a checkpoint is required after cancellation.');const systems=(await api(route('md'))).systems;note(body,'If every simulation phase is complete, starting this stage only verifies saved hashes, step counts and checkpoints, then analyzes on CPU. Incomplete or changed evidence is rejected; no new dynamics are launched by CPU finalization.');
-  const sel=input(body,'Built systems',systems[0]?.id,'text',systems.map(s=>[s.id,`${s.id} · ${s.compound_id} · ${s.status}`]));const details=E('div');body.append(details);const show=()=>{details.replaceChildren();table(details,systems.find(s=>s.id===sel.value))};sel.onchange=show;show();
+  const visible=systems.filter(s=>['built','completed'].includes(s.status));
+  const available=visible.filter(s=>s.resume?.action!=='blocked');
+  for(const row of systems.filter(s=>!available.includes(s)))note(body,[row.id,row.compound_id,row.pose_id,row.status,row.resume?.reason||row.error].filter(Boolean).join(' · '));
+  if(!visible.length){note(body,'No built systems are available.');return}
+  const label=s=>[s.id,s.compound_id,s.pose_id,s.status,s.resume?.action,s.resume?.phase].filter(Boolean).join(' · ');
+  const sel=input(body,'Built systems',visible[0].id,'text',visible.map(s=>[s.id,label(s)]));
+  const details=E('details');body.append(details);
+  const section=E('section'),history=E('div');section.dataset.mdExtensions='true';body.append(section);
+  section.append(E('h3','Extend a completed trajectory from its verified checkpoint'));
+  note(section,'The extension is a linked job. The original production duration and candidate qualification stay frozen.');
+  const amount=input(section,'Additional production time / ns',0.1,'number');amount.min=.001;amount.max=1000;
+  let version=0,pollTimer,rows=[],submitting=false;
+  const extend=button(section,'Start / resume checkpoint extension',async()=>{
+   submitting=true;
+   try{await api(route('md_extend'),{system_id:sel.value,extension_ns:Number(amount.value)});await refreshExtensions();await poll()}
+   finally{submitting=false;setTimeout(updateExtend,0)}
+  });
+  extend.dataset.action='extend-checkpoint';section.append(history);
+  function updateExtend(){
+   const ns=Number(amount.value),already=rows.some(j=>j.parent.extension_ns===ns&&['running','completed'].includes(j.status));
+   extend.disabled=submitting||visible.find(s=>s.id===sel.value)?.resume?.action==='blocked'||!Number.isFinite(ns)||ns<.001||ns>1000||already||rows.some(j=>j.status==='running');
+  }
+  amount.oninput=updateExtend;
+  async function refreshExtensions(){
+   clearTimeout(pollTimer);const mark=++version,system=sel.value;
+   const data=await api(route('md-extensions')+'?id='+encodeURIComponent(system));
+   if(mark!==version||sel.value!==system||!section.isConnected||!section.closest('dialog').open)return;
+   const expanded=new Set([...history.querySelectorAll('details[open]')].map(x=>x.dataset.id));rows=data.jobs;history.replaceChildren();
+   for(const job of rows){
+    const detail=E('details');detail.dataset.id=job.id;detail.open=expanded.has(job.id);history.append(detail);
+    detail.append(E('summary',job.parent.system_id+' · +'+job.parent.extension_ns+' ns · '+job.status+' · '+job.id));
+    if(job.plan){const timeline=E('p');timeline.append(E('strong','Verified trajectory interval'),document.createTextNode(' '+job.plan.resume_time_ps/1000+' → '+job.plan.final_time_ps/1000+' ns · '+job.plan.resume_step+' → '+job.plan.final_step));detail.append(timeline)}
+    if(job.error)detail.append(E('p',job.error));
+    table(detail,{source_run:job.parent.source_run,system_id:job.parent.system_id,checkpoint_step:job.parent.final_step,checkpoint_sha256:job.parent.files['production.cpt'],tpr_sha256:job.parent.files['production.tpr']});
+    for(const filename of job.artifacts){const link=E('a',filename.split('/').at(-1));link.href='/artifacts/'+getRun().id+'/'+filename.split('/').map(encodeURIComponent).join('/');link.download='';const p=E('p');p.append(link);detail.append(p)}
+   }
+   updateExtend();if(rows.some(j=>j.status==='running'))pollTimer=setTimeout(()=>refreshExtensions().catch(fail),4000);
+  }
+  function show(){
+   const system=visible.find(s=>s.id===sel.value);details.replaceChildren(E('summary','System details'));table(details,system);
+   ++version;clearTimeout(pollTimer);rows=[];history.replaceChildren();section.hidden=system.status!=='completed';updateExtend();
+   if(!section.hidden)refreshExtensions().catch(fail);
+  }
+  sel.onchange=show;show();
   const builtPreview=E('div');body.append(builtPreview);button(body,'Preview built membrane system',async()=>{const result=await api(route('md-structure')+'?id='+encodeURIComponent(sel.value));builtPreview.replaceChildren();miniViewer(builtPreview,result.atoms,null);note(builtPreview,result.caption)});
   const ack=input(body,'I reviewed system structure, candidate mapping, parameters and equilibration plan',false,'checkbox');
-  button(body,'Use for GROMACS stage',async()=>{if(!ack.checked)throw Error('Review the system first');const r=getRun();await api(`/api/project/run/${r.id}/review/gromacs`,{gmx:r.config.gmx,md_system_ids:[...new Set([...(r.reviews.gromacs?.md_system_ids||[]),sel.value])],gromacs_system_reviewed:true});dialog.close();await reload()});
-  button(body,'Start / Resume from checkpoint',()=>getRun().config.research?api(`/api/project/run/${getRun().id}/start/gromacs`,{}):launch('md_run',{system_id:sel.value,system_reviewed:ack.checked}));button(body,'Analyze completed production trajectory',()=>launch('md_analyze',{system_id:sel.value}));
+  const run=getRun(),saved=run.reviews.gromacs?.md_system_ids||run.config.md_system_ids||[];
+  const picks=run.config.research?available.map(s=>({id:s.id,x:input(body,label(s),saved.length?saved.includes(s.id):s.id===available[0]?.id,'checkbox')})):[];
+  const chosen=()=>run.config.research?picks.filter(item=>item.x.checked).map(item=>item.id):[sel.value];
+  async function saveQueue(){
+   if(!ack.checked)throw Error('Review the system first');
+   const ids=chosen();if(!ids.length||ids.some(id=>!available.some(s=>s.id===id)))throw Error('Choose built systems for the queue');
+   if(!run.reviews.gromacs?.gromacs_system_reviewed||JSON.stringify(saved)!==JSON.stringify(ids))
+    await api(`/api/project/run/${run.id}/review/gromacs`,{gmx:run.config.gmx,md_system_ids:ids,gromacs_system_reviewed:true});
+  }
+  button(body,'Use for GROMACS stage',async()=>{await saveQueue();dialog.close();await reload()});
+  button(body,'Start / Resume from checkpoint',async()=>{
+   if(!run.config.research)return launch('md_run',{system_id:sel.value,system_reviewed:ack.checked});
+   await saveQueue();await api(`/api/project/run/${run.id}/start/gromacs`,{});dialog.close();await reload();
+  });
+  button(body,'Analyze completed production trajectory',()=>launch('md_analyze',{system_id:sel.value}));
  });
- button(tools,'⑥ Trajectory and analysis plots',async()=>{
-  const body=open('Trajectory and traceable analysis');const systems=(await api(route('md'))).systems;const sel=input(body,'System',systems[0]?.id,'text',systems.map(x=>[x.id,x.id+' · '+x.compound_id]));const controls=E('div');controls.className='trajectory-controls';const slider=E('input');slider.type='range';slider.setAttribute('aria-label','Trajectory frame');slider.min=0;slider.value=0;const label=E('span');controls.append(slider,label);body.append(controls);const view=E('div');body.append(view);const plot=E('canvas');plot.className='plot';plot.width=900;plot.height=240;body.append(plot);const detail=E('div');body.append(detail);let data;
+ tool('analysis','⑥ Trajectory and analysis plots',async()=>{
+  const rid=getRun().id;const body=open('Trajectory and traceable analysis');
+  const visible=()=>body.closest('dialog')?.open && getRun()?.id===rid;
+  const systems=(await api(route('md'))).systems;if(!visible())return;const sel=input(body,'System',systems[0]?.id,'text',systems.map(x=>[x.id,x.id+' · '+x.compound_id]));const controls=E('div');controls.className='trajectory-controls';const slider=E('input');slider.type='range';slider.setAttribute('aria-label','Trajectory frame');slider.min=0;slider.value=0;const label=E('span');controls.append(slider,label);body.append(controls);const view=E('div');body.append(view);const charts=E('div');body.append(charts);let plot;const detail=E('div');body.append(detail);let data,revision=0;
   const frame=()=>{const t=data?.trajectory,f=t?.frames?.[Number(slider.value)];if(!f)return;view.replaceChildren();miniViewer(view,t.atoms.map((a,i)=>({...a,p:f.positions[i]})),null);showScene(t.atoms.map((a,i)=>({...a,p:f.positions[i]})),null,`${sel.value} · ${f.time_ns.toFixed(3)} ns · Backbone alignment`);label.textContent=f.time_ns.toFixed(3)+' ns'};slider.oninput=frame;
-  async function show(){data=await api(route('trajectory')+'?id='+encodeURIComponent(sel.value));detail.replaceChildren();if(!data.trajectory.frames?.length){note(detail,'No analysis yet. Run Analyze completed production trajectory first.');return}slider.max=data.trajectory.frames.length-1;slider.value=0;frame();scientificChart(plot,data.series,'time_ns',[{key:'backbone_rmsd_A',label:'Backbone RMSD',unit:'Å',color:'#63d9ce'},{key:'ligand_rmsd_A',label:'Ligand RMSD',unit:'Å',color:'#b1a5ff'}],'Time / ns','RMSD / Å');if(data.analysis.rmsf?.length)linePlot(detail,data.analysis.rmsf,'resid','rmsf_A','Residue RMSF / Å');for(const [key,label] of [['Temperature','Temperature / K'],['Pressure','Pressure / bar'],['Potential','Potential energy / kJ mol⁻¹']])if(data.thermodynamics?.length)linePlot(detail,data.thermodynamics,'time_ns',key,label);const core=data.analysis.last100ns;if(core){detail.append(E('h3','Core metric: protein-aligned ligand RMSD, 400–500 ns'));table(detail,{status:core.status,window_ns:core.window_ns,mean_A:core.mean??null,sample_sd_A:core.sample_sd??null,frames:core.n??0,alignment:core.alignment_selection,reference:core.reference,between_repeat_comparison:'Not applicable: one trajectory',interpretation:core.interpretation});}const pb=data.analysis.mmpbsa;if(pb){detail.append(E('h3','MM/PBSA (kcal/mol; entropy not included)'));table(detail,{method:pb.method,window_ns:[pb.settings.start_ns,pb.settings.end_ns],parameters:pb.parameters,energy_components:pb.components,uncertainty:pb.uncertainty,interpretation:pb.interpretation});}const {rmsf,...summary}=data.analysis;table(detail,summary);const raw=E('details');raw.append(E('summary','Full analysis and per-residue data'));table(raw,{rmsf});detail.append(raw)}sel.onchange=()=>show().catch(fail);await show();
+  async function show(){
+   const request=++revision;
+   data=null;slider.disabled=true;slider.value=0;label.textContent='';
+   detail.replaceChildren();view.replaceChildren();plot?._ybChartResize?.disconnect();charts.replaceChildren();
+   showScene([],null,'');
+   if(!sel.value){note(detail,'No MD systems in this project.');return}
+   let result;
+   try{result=await api(route('trajectory')+'?id='+encodeURIComponent(sel.value))}
+   catch(e){if(request===revision && visible())throw e;return}
+   if(request!==revision || !visible())return;
+   data=result;
+   if(!data.trajectory.frames?.length){note(detail,'No analysis yet. Run Analyze completed production trajectory first.');return}slider.disabled=false;slider.max=data.trajectory.frames.length-1;slider.value=0;frame();plot=E('canvas');plot.className='plot';charts.append(plot);scientificChart(plot,Array.isArray(data.series)?data.series:[],'time_ns',[{key:'backbone_rmsd_A',label:'Backbone RMSD',unit:'Å',color:'#63d9ce'},{key:'ligand_rmsd_A',label:'Ligand RMSD',unit:'Å',color:'#b1a5ff'}],'Time / ns','RMSD / Å');if(data.analysis.rmsf?.length)linePlot(detail,data.analysis.rmsf,'resid','rmsf_A','Residue RMSF / Å');for(const [key,label] of [['Temperature','Temperature / K'],['Pressure','Pressure / bar'],['Potential','Potential energy / kJ mol⁻¹']])if(data.thermodynamics?.length)linePlot(detail,data.thermodynamics,'time_ns',key,label);const core=data.analysis.last100ns;if(core){detail.append(E('h3','Core metric: protein-aligned ligand RMSD, 400–500 ns'));table(detail,{status:core.status,window_ns:core.window_ns,mean_A:core.mean??null,sample_sd_A:core.sample_sd??null,frames:core.n??0,alignment:core.alignment_selection,reference:core.reference,between_repeat_comparison:'Not applicable: one trajectory',interpretation:core.interpretation});}const pb=data.analysis.mmpbsa;if(pb){detail.append(E('h3','MM/PBSA (kcal/mol; entropy not included)'));table(detail,{method:pb.method,window_ns:[pb.settings.start_ns,pb.settings.end_ns],parameters:pb.parameters,energy_components:pb.components,uncertainty:pb.uncertainty,interpretation:pb.interpretation});}const {rmsf,...summary}=data.analysis;table(detail,summary);const raw=E('details');raw.append(E('summary','Full analysis and per-residue data'));table(raw,{rmsf});detail.append(raw)}sel.onchange=()=>show().catch(fail);await show();
  });
- button(tools,'Export reproduction records',async()=>{const body=open('Export this run');note(body,'Includes inputs, frozen parameters, reviews, logs and analysis. Large trajectories are excluded unless requested. Active runs cannot be exported.');const full=input(body,'Include raw trajectories and large binary artifacts',false,'checkbox');button(body,'Build and download archive',async()=>{const result=await api(route('export'),{full:full.checked});const a=E('a','Download run records ZIP');a.href=result.url;a.download='';body.append(a);table(body,{files:result.files,omitted:result.omitted});a.click()})});
+ tool('export','Export reproduction records',async()=>{const body=open('Export this run');note(body,'Includes inputs, frozen parameters, reviews, logs and analysis. Large trajectories are excluded unless requested. Active runs cannot be exported.');const full=input(body,'Include raw trajectories and large binary artifacts',false,'checkbox');button(body,'Build and download archive',async()=>{const result=await api(route('export'),{full:full.checked});const a=E('a','Download run records ZIP');a.href=result.url;a.download='';body.append(a);table(body,{files:result.files,omitted:result.omitted});a.click()})});
  button(tools,'⑦ Optional controls and trajectory comparison',async()=>{
   const body=open('Optional controls and additional trajectories');
   note(body,'The standard workflow uses one trajectory from steps ④–⑥. These controls and additional independent trajectories support further analysis; assess activity experimentally and convergence with trajectory diagnostics.');

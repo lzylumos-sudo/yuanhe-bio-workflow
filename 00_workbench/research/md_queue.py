@@ -6,15 +6,15 @@ from .resources import detect,disk_guard,gpu_lease,md_gpu_admission_policy as gp
 
 PHASES=('em','nvt','npt','npt_soft','production')
 
-def phase_records_complete(folder):
+def phase_records_complete(folder,gmx=None):
     """Routing hint only; the child revalidates hashes, steps and checkpoints."""
     from webui import workflow as w
     phases=w.read(folder/'progress.json',{}).get('phases',{})
     if not all(phases.get(name,{}).get('status')=='completed' and phases[name].get('files') for name in PHASES[:-1]):return False
     production=phases.get('production',{})
     if production.get('status')=='completed':return bool(production.get('files'))
-    from scientific.membrane import finished_log
-    return production.get('status')=='running' and finished_log(folder,'production')
+    from scientific.membrane import phase_resume_status
+    return production.get('status')=='running' and phase_resume_status(folder,gmx)['action']=='finalize'
 
 def copy_runtime_package(package):
     """Keep runtime imports aligned with the official standalone MD package."""
@@ -38,30 +38,46 @@ def copy_runtime_package(package):
     w.atomic(package/'SOURCE_FILES.json',digests)
     return package
 
+def validate_selection(d,c,ids,verify_inherited=False,skipped=None):
+    from webui import workflow as w
+    rc=c.get('research') or {}
+    if not isinstance(ids,list) or not ids or any(not isinstance(i,str) or not i or Path(i).name!=i or i in ('.','..') for i in ids):
+        raise ValueError('Choose built membrane systems for the queue')
+    if len(ids)!=len(set(ids)):raise ValueError('Invalid MD candidate count or duplicate system')
+    inherited=w.read(d/'inherited_md.json',{})
+    compounds=set()
+    for ident in ids:
+        source=w.run_dir(inherited[ident]['source_run']) if ident in inherited else d
+        meta=w.read(source/'md_systems'/ident/'system.json',{})
+        if skipped is not None and meta.get('status')=='skipped' and ident not in inherited:
+            skipped[ident]={'status':'skipped','reason':meta.get('error') or 'Candidate skipped during construction'}
+            continue
+        if meta.get('status') not in {'built','completed'}:raise ValueError('System is not ready for the queue: '+ident)
+        if verify_inherited and ident in inherited and any(w.digest(source/name)!=sha for name,sha in inherited[ident]['files'].items()):raise ValueError('Inherited MD files changed')
+        parent=meta.get('research_compound_id') or meta['compound_id']
+        if rc and parent in compounds:raise ValueError('Only one trajectory per compound')
+        compounds.add(parent)
+        if rc and meta['parameters']['production_ns']!=rc['md_production_ns']:raise ValueError('Prepared production length differs from frozen research configuration')
+    if len(ids)-len(skipped or {})>rc.get('md_limit',len(ids)):raise ValueError('Invalid MD candidate count or duplicate system')
+    return inherited
+
 def run(d,c,out):
     from webui import workflow as w
     rc=c['research'];ids=c.get('md_system_ids',[])
     policy=gpu_admission_policy(rc)
-    if not c.get('gromacs_system_reviewed') or not ids:raise ValueError('Reviewed membrane systems required')
-    if len(ids)>rc['md_limit'] or len(ids)!=len(set(ids)):raise ValueError('Invalid MD candidate count or duplicate system')
-    inherited=w.read(d/'inherited_md.json',{})
-    compounds=set()
-    for ident in ids:
-        if Path(ident).name!=ident:raise ValueError('Invalid system ID')
-        source=w.run_dir(inherited[ident]['source_run']) if ident in inherited else d
-        meta=w.read(source/'md_systems'/ident/'system.json',{})
-        if ident in inherited and any(w.digest(source/name)!=sha for name,sha in inherited[ident]['files'].items()):raise ValueError('Inherited MD files changed')
-        if not meta or meta['compound_id'] in compounds:raise ValueError('Only one trajectory per compound')
-        compounds.add(meta['compound_id'])
-        if meta['parameters']['production_ns']!=rc['md_production_ns']:raise ValueError('Prepared production length differs from frozen research configuration')
+    if not c.get('gromacs_system_reviewed'):raise ValueError('Reviewed membrane systems required')
+    skipped={}
+    inherited=validate_selection(d,c,ids,verify_inherited=True,skipped=skipped)
+    ids=[ident for ident in ids if ident not in skipped]
     disk_guard(d,rc)
     observed=detect(d)
     gpus=[g for g in observed['gpus'] if gpu_eligible(g,policy)][:rc['md_concurrency']]
-    cpu_ready=[ident for ident in ids if ident not in inherited and phase_records_complete(d/'md_systems'/ident)]
+    cpu_ready=[ident for ident in ids if ident not in inherited and phase_records_complete(d/'md_systems'/ident,c.get('gmx'))]
     tasks=queue.Queue()
     for ident in ids:
         if ident not in inherited and ident not in cpu_ready:tasks.put(ident)
     state={ident:{'status':'queued','target_ns':rc['md_production_ns']} for ident in ids}
+    state.update(skipped)
     records=[inherited[ident] for ident in ids if ident in inherited];lock=threading.Lock()
     for ident in ids:
         if ident in inherited:state[ident].update(status='md_completed',completed_ns=inherited[ident]['analysis']['production_end_ns'],source_run=inherited[ident]['source_run'])
@@ -73,6 +89,7 @@ def run(d,c,out):
             'gpu_rechecks':rechecks})
     w.atomic(out/'systems.json',records)
     persist()
+    if not ids:raise ValueError('All selected membrane systems were skipped; choose another built system')
     package=out/'standalone_md';package.mkdir(exist_ok=True)
     package=copy_runtime_package(package)
     driver=package/'run.py'
@@ -139,7 +156,7 @@ def run(d,c,out):
                         records.append(rec);state[ident].update(status='md_completed',completed_ns=analysis['production_end_ns']);persist();w.atomic(out/'systems.json',records)
                 except Exception as exc:
                     with lock:
-                        integrated=phase_records_complete(folder)
+                        integrated=phase_records_complete(folder,c.get('gmx'))
                         state[ident].update(status='finalization_failed' if integrated else 'failed',integration_recorded=integrated,error=str(exc));persist()
                 finally:tasks.task_done()
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1,len(gpus))) as pool:

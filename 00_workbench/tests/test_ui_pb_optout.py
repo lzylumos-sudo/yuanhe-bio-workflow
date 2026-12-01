@@ -16,7 +16,7 @@ def test_explicit_pb_optout_payload_and_formal_default():
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const nodes=[];
 class Element {
- constructor(tag){this.tag=tag;this.children=[];this.textContent='';nodes.push(this)}
+ constructor(tag){this.tag=tag;this.children=[];this.textContent='';this.dataset={};nodes.push(this)}
  append(...items){this.children.push(...items)}
  replaceChildren(...items){this.children=items}
  showModal(){} close(){} remove(){}
@@ -29,7 +29,10 @@ const source=fs.readFileSync(process.argv[1],'utf8').replace(/^import .*\n/m,'')
 vm.runInThisContext(source);
 const builds=[];
 const api=async(path,payload)=>{
- if(path.endsWith('/candidates'))return {rows:[{compound_id:'PUBLIC_CONTROL',qualification:'preliminary'}],orientation:{center:[0,0,0],normal:[0,0,1]}};
+ if(path.endsWith('/candidates'))return {rows:[
+   {compound_id:'PUBLIC_CONTROL',pose_id:'A',sdf:'R1/A.sdf',qualification:'preliminary'},
+   {compound_id:'PUBLIC_CONTROL',pose_id:'B',sdf:'R2/B.sdf',qualification:'preliminary'},
+   {compound_id:'SECOND',pose_id:'C',sdf:'R1/C.sdf',qualification:'preliminary'}],orientation:{center:[0,0,0],normal:[0,0,1]}};
  if(path.endsWith('/md_build')){builds.push(payload);return {id:'engineering-only'}}
  if(path.endsWith('/operations'))return {operations:[]};
  throw Error('Unexpected endpoint '+path);
@@ -68,6 +71,14 @@ const input=label=>nodes.filter(n=>n.tag==='label'&&n.textContent===label).at(-1
  assert.equal(windowStart.disabled,false);
  await build.onclick();
  assert.equal(builds.length,2,'Re-enabling PB must restore the formal gate');
+ enabled.checked=false;enabled.onchange();
+ input('Screening candidate').value='1';
+ input('Additional screened pose').value='2';
+ await button('Add to batch in this order').onclick();
+ await build.onclick();
+ assert.deepEqual(builds[2].selected_poses,[
+    {compound_id:'PUBLIC_CONTROL',pose_id:'B',sdf:'R2/B.sdf'},
+    {compound_id:'SECOND',pose_id:'C',sdf:'R1/C.sdf'}]);
  console.log('Default formal PB, explicit short-run opt-out, and re-enable guard passed');
 })().catch(error=>{console.error(error);process.exitCode=1});
 '''

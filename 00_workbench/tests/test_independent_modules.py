@@ -105,7 +105,7 @@ def test_missing_environment_does_not_leave_running_job(isolated, monkeypatch):
     defaults = w.defaults()
     defaults['chem_python'] = '/missing/module/python'
     monkeypatch.setattr(w, 'defaults', lambda: defaults)
-    lease = Mock(); monkeypatch.setattr(w, 'acquire_compute', lambda: lease)
+    lease = Mock(); monkeypatch.setattr(w, 'acquire_compute', lambda ident: lease)
     result = jobs.create(request('docking_control'))
     with pytest.raises(ValueError, match='environment'):
         jobs.launch(result['id'], {})
@@ -119,7 +119,7 @@ def test_mixed_reinvent_environment_rejected_before_worker(isolated, monkeypatch
     monkeypatch.setattr(w, 'defaults', lambda: cfg)
     monkeypatch.setattr(runtime, 'reinvent_environment_check', lambda _: {
         'ok': False, 'detail': 'REINVENT launcher uses an old environment'})
-    lease = Mock(); monkeypatch.setattr(w, 'acquire_compute', lambda: lease)
+    lease = Mock(); monkeypatch.setattr(w, 'acquire_compute', lambda ident: lease)
     spawn = Mock(); monkeypatch.setattr(w, 'spawn_job', spawn)
     job = jobs.create(request('reinvent4'))
     with pytest.raises(ValueError, match='old environment'):
@@ -191,7 +191,7 @@ def test_thread_budget_and_clean_environment_reach_worker(isolated, monkeypatch)
     monkeypatch.setattr(w, 'defaults', lambda: cfg)
     monkeypatch.setenv('PYTHONHOME', '/wrong/python')
     monkeypatch.setenv('OMP_NUM_THREADS', '99')
-    monkeypatch.setattr(w, 'acquire_compute', lambda: Mock())
+    monkeypatch.setattr(w, 'acquire_compute', lambda ident: Mock())
     spawn = Mock(); monkeypatch.setattr(w, 'spawn_job', spawn)
     payload = request('md_tpr'); payload['parameters']['threads'] = 1
     job = jobs.create(payload)
