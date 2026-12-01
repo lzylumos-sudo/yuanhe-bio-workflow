@@ -51,3 +51,6 @@ dist/
 
 # Independent UI jobs contain local inputs and execution evidence.
 00_workbench/module_jobs/
+/inputs/
+/data/predocking_cache/
+/timer.dat

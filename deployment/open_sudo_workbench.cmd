@@ -1,10 +1,9 @@
 @echo off
 setlocal
-if not defined YUANHE_WSL_DISTRO set "YUANHE_WSL_DISTRO=Ubuntu-22.04"
-wsl.exe -d "%YUANHE_WSL_DISTRO%" -- systemctl --user start yuanhe-sudo-workbench.service
-if errorlevel 1 goto failed
-wsl.exe -d "%YUANHE_WSL_DISTRO%" -- curl --noproxy localhost --fail --silent --show-error --retry 8 --retry-connrefused --retry-delay 1 --max-time 5 --output /dev/null http://localhost:8877/api/v1/versions
-if errorlevel 1 goto failed
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$distro=$env:YUANHE_WSL_DISTRO; if ([string]::IsNullOrWhiteSpace($distro)) { $distro='Ubuntu-22.04' }; wsl.exe -d $distro -- systemctl --user start yuanhe-sudo-workbench.service; exit $LASTEXITCODE"
+if not "%errorlevel%"=="0" goto failed
+curl.exe --noproxy 127.0.0.1 --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 --max-time 5 --output NUL http://127.0.0.1:8877/api/v1/versions
+if not "%errorlevel%"=="0" goto failed
 start "" "http://127.0.0.1:8877/"
 exit /b 0
 :failed
