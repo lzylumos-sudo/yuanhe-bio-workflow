@@ -340,6 +340,7 @@ Analyze completed production trajectory|分析已完成的生产轨迹
 Trajectory and traceable analysis|轨迹与可追溯分析
 Trajectory frame|轨迹帧
 System|体系
+No MD systems in this project.|当前项目还没有分子动力学体系。
 No analysis yet. Run Analyze completed production trajectory first.|尚无分析结果。请先执行“分析已完成的生产轨迹”。
 Core metric: protein-aligned ligand RMSD, 400–500 ns|核心指标：蛋白对齐后的配体 RMSD，400–500 ns
 MM/PBSA (kcal/mol; entropy not included)|MM/PBSA（kcal/mol；不含熵项）
@@ -589,8 +590,11 @@ Code and model availability do not establish real computational acceptance. Hist
   const keys={version:'配置版本',profile:'运行档位',peptide_attempts:'Peptide2Mol 尝试次数',core_limit:'核心数量上限',reinvent_attempts:'REINVENT 尝试次数',generated_unique_limit:'生成唯一分子上限',external_limit:'外部分子上限',initial_limit:'初筛上限',refine_limit:'精筛上限',review_limit:'复核上限',md_limit:'MD 候选上限',md_production_ns:'MD 生产时长 / ns',md_replicas:'每候选轨迹数',md_concurrency:'MD 并发数',wetlab_min:'湿实验交接数量下限',wetlab_max:'湿实验交接数量上限',generation_workers:'生成进程数',reinvent_device:'REINVENT 设备',vina_workers:'Vina 并发数',vina_cpu:'每个 Vina 的 CPU 线程',vina_thread_budget:'Vina 总线程预算',initial:'初筛设置',refine:'精筛设置',selection_mode:'选择方式',risk_rules:'风险规则',risk_rules_review:'风险规则复核',receptor_ensemble:'受体集合',disk_reserve_gb:'磁盘保留空间 / GB',estimated_md_gb_per_candidate:'每候选预估 MD 空间 / GB',predocking:'对接前筛查配置',ligand_states:'配体状态',md_task_timeout_seconds:'MD 任务超时 / 秒',external_library:'外部分子库',peptide_gpu_memory_mib:'Peptide GPU 分配上限 / MiB',md_gpu_min_free_mib:'MD 准入空闲显存 / MiB',compound_id:'化合物 ID',molecule_id:'分子 ID',pose_id:'构象 ID',smiles:'SMILES',decision:'决策',labels:'标签',status_labels:'状态标签',severity:'严重程度',reason:'原因',qualification:'资格状态',tier:'层级',evidence_score:'证据分数',status:'状态',connectivity:'连通性',topology:'拓扑',fragmentation:'片段处理'};
   Object.entries(keys).forEach(([key,label])=>catalog[key]=label+'（'+key+'）');
   const status={pending:'尚未运行',running:'运行中',completed:'已完成',failed:'失败',blocked:'已阻断',cancelled:'已停止',interrupted:'已中断',built:'已构建',building:'构建中',queued:'已排队',unverified:'尚未验证',not_run:'未运行',available:'可用'};
-  const action={run:'运行',build:'构建',analyze:'分析',receptor:'受体准备',md_build:'膜体系构建',md_run:'MD 运行',md_analyze:'轨迹分析',environment:'环境检查'};
+  const action={run:'运行',build:'构建',analyze:'分析',receptor:'受体准备',md_build:'膜体系构建',md_run:'MD 运行',md_analyze:'轨迹分析',md_extend:'延长轨迹',environment:'环境检查'};
   const patterns=[
+    [/^Download handoff \((\d+) ready\)$/,m=>`下载交接包（已就绪 ${m[1]} 个候选）`],
+    [/^Atom (\d+) ([A-Z][a-z]?|\*)$/,m=>`原子 ${m[1]}（${m[2]}）`],
+    [/^(MD_[A-Za-z0-9_-]+ · \+[\d.e+-]+ ns) · (running|completed|failed|interrupted|cancelled|blocked) · ([a-f0-9]{24})$/,m=>`${m[1]} · ${status[m[2]]} · ${m[3]}`],
     [/^seed yields (\d+) attachment points; expected 1-1$/,m=>`该选择有 ${m[1]} 个连接点，LibInvent 需要恰好 1 个。`],
     [/^(.+) · Current substage:(.+)$/,m=>`${catalog[m[1]]||m[1]} · 当前子阶段：${m[2]}`],
 
@@ -603,7 +607,7 @@ Code and model availability do not establish real computational acceptance. Hist
     [/^Selected:([\d, ]*)$/,m=>`已选原子：${m[1]}`],
     [/^(.+) · Settings$/,m=>`${catalog[m[1]]||m[1]} · 设置`],
     [/^(run|build|analyze): (pending|running|completed|failed|blocked|cancelled|interrupted)$/,m=>`${action[m[1]]}：${status[m[2]]}（${m[2]}）`],
-    [/^(receptor|md_build|md_run|md_analyze|environment) · (\w+) · (.+)$/,m=>`${action[m[1]]} · ${status[m[2]]||m[2]} · ${m[3]}`],
+    [/^(receptor|md_build|md_run|md_analyze|md_extend|environment) · (\w+) · (.+)$/,m=>`${action[m[1]]} · ${status[m[2]]||m[2]} · ${m[3]}`],
     [/^Executing: (.+)$/,m=>'正在执行：'+m[1].split(', ').map(v=>action[v]||v).join('、')],
     [/^Platform ([^ ]+) · Source (.+)$/,m=>`平台 ${m[1]} · 源码 ${m[2].replace(' · Local changes',' · 有本地修改')}`],
     [/^(\w+) · (Molecular Generation|Molecular Docking|Virtual Screening|Interaction Analysis|Molecular Dynamics|Research Workbench) · (.+)$/,m=>`${m[1]} · ${{'Molecular Generation':'分子生成','Molecular Docking':'分子对接','Virtual Screening':'虚拟筛选','Interaction Analysis':'相互作用分析','Molecular Dynamics':'分子动力学','Research Workbench':'科研工作台'}[m[2]]} · ${{'Needs Validation':'待验证','Available':'可用','Planned':'规划中'}[m[3]]||m[3]}`],
@@ -639,7 +643,7 @@ Code and model availability do not establish real computational acceptance. Hist
     record.display=value;texts.set(node,record);if(node.nodeValue!==value)node.nodeValue=value;
   }
   function elementAttributes(element){
-    if(element.closest(excluded))return;
+    if(element.closest(excluded)&&!element.matches('svg .core-hit[aria-label]'))return;
     // An option without a value attribute derives its machine value from text.
     // Freeze the existing value before translating its visible caption.
     if(element.tagName==='OPTION'&&!element.hasAttribute('value'))element.setAttribute('value',element.value);
