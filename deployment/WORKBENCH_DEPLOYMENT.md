@@ -6,6 +6,8 @@ Start with the [self-contained installation entrypoint](../DEPLOY.md). It covers
 
 The administrator performs installation and service management. Researchers operate only the supplied UI URL; they do not need SSH or a local compute installation. A code update requires the administrator to deploy the updated revision and restart the service. Merely refreshing the browser cannot change server dependencies or its running Python.
 
+After the runtime, model weights and synthesis assets are installed locally, researchers can start a project from the workbench with the computer disconnected from the internet. In **Screening target profile**, choose **Generic** for an uploaded receptor or **EcMurJ** for the bundled 9NU4 and P0AF16 reference. Each EcMurJ run verifies the structure and sequence hashes and saves their provenance in its screening workspace. If either file is damaged, restore the matching release's `03_virtual_screening/configs/references/ecmurj` directory.
+
 ## 1. Prerequisites and deployment contract
 
 - Linux x86_64, natively or under WSL2, with Bash, Git, Python 3, curl, patch, compiler/build tools and CA certificates. Environments and run outputs must be on a writable Linux filesystem.

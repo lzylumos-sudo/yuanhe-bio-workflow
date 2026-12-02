@@ -93,7 +93,11 @@ function basicForm(cfg){
  if(cfg.research){
    const label=el('label','Screening target profile'), profile=el('select');
    const profiles=inventory.target_profiles||[cfg.target_profile||'generic'];
-   for(const value of profiles)profile.append(new Option(value,value));
+   const profileNames={
+     generic:'Generic — use the uploaded receptor',
+     ecmurj:'EcMurJ — bundled 9NU4 structure and P0AF16 sequence'
+   };
+   for(const value of profiles)profile.append(new Option(profileNames[value]||value,value));
    profile.dataset.key='target_profile';profile.value=cfg.target_profile;label.append(profile);parent.append(label);
    researchControls(parent,cfg,el,field);
  }else field(parent,'budget','Historical sampling budget',cfg.budget,'number');

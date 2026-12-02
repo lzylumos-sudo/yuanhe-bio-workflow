@@ -93,11 +93,27 @@ def fetch_structure(pdb_id: str, cache_dir: str) -> dict[str, Any]:
     return {"status": "failed", "sifts_attempt": record, "rcsb_attempt": fallback, "pdb_attempt": third}
 
 
-def fetch_uniprot_sequence(accession: str, cache_dir: str) -> dict[str, Any]:
+def local_mapping_source(pdb_id: str, *directories: str) -> dict[str, Any]:
+    """Prefer a local SIFTS-annotated deposition when mapping a PDB file."""
+    for suffix in ("_updated.cif", "_updated.mmcif", ".cif", ".mmcif"):
+        expected = pdb_id.lower()+suffix
+        for directory in directories:
+            if not directory or not os.path.isdir(directory):
+                continue
+            for name in sorted(os.listdir(directory)):
+                path = os.path.join(directory,name)
+                if name.lower()==expected and os.path.isfile(path):
+                    return {"status":"ok", "kind":"local_mmcif", "path":path, "sha256":sha256_file(path)}
+    return {"status":"missing_local_mmcif", "path":""}
+
+
+def fetch_uniprot_sequence(accession: str, cache_dir: str, *, allow_network: bool = True) -> dict[str, Any]:
     target = os.path.join(cache_dir, f"{accession}.fasta")
     if os.path.exists(target) and os.path.getsize(target) > 32:
         return {"status": "cached", "path": target, "sequence": _parse_fasta(read_text(target)),
                 "sha256": sha256_file(target)}
+    if not allow_network:
+        return {"status":"missing_local_sequence","path":target,"sequence":""}
     record = fetch(UNIPROT_FASTA.format(acc=accession), target)
     if record["status"] != "ok":
         return {**record, "sequence": ""}

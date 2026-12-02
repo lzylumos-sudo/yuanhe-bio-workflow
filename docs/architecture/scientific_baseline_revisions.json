@@ -2,6 +2,11 @@
   "schema": "yuanhe.scientific-baseline-revisions/1",
   "review_base_commit": "baf29bcfb72d4c2d2bb2173b735b5dadfa4719f3",
   "revisions": {
+    "03_virtual_screening/src/zvss/stages.py": {
+      "previous_sha256": "170175de4e3134aa95d917d278f831e95ebb728db4c74e8a656137c77b01a75d",
+      "sha256": "75b98b4d3fcc07b0a68b7f35f39a2dfbb4e31d77388cd224b4a6220cbbaabd2e",
+      "reason": "Support workbench reference preparation from a local structure with a frozen SHA-256 and a local sequence. Offline runs report missing coordinates or residue mapping before screening. The bundled 9NU4 SIFTS record maps P0AF16 residues 3 through 500 and identifies the three documented construct substitutions."
+    },
     "05_molecular_dynamics/modules/parameterization/hf_resp.py": {
       "previous_sha256": "3ec5408021ad0bd7b0093af7138082adc50a31dcb59788e62def87fe76368bfd",
       "sha256": "037ab262e55212de96c9fba6798395f8fe636fc3005cc4998ee475551cf8e022",

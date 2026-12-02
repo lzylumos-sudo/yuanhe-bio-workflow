@@ -1,0 +1,17 @@
+{
+  "target_id": "ecmurj",
+  "pdb_id": "9NU4",
+  "chain": "A",
+  "uniprot": "P0AF16",
+  "native_length": 511,
+  "structure": {
+    "file": "9nu4_updated.cif",
+    "source": "https://www.ebi.ac.uk/pdbe/entry-files/download/9nu4_updated.cif",
+    "sha256": "cb5a9c71911648037e8a884db5d8ad4111b717cd1590380e6e51c8b51c072fdf"
+  },
+  "sequence": {
+    "file": "P0AF16.fasta",
+    "source": "https://rest.uniprot.org/uniprotkb/P0AF16.fasta",
+    "sha256": "55109784c47040461648d4b9ce215136f88ab2e411d8307ac78410943823b1c0"
+  }
+}

@@ -69,6 +69,13 @@ def test_screening_job_id_without_legacy_id(tmp_path,monkeypatch):
     class HandoffReached(Exception):pass
     def check_handoff(*args,**kwargs):
         assert (out/'docking_input/research_job/poses.sdf').read_text()=='fixture'
+        workspace=out/'workspace'
+        host=json.loads((workspace/'host.json').read_text())
+        assert host['defaults']['allow_reference_network'] is False
+        reference=Path(host['paths']['reference_structure'])
+        receipt=json.loads((workspace/'reference_sources.json').read_text())
+        assert reference.name=='9nu4_updated.cif' and reference.is_file()
+        assert host['defaults']['reference_structure_sha256']==receipt['structure']['sha256']
         raise HandoffReached
     monkeypatch.setattr(bridge,'command',check_handoff)
     cfg={'chem_python':'test-python','vina':'test-vina','exhaustiveness':8,'num_modes':5,

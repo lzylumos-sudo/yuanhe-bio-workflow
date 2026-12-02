@@ -10,7 +10,7 @@ from zvss.receptor.sifts import build_mapping
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HERE)
-CACHE = os.environ.get("ZVSS_TEST_REFERENCE_CACHE", os.path.join(HERE, "data"))
+CACHE = os.environ.get("ZVSS_TEST_REFERENCE_CACHE", os.path.join(PROJECT, "configs", "references", "ecmurj"))
 CIF = os.path.join(CACHE, "9nu4_updated.cif")
 FASTA = os.path.join(CACHE, "P0AF16.fasta")
 

@@ -58,26 +58,35 @@ def prepare_target(ctx) -> dict[str, Any]:
     from .util import parse_pdb_text
 
     profile = ctx.config.target
+    host = ctx.config.host
+    allow_network = host.defaults.get("allow_reference_network", True)
+    if type(allow_network) is not bool:
+        raise ValueError("allow_reference_network must be a boolean")
     cache_dir = ensure_dir(os.path.join(ctx.root, "runtime", "reference_cache"))
     summary: dict[str, Any] = {
         "target_id": profile.target_id,
         "pdb_id": profile.primary.pdb_id,
         "chain": profile.primary.chain,
         "uniprot": profile.uniprot,
+        "allow_reference_network": allow_network,
     }
     structure_path = ""
     fetch_record: dict[str, Any] = {}
     local = ""
-    if profile.structures_dir and os.path.isdir(profile.structures_dir):
+    if "reference_structure" in host.paths:
+        local = host.resolve("reference_structure")
+        if not os.path.isfile(local):
+            raise ValueError(f"Configured reference structure is missing: {local}")
+    elif profile.structures_dir and os.path.isdir(profile.structures_dir):
         stem = profile.primary.pdb_id
         for name in sorted(os.listdir(profile.structures_dir)):
             lowered = name.lower()
-            if lowered.startswith(stem.lower()) and lowered.endswith((".cif", ".pdb", ".ent")):
+            if lowered.startswith(stem.lower()) and lowered.endswith((".cif", ".mmcif", ".pdb", ".ent")):
                 local = os.path.join(profile.structures_dir, name)
                 break
     cached = ""
     for name in sorted(os.listdir(cache_dir)) if os.path.isdir(cache_dir) else []:
-        if name.lower().startswith(profile.primary.pdb_id.lower()) and name.lower().endswith((".cif", ".pdb")):
+        if name.lower().startswith(profile.primary.pdb_id.lower()) and name.lower().endswith((".cif", ".mmcif", ".pdb")):
             cached = os.path.join(cache_dir, name)
             break
     if local and os.path.exists(local):
@@ -86,6 +95,9 @@ def prepare_target(ctx) -> dict[str, Any]:
     elif cached:
         structure_path = cached
         fetch_record = {"status": "cached", "path": cached, "sha256": sha256_file(cached)}
+    elif not allow_network:
+        locations = " or ".join(filter(None,(profile.structures_dir,cache_dir)))
+        raise ValueError(f"Reference access is offline. Supply {profile.primary.pdb_id} coordinates in {locations}.")
     else:
         fetch_record = sifts.fetch_structure(profile.primary.pdb_id, cache_dir)
         if fetch_record.get("status") != "ok":
@@ -95,11 +107,17 @@ def prepare_target(ctx) -> dict[str, Any]:
             return summary
         structure_path = fetch_record["path"]
 
+    expected_hash = host.defaults.get("reference_structure_sha256")
+    if expected_hash and fetch_record["sha256"] != expected_hash:
+        raise ValueError(f"Reference structure SHA256 differs from the frozen input: {structure_path}")
     sequence = profile.native_sequence
     if not sequence and profile.uniprot:
-        fasta = sifts.fetch_uniprot_sequence(profile.uniprot, cache_dir)
+        fasta = sifts.fetch_uniprot_sequence(profile.uniprot, cache_dir, allow_network=allow_network)
         sequence = fasta.get("sequence", "")
         summary["uniprot_fetch"] = {k: v for k, v in fasta.items() if k != "sequence"}
+        if not sequence and not allow_network:
+            raise ValueError(f"Reference access is offline. Supply {profile.uniprot}.fasta in {cache_dir} "
+                             "or set native_sequence in the target profile.")
     summary["native_sequence_length"] = len(sequence)
 
     pdb_path = os.path.join(ctx.ref_dir(), f"{profile.primary.pdb_id}.pdb")
@@ -115,7 +133,10 @@ def prepare_target(ctx) -> dict[str, Any]:
             mapping_source = structure_path
             if structure_path.lower().endswith((".pdb", ".ent")):
                 # PDB has coordinates, but not the mmCIF mapping tables.
-                fetched = sifts.fetch_structure(profile.primary.pdb_id, cache_dir)
+                if allow_network:
+                    fetched = sifts.fetch_structure(profile.primary.pdb_id, cache_dir)
+                else:
+                    fetched = sifts.local_mapping_source(profile.primary.pdb_id, profile.structures_dir, cache_dir)
                 summary["mapping_source_fetch"] = fetched
                 mapping_source = fetched.get("path", "")
                 if fetched.get("status") != "ok" or not mapping_source.lower().endswith((".cif", ".mmcif")):
@@ -142,6 +163,9 @@ def prepare_target(ctx) -> dict[str, Any]:
             summary["mutations"] = mapping_report.mutations[:40]
             summary["mapping_warnings"] = mapping_report.warnings
         except Exception as exc:  # noqa: BLE001
+            if not allow_network:
+                raise ValueError(f"Offline residue mapping failed for {profile.primary.pdb_id}/{profile.uniprot}. "
+                                 f"Supply its matching mmCIF and sequence. {exc}") from exc
             summary["mapping_error"] = f"{type(exc).__name__}: {exc}"
     else:
         summary["mapping"] = {"status": "skipped", "reason": "no native sequence available"}

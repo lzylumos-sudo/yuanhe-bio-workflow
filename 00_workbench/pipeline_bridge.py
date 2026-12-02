@@ -265,11 +265,16 @@ def stage_screening(d,cfg,out):
   budget['qualification']['imported_seed_evidence']={'path':str(evidence),'sha256':digest(evidence)}
   (workspace/'configs/budgets/research.yaml').write_text(yaml.safe_dump(budget))
   cfg={**cfg,'screening_budget':'research'}
- host={'paths':{'structures_dir':str(ROOT)},'tools':{'vina':[executable(cfg['vina'],'AutoDock Vina')], 'vina_settings':{'engine_version':'1.2.7','exhaustiveness':cfg['exhaustiveness'],'num_modes':cfg['num_modes'],'cpu':cfg['docking_cpu'],'energy_range':cfg['energy_range']}},
+ host={'defaults':{'allow_reference_network':False},'paths':{'structures_dir':str(ROOT)},'tools':{'vina':[executable(cfg['vina'],'AutoDock Vina')], 'vina_settings':{'engine_version':'1.2.7','exhaustiveness':cfg['exhaustiveness'],'num_modes':cfg['num_modes'],'cpu':cfg['docking_cpu'],'energy_range':cfg['energy_range']}},
  'executors':{'md_openmm_linux':{'mode':'disabled','note':'GROMACS used separately; membrane system not auto-prepared'}}}
  if cfg['target_profile']=='generic':
   from scientific.target_profile import bind_generic
   host['paths']['structures_dir']=str(bind_generic(workspace,d,cfg))
+ elif cfg['target_profile']=='ecmurj':
+  from scientific.target_profile import bind_ecmurj
+  reference=bind_ecmurj(workspace)
+  host['paths'].update(structures_dir=str(reference.parent),reference_structure=str(reference))
+  host['defaults']['reference_structure_sha256']=read(workspace/'reference_sources.json')['structure']['sha256']
  atomic(workspace/'host.json',host)
  handoff=out/'docking_input';handoff.mkdir()
  shutil.copyfile(screen_receptor,handoff/'receptor.pdb')
@@ -283,10 +288,16 @@ def stage_screening(d,cfg,out):
  env=os.environ.copy();env['PYTHONPATH']=str(SCREEN/'src')
  import tempfile
  env['ZVSS_SCRATCH']=tempfile.mkdtemp(prefix='yuanhe_zvss_')
- command([py,'-m','zvss.cli','--root',workspace,'run','--input',handoff,'--run-id','screen',
- '--target',workspace/'configs/targets'/f"{cfg['target_profile']}.yaml",'--budget',workspace/'configs/budgets'/f"{cfg.get('screening_budget','quick')}.yaml",
- '--host',workspace/'host.json','--hints',json.dumps({'engine':'vina','engine_version':'1.2.7','receptor_file':str(screen_receptor),'receptor_sha256':digest(screen_receptor),'box':cfg['docking_box'],'seed':cfg['seed']})],workspace,cfg['timeout_seconds'],env)
- state=read(workspace/'runs/screen/run_state.json',{})
+ state_path=workspace/'runs/screen/run_state.json'
+ try:
+  command([py,'-m','zvss.cli','--root',workspace,'run','--input',handoff,'--run-id','screen',
+  '--target',workspace/'configs/targets'/f"{cfg['target_profile']}.yaml",'--budget',workspace/'configs/budgets'/f"{cfg.get('screening_budget','quick')}.yaml",
+  '--host',workspace/'host.json','--hints',json.dumps({'engine':'vina','engine_version':'1.2.7','receptor_file':str(screen_receptor),'receptor_sha256':digest(screen_receptor),'box':cfg['docking_box'],'seed':cfg['seed']})],workspace,cfg['timeout_seconds'],env)
+ except RuntimeError as exc:
+  target_error=read(state_path,{}).get('errors',{}).get('target',{}).get('error')
+  if target_error:raise RuntimeError('Screening reference preparation failed: '+target_error) from exc
+  raise
+ state=read(state_path,{})
  if state.get('errors'):raise RuntimeError('Screening module reported an error')
  files=list((workspace/'runs/screen').rglob('candidates.csv'))
  if not files:raise RuntimeError('Screening did not produce candidates.csv')

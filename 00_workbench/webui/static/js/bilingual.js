@@ -36,6 +36,8 @@ Use configured plan|使用当前配置的计算规模
 Short workflow verification (1 ns)|短流程验收（每个体系生产 1 ns）
 Sampling and MD budget|采样与分子动力学预算
 Screening target profile|筛选靶标配置
+Generic — use the uploaded receptor|通用靶标（generic）· 使用上传的受体
+EcMurJ — bundled 9NU4 structure and P0AF16 sequence|EcMurJ · 使用随工作台提供的 9NU4 结构和 P0AF16 序列
 Screening depth|筛选深度
 This research run uses the screening depth selected at creation.|本任务按新建时选定的筛选深度执行。
 Copy this plan and choose a different screening depth|复制配置并调整筛选深度
