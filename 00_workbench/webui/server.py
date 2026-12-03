@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from webui import data, jobs, stages, workflow, studio, module_jobs                                   # noqa: E402
+from webui import data, jobs, stages, workflow, studio, module_jobs, blind_jobs                      # noqa: E402
 from webui.scheduling import ResourceBusyError
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
@@ -73,6 +73,7 @@ def ui_version_error(path, supplied, *, browser=False):
         return None
     stop_routes = (
         r'/api/modules/jobs/MOD-[a-f0-9]{32}/cancel',
+        r'/api/blind/runs/BL-[a-f0-9]{24}/cancel',
         r'/api/project/run/[A-Za-z0-9_-]+/cancel',
         r'/api/jobs/[0-9a-f]+/cancel',
         r'/api/studio/run/[A-Za-z0-9_-]+/cancel-operation',
@@ -469,7 +470,21 @@ def api_validate(q, body):
     return _json({'valid': True, 'config': cfg, 'config_hash': fingerprint(cfg), 'protocol': protocol_for(cfg)})
 
 
+def api_blind_create(q,body):
+    if not isinstance(body,dict) or 'package_id' not in body or set(body)-{'package_id','replay_id'}:raise ValueError('Choose a public package by ID')
+    return _json(blind_jobs.create(body['package_id'],body.get('replay_id')),201)
+
+
+def api_blind_action(q,body,rid,action):
+    if body not in ({},None):raise ValueError('The public task uses its frozen inputs and settings')
+    return _json({'start':blind_jobs.start,'cancel':blind_jobs.cancel,'evaluate':blind_jobs.evaluate}[action](rid))
+
+
 ROUTES = [
+    ('GET',r'^/api/blind$',lambda q:_json(blind_jobs.overview())),
+    ('POST',r'^/api/blind/runs$',api_blind_create),
+    ('GET',r'^/api/blind/runs/(?P<rid>BL-[a-f0-9]{24})$',lambda q,rid:_json(blind_jobs.get(rid))),
+    ('POST',r'^/api/blind/runs/(?P<rid>BL-[a-f0-9]{24})/(?P<action>start|cancel|evaluate)$',api_blind_action),
     ('GET', r'^/api/modules/jobs$', lambda q: _json(module_jobs.inventory())),
     ('POST', r'^/api/modules/jobs$', lambda q, body: _json(module_jobs.create(body), 201)),
     ('GET', r'^/api/modules/jobs/(?P<ident>MOD-[a-f0-9]{32})$', lambda q, ident: _json(module_jobs.get(ident))),
@@ -621,6 +636,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.unquote(parsed.path)
         query = urllib.parse.parse_qs(parsed.query)
         try:
+            artifact=re.fullmatch(r'/api/blind/runs/(BL-[a-f0-9]{24})/artifacts/(predictions\.csv|receipt\.json|evaluation\.json)',path)
+            if artifact:
+                try:full=blind_jobs.download(*artifact.groups())
+                except ValueError as exc:raise HttpError(str(exc),404) from exc
+                self._send_file(str(full),{'Content-Disposition':f'attachment; filename="{artifact[2]}"','X-Content-Type-Options':'nosniff'})
+                return
             if path.startswith('/api/'):
                 status, ctype, body = dispatch('GET', path, query, None)
                 self._send(status, ctype, body)
