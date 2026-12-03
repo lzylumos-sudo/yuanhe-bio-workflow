@@ -28,7 +28,7 @@ const state = {
   route: 'overview',
   params: {},
   jobs: [],
-  theme: localStorage.getItem('wedge-theme') || 'dark',
+  theme: localStorage.getItem('wedge-theme') || 'light',
 };
 
 const view = document.getElementById('view');

@@ -361,6 +361,8 @@ td.wrap { white-space: normal; min-width: 180px; }
   position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; align-items: center;
 }
 .viewer-hud .hint { font-size: 10.5px; color: rgba(200, 214, 230, .5); }
+[data-theme="light"] .viewer-shell { background: var(--panel-2); }
+[data-theme="light"] .viewer-overlay .line, [data-theme="light"] .viewer-hud .hint { color: var(--text-dim); text-shadow: none; }
 .viewer-controls { display: grid; gap: 12px; }
 .ctrl-group { display: grid; gap: 6px; }
 .ctrl-group > .cap { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-mute); }
@@ -371,6 +373,7 @@ td.wrap { white-space: normal; min-width: 180px; }
 }
 .seg button:last-child { border-right: none; }
 .seg button.active { background: rgba(56, 189, 248, .16); color: #bfe8ff; }
+[data-theme="light"] .seg button.active { color: #095a78; }
 .seg button:hover { color: var(--text); }
 
 /* ---------- log console ---------- */

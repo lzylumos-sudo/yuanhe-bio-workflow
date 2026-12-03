@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Academic blind benchmarks | Yuanhe SUDO</title>
+  <link rel="stylesheet" href="/css/studio.css">
+  <link rel="stylesheet" href="/css/modules.css">
+  <link rel="stylesheet" href="/css/benchmarks.css">
+</head>
+<body class="modules-page benchmark-page">
+  <header>
+    <a href="/">Yuanhe SUDO / Research workbench</a>
+    <div class="header-right"><button type="button" id="refreshBlind">Refresh</button></div>
+  </header>
+  <main>
+    <h1>Academic blind benchmarks</h1>
+    <p>Freeze a public dataset and run Vina locally. Export the predictions before opening the reference labels.</p>
+    <p id="blindError" class="error" role="alert"></p>
+    <p id="actionState" role="status" hidden>Submitting request…</p>
+    <p id="versionWarning" class="error" role="status" hidden>Frontend and service versions differ. Reload matching files before writing.</p>
+    <section class="panel">
+      <h2>Installed public datasets</h2>
+      <label for="blindPackage">Dataset</label>
+      <select id="blindPackage"><option value="">Choose a dataset</option></select>
+      <p id="packageState" role="status">Loading datasets…</p>
+      <dl id="packageFacts" class="benchmark-facts"></dl>
+      <div id="replayScope" hidden>
+        <label for="blindReplay">Calculation group</label>
+        <select id="blindReplay"><option value="">Original registration</option></select>
+        <p id="replayHint" hidden>Published-data replication checks an existing result. Select the same replication ID for both holdouts.</p>
+      </div>
+      <button id="freezeBlind" type="button" class="primary" disabled>Freeze benchmark inputs</button>
+      <button id="newBlindReplay" type="button" hidden>Start a new published-data replication group</button>
+    </section>
+    <section class="panel">
+      <h2>Benchmark runs</h2>
+      <label for="blindRun">Saved benchmark run</label>
+      <select id="blindRun"><option value="">Choose a benchmark run</option></select>
+      <p id="runState" role="status">Select a run to inspect its progress and results.</p>
+      <div id="blindDetail" hidden>
+        <dl id="runFacts" class="benchmark-facts"></dl>
+        <p id="runReplayNote" class="scope" hidden>Replication with previously published labels. Its results are reported as repeat calculations.</p>
+        <div class="actions">
+          <button id="startBlind" type="button" class="primary" disabled>Start Vina</button>
+          <button id="cancelBlind" type="button" disabled>Stop benchmark run</button>
+        </div>
+        <p id="startReason"></p>
+        <p id="workerError" class="error" role="status" data-i18n="off"></p>
+        <section class="benchmark-result">
+          <h3>Frozen predictions</h3>
+          <p id="predictionState">Predictions become available after scoring finishes.</p>
+          <div id="predictionLinks" class="artifacts"></div>
+        </section>
+        <section class="benchmark-result">
+          <h3>Blind evaluation</h3>
+          <p id="evaluationState" role="status"></p>
+          <p id="evaluationReason"></p>
+          <button id="evaluateBlind" type="button" disabled>Reveal labels and evaluate</button>
+          <div id="decision" aria-live="polite"></div>
+          <div id="reportLinks" class="artifacts"></div>
+        </section>
+        <details id="benchReceipts" hidden>
+          <summary>Frozen files and checksums</summary>
+          <dl id="sourceFacts" class="benchmark-facts"></dl>
+          <div id="receiptLinks" class="artifacts"></div>
+        </details>
+      </div>
+    </section>
+  </main>
+  <script src="/js/bilingual.js"></script>
+  <script type="module" src="/js/benchmarks.js"></script>
+</body>
+</html>

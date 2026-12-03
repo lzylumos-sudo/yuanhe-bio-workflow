@@ -331,12 +331,8 @@ export class StructureViewer {
     const ctx = this.ctx;
     const W = this.width;
     const H = this.height;
+    // The viewer host paints the current page theme beneath the molecular scene.
     ctx.clearRect(0, 0, W, H);
-    const gradient = ctx.createRadialGradient(W * 0.5, H * 0.42, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
-    gradient.addColorStop(0, '#0e1a26');
-    gradient.addColorStop(1, '#060a0e');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, W, H);
 
     const scene = this.scene;
     if (!scene) return;
@@ -534,7 +530,7 @@ export class StructureViewer {
     // ---- hovered residue name in the corner (screen reader friendly too)
     if (hovered) {
       ctx.font = '600 11px ui-monospace, Consolas, monospace';
-      ctx.fillStyle = 'rgba(219,228,238,.92)';
+      ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#dbe4ee' : '#35483f';
       ctx.fillText(hovered.label || '', 12, H - 12);
     }
 

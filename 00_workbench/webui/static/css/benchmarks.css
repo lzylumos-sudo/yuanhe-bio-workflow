@@ -1,0 +1,25 @@
+.benchmark-page main { max-width: 1000px; }
+.benchmark-page h1 { margin-bottom: 4px; }
+.benchmark-page main > p { margin: 0 0 22px; }
+.benchmark-page .panel h2 { margin-bottom: 14px; }
+.benchmark-page .panel label { font-weight: 600; }
+.benchmark-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 15px 0; }
+.benchmark-facts div { min-width: 8rem; max-width: 100%; }
+.benchmark-facts dt { color: var(--muted); font-size: 12px; }
+.benchmark-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.benchmark-result { margin: 17px 0; padding-top: 17px; border-top: 1px solid var(--line); }
+.benchmark-result h3 { margin: 0; font-size: 15px; }
+.benchmark-result p { margin: 8px 0; }
+.benchmark-page .artifacts { margin-top: 6px; }
+.benchmark-page .artifacts a { font-size: 13px; color: var(--green); text-underline-offset: 3px; }
+.benchmark-page .artifacts code { display: block; font-size: 11px; overflow-wrap: anywhere; }
+.benchmark-page .error { white-space: pre-wrap; overflow-wrap: anywhere; }
+.benchmark-page .error:empty, .benchmark-page .artifacts:empty { display: none; }
+.benchmark-page .decision-note { border-left: 3px solid var(--green); background: #eff5ef; padding: 8px 12px; color: var(--ink); }
+.benchmark-page .decision-note[data-supported="false"] { border-color: #956318; background: #faf4e7; }
+.benchmark-page .numeric-results { overflow-x: auto; }
+.benchmark-page .numeric-results th, .benchmark-page .numeric-results td { white-space: nowrap; padding: 8px; }
+.benchmark-page .numeric-results th { text-align: left; }
+.benchmark-page .assay-panel { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 8px; }
+.benchmark-page h4, .benchmark-page h5 { margin: 12px 0 6px; }
+.benchmark-page .assay-panel details { margin-top: 10px; }

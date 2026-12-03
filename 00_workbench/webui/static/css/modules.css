@@ -1,2 +1,11 @@
 .modules-page main{max-width:1200px;margin:auto}.modules-page header{justify-content:space-between;gap:20px}.modules-page select{display:block;max-width:100%;width:100%;margin:8px 0}.modules-page .ack{display:flex;align-items:flex-start;gap:8px;margin:18px 0}.modules-page .ack input{margin-top:6px}.modules-page .scope{border-left:3px solid var(--green);padding:10px 16px;background:#edf4ed}.modules-page pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}.modules-page textarea{width:100%}.modules-page .artifacts{display:flex;flex-wrap:wrap;gap:10px}.modules-page .artifacts a{max-width:100%;overflow-wrap:anywhere}.modules-page [hidden]{display:none!important}.modules-page .operation{border-top:1px solid var(--line);padding:12px 0}.modules-page input[type=file]{max-width:100%}.modules-page button{margin:4px 8px 4px 0}
 .modules-page #moduleError[data-code="RESOURCE_BUSY"]{color:#785000}.modules-page #moduleResourceStatus,.modules-page #modulePlatformVersion{overflow-wrap:anywhere}
+.modules-page { color-scheme: light; --muted: #52665c; }
+.modules-page header a { color: var(--green); text-underline-offset: 3px; }
+.modules-page main > .panel + .panel { margin-top: 16px; }
+.modules-page button:not(.primary) { color: var(--ink); background: white; border: 1px solid #c9d6cc; border-radius: 6px; padding: 8px 12px; }
+.modules-page header button { margin: 0; }
+@media (max-width: 700px) {
+  .modules-page header { height: auto; min-height: 52px; padding: 8px 15px; gap: 12px; }
+  .modules-page .header-right { gap: 10px; }
+}

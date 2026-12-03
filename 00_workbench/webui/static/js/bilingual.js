@@ -137,6 +137,105 @@ From structure to candidates|从结构到候选分子
 Track every stage. Preserve every record.|跟踪每个阶段，保留每次记录。
 Research space|科研空间
 Workflow overview|流程总览
+Molecular design and screening|分子设计与筛选
+Review structures, screen candidates and inspect molecular dynamics trajectories.|复核结构、筛选候选分子并查看分子动力学轨迹。
+Research run|科研任务
+Academic blind benchmarks|学术盲测
+Freeze a public dataset and run Vina locally. Export the predictions before opening the reference labels.|选定公开数据包并冻结输入，在本机运行 Vina。揭盲前可以先导出冻结的预测结果。
+Installed public datasets|本地公开数据包
+Dataset|数据包
+Choose a dataset|选择数据包
+Loading datasets…|正在载入数据包…
+Freeze benchmark inputs|冻结盲测输入
+Benchmark runs|盲测任务
+Saved benchmark run|已有盲测任务
+Choose a benchmark run|选择盲测任务
+Select a run to inspect its progress and results.|选择一个盲测任务，查看进度和结果。
+Stop benchmark run|停止盲测任务
+Start Vina|启动 Vina
+Resume benchmark run|恢复盲测任务
+Frozen predictions|冻结的预测结果
+Predictions become available after scoring finishes.|评分完成后可下载预测文件。
+Blind evaluation|揭盲评估
+Reveal labels and evaluate|揭盲并评估
+Frozen files and checksums|冻结文件与校验值
+Inputs frozen|输入已冻结
+Submitting request…|正在提交请求…
+Preparing input files|正在准备输入
+Vina docking|Vina 对接
+Scoring predictions|正在评分
+Failed|失败
+Interrupted|已中断
+Development panel. Its results guide method selection.|DEV 为开发组，用于选择评估方法。
+Confirmation panel. Both holdouts in this group must finish before labels can be opened.|这是留出确认组。同组的两份留出数据都完成评分后才可揭盲。
+Select an installed dataset to inspect its frozen scope.|选择已安装的数据包，查看将要冻结的范围。
+No public datasets are installed.|尚未安装公开盲测数据包。
+Dataset ID|数据包 ID
+Split|数据划分
+Benchmark group|盲测组
+Calculation group|计算记录组
+Original registration|首次登记
+Start a new published-data replication group|新建已公布数据复算组
+Published-data replication checks an existing result. Select the same replication ID for both holdouts.|复算使用已公布的数据检验原有结果。两份留出数据请选择同一个复算组 ID。
+Replication with previously published labels. Its results are reported as repeat calculations.|本组使用标签已公布的数据，结果仅作为重复计算记录。
+Published-data replication result.|已公布数据的复算结果。
+Published labels compared.|已完成与已公布标签的比对。
+Published labels have not yet been compared in this run.|本次复算尚未与已公布标签比对。
+Evaluate against published labels|与已公布标签比对评估
+Target|靶标
+Molecules|分子数
+Loading benchmark run…|正在载入盲测任务…
+Run ID|任务 ID
+Current operation|当前操作
+Docked|已对接
+Scored|已评分
+Frozen scoring strategy|冻结的评分策略
+Source commit|源代码提交
+Worker SHA-256|评分程序 SHA-256
+Protocol SHA-256|协议 SHA-256
+Evaluate this group’s development panel before starting confirmation.|请先完成同组 DEV 的揭盲评估，再开始确认组计算。
+Freeze all required predictions before revealing measured outcomes.|本次阶段所需的预测须全部冻结后才能揭盲。
+Development result only.|本次为开发组评估。
+Held-out confirmation result.|本次为留出组确认评估。
+Evaluated method|本次评估方法
+Assay panels|评估数据组
+Top K|入选前 K 名
+Hits in top K|前 K 名命中数
+Strong binders in dataset|数据组内强结合分子数
+Dataset size|数据组总分子数
+Unscored in top K|前 K 名中未得到评分的分子数
+Rank|名次
+Blind ID|盲测编号
+Measured activity|实测指标与数值
+Strong binder (1 = yes)|实测强结合（1=是）
+Counted hit (1 = yes)|计入排名命中（1=是）
+Primary and preliminary shortlists|查看原生正式与初步候选名单
+Primary shortlist|原生正式候选
+Preliminary shortlist|原生初步候选
+Shortlisted|入选数量
+Hits on shortlist|名单内命中数
+Method comparison across panels|跨数据组方法比较
+The preregistered revision is selected for confirmation.|确认组将使用预注册的修订方法。
+The preregistered primary method is selected for confirmation.|确认组将使用预注册的主方法。
+Enrichment criterion met.|达到预定富集判据。
+Evidence for enrichment is insufficient.|富集证据尚不充分。
+Improvement over Vina met the criterion.|相对 Vina 的改进达到预定判据。
+Evidence for improvement over Vina is insufficient.|相对 Vina 的改进证据尚不充分。
+Method|方法
+EF10 95% CI|EF10 的 95% 置信区间
+ΔAP vs Vina|相对 Vina 的 ΔAP
+ΔAP 95% CI|ΔAP 的 95% 置信区间
+Confidence intervals unavailable.|本次评估无法给出置信区间。
+Download frozen predictions (CSV)|下载冻结的预测结果（CSV）
+Prediction file frozen.|预测文件已冻结。
+Reference labels opened.|已揭盲。
+Reference labels sealed.|参考标签仍处于封存状态。
+Download evaluation report (JSON)|下载评估报告（JSON）
+Benchmark run identity mismatch.|返回的盲测任务与选中任务不一致。
+Reveal reference labels and evaluate the frozen predictions?|确认揭盲并评估已经冻结的预测？
+Frontend and service versions differ. Reload matching files before writing.|无法确认界面与服务版本一致。请核对版本并刷新，再提交操作。
+Research workbench|科研工作台
+No structure loaded|尚未载入结构
 Connecting|正在连接
 Service connected|服务已连接
 Version mismatch|版本不匹配
@@ -535,6 +634,7 @@ License and scope|许可与适用范围
 ← Return to workbench|← 返回工作台
 The standard license text is unchanged. See scope below for third-party and existing-grant exceptions.|下方标准许可证原文保持不变；第三方组件及已有授权例外请见适用范围。
 Yuanhe Bio / Research workbench|元核生物／科研工作台
+Yuanhe SUDO / Research workbench|元核生物 SUDO／科研工作台
 Yuanhe Bio Platform · System & Versions|元核生物平台 · 系统与版本
 I reviewed the receptor, termini,pH assumptions and box coverage|我已复核受体、末端、pH 假设及对接盒覆盖范围
 Wait for receptor preparation, then reopen this wizard|请等待受体准备完成，然后重新打开此向导
@@ -567,6 +667,8 @@ Save path edits before checking. This checks dependencies, model hashes, configu
 Code and model availability do not establish real computational acceptance. Historical scaffolds are not counted as model outputs.|代码及模型可用不等于实际计算验收通过；历史核心不会计入模型输出。
 `.trim().split('\n').map(line => { const split=line.indexOf('|');return [line.slice(0,split),line.slice(split+1)]; }));
   catalog['Independent modules | Yuanhe Bio']='独立模块｜元核生物';
+  catalog['Independent modules | Yuanhe SUDO']='独立模块｜元核生物 SUDO';
+  catalog['Academic blind benchmarks | Yuanhe SUDO']='学术盲测｜元核生物 SUDO';
   // Stage descriptions and report headings only; records and machine values stay unchanged.
   Object.assign(catalog, {
     'Separate protein and peptide; retain full receptor and local pocket':'分离蛋白与肽，保留完整受体及局部口袋',
@@ -668,9 +770,11 @@ Code and model availability do not establish real computational acceptance. Hist
   function apply(root){observer?.disconnect();try{scan(root);document.documentElement.lang=language==='zh'?'zh-CN':'en';}finally{observer?.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','placeholder','title']});}}
   function boot(){
     const toggle=document.createElement('button');toggle.type='button';toggle.id='languageToggle';toggle.dataset.i18n='off';toggle.textContent=language==='zh'?'English':'中文';toggle.setAttribute('aria-label','切换界面语言 / Switch interface language');
-    toggle.style.cssText='position:fixed;right:18px;bottom:18px;z-index:1000;padding:8px 14px;border:1px solid #48786e;border-radius:8px;background:#163a33;color:#fff;font:14px system-ui;cursor:pointer';
+    const headerActions=document.querySelector('header .header-right');
+    if(headerActions)toggle.className='subtle';
+    else toggle.style.cssText='position:fixed;right:18px;bottom:18px;z-index:1000;padding:8px 14px;border:1px solid #48786e;border-radius:8px;background:#163a33;color:#fff;font:14px system-ui;cursor:pointer';
     toggle.onclick=()=>{language=language==='zh'?'en':'zh';try{localStorage.setItem('yuanhe.ui.language',language);}catch{}toggle.textContent=language==='zh'?'English':'中文';apply(document.body);};
-    document.body.append(toggle);apply(document.body);
+    (headerActions||document.body).append(toggle);apply(document.body);
     observer=new MutationObserver(records=>{
       const roots=new Set();for(const record of records){if(record.type==='childList')record.addedNodes.forEach(n=>roots.add(n));else roots.add(record.target);}
       observer.disconnect();try{for(const root of roots)if(root.isConnected)scan(root);}finally{observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','placeholder','title']});}

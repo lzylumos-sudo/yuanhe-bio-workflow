@@ -37,7 +37,11 @@ const server=http.createServer((req,res)=>{
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
   await page.waitForFunction(()=>document.documentElement.lang==='zh-CN'&&document.querySelector('#connection').textContent===window.YuanheUITranslation.translate('Service connected'));
   assert.match(await page.locator('#connection').innerText(),/\p{Script=Han}/u);
+  assert.equal(await page.locator('.hero h1').innerText(),'分子设计与筛选');
+  assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(246, 248, 243)');
+  assert.equal(await page.locator('#structureEmpty').innerText(),'尚未载入结构');
   await page.locator('#languageToggle').click();
+  assert.equal(await page.locator('.hero h1').innerText(),'Molecular design and screening');
   await page.getByText('Service connected',{exact:true}).waitFor();await select('A');
   // A new selection stops exposing A as an actionable run while B is loading.
   holds.add('detail:B');await page.locator('#runs').selectOption('B');await until(()=>pending.has('detail:B'));
