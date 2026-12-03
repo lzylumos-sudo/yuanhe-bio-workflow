@@ -38,3 +38,32 @@ def test_invalid_tier_cannot_appear_on_pareto_front():
 def test_hard_strain_failure_cannot_be_rescued_by_tier_a():
     row=entry('failed');row['flags']['excessive_strain']=True
     assert _exclusion(row,{},None) is not None
+
+
+def test_crystal_priority_binds_reference_and_applies_to_native_selection(tmp_path):
+    import hashlib
+    from rdkit import Chem
+    from zvss.scoring.activity_priority import apply
+    from zvss.select.pipeline import _select
+
+    reference = tmp_path / "reference.sdf"
+    Chem.MolToMolFile(Chem.MolFromSmiles("CCO"), str(reference))
+    settings = {"scoring.activity_priority": "crystal_consensus_v1",
+                "scoring.crystal_reference_sdf": str(reference),
+                "scoring.crystal_reference_sha256": hashlib.sha256(reference.read_bytes()).hexdigest()}
+    ctx = SimpleNamespace(config=settings)
+    entries = [entry("a", -9, score=1), entry("b", -9, score=0),
+               entry("unknown", None), entry("bad_geometry", -30, tier="D")]
+    poses = {}
+    for row, smiles in zip(entries, ("c1ccccc1", "CCO", "CC", "CCO")):
+        row["engine"] = "vina"
+        poses[row["compound_id"]] = [{"pose_id": row["pose_id"], "canonical_smiles": smiles}]
+    result = apply(ctx, entries, poses)
+    assert result["eligible"] == 2
+    assert [e["compound_id"] for e in entries[:2]] == ["b", "a"]
+    assert all(e["activity_priority_score"] is None and _exclusion(e, {}, ctx) for e in entries[2:])
+    assert _select(entries[:2], 1, diversity=0)[0]["compound_id"] == "b"
+    assert entries[0]["evidence_score"] == 0
+    settings["scoring.crystal_reference_sha256"] = "bad"
+    with pytest.raises(ValueError, match="SHA-256"):
+        apply(ctx, entries, poses)

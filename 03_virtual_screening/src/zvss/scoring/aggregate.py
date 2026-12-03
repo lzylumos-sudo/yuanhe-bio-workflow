@@ -188,6 +188,9 @@ def run(ctx) -> dict[str, Any]:
             stage="scoring",
             level="error",
         )
+    from .activity_priority import apply
+
+    activity_priority = apply(ctx, entries, by_compound)
     return {
         "policy_version": "screening-evidence/v2",
         "score_scope": "within_candidate_pool_only; not comparable across runs",
@@ -197,6 +200,7 @@ def run(ctx) -> dict[str, Any]:
         "compounds": len(entries),
         "tiers": {tier: sum(1 for e in entries if e["tier"] == tier) for tier in ("A", "B", "C", "D")},
         "membrane_aware": membrane_summary,
+        **({"activity_priority": activity_priority} if activity_priority else {}),
         "ranking": entries,
     }
 

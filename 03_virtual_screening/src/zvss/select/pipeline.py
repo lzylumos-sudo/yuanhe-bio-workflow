@@ -151,6 +151,8 @@ def _exclusion(entry, limits, ctx):
         return Reason.NO_CONTACTS if "no_contacts" in entry["tier_reasons"] else Reason.POSE_GEOMETRY_INVALID, "tier D"
     if entry["flags"].get("excessive_strain"):
         return Reason.EXCESSIVE_STRAIN, "strain above the failure threshold"
+    if "activity_priority_score" in entry and entry["activity_priority_score"] is None:
+        return Reason.SCORE_MISSING, "co-crystal consensus lacks a required score or identity"
     if entry.get("components_missing"):
         missing = entry["components_missing"]
         if "affinity" in missing and "cnn_pose" in missing and "cnn_affinity" in missing:
@@ -164,6 +166,8 @@ def _entry_order(entry: dict[str, Any]) -> tuple[Any, ...]:
     ``membrane_aware_rank`` is only present when the membrane-aware layer ran.
     Generic targets therefore keep their exact previous ordering.
     """
+    if entry.get("activity_priority_score") is not None:
+        return (entry["tier"], -entry["activity_priority_score"], str(entry["compound_id"]))
     membrane_rank = entry.get("membrane_aware_rank")
     return (
         entry["tier"],
@@ -174,6 +178,8 @@ def _entry_order(entry: dict[str, Any]) -> tuple[Any, ...]:
 
 
 def _priority(entry: dict[str, Any]) -> float:
+    if entry.get("crystal_consensus") is not None:
+        return entry["crystal_consensus"]["within_tier_priority"]
     value = entry.get("membrane_aware_score")
     if value is not None:
         return float(value)
