@@ -1,0 +1,77 @@
+{
+  "target_key": "ADORA2A",
+  "target_name": "Human adenosine A2A receptor",
+  "pdb_id": "4EIY",
+  "chain": "A",
+  "accession": "P29274",
+  "target_type": "membrane_protein",
+  "membrane_protein": true,
+  "center": [
+    5.102,
+    -4.128,
+    12.708
+  ],
+  "size": [
+    22.0,
+    22.0,
+    24.741
+  ],
+  "reference_comp_id": "ZMA",
+  "reference_name": "ZM241385",
+  "reference_role": "orthosteric antagonist",
+  "box_units": "angstrom",
+  "resolution_angstrom": 1.8,
+  "grid_method": "OPM-bound ZMA heavy-atom min/max midpoint; per-axis span +12 A, minimum 22 A",
+  "membrane": {
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "half_thickness_A": 16.1,
+    "source": "OPM",
+    "coordinate_frame": "4eiy OPM deposited orientation",
+    "source_url": "https://opm-assets.storage.googleapis.com/pdb/4eiy.pdb",
+    "source_sha256": "3318c50a4115e7ef10b3fbfd00a450a2180e873a9d7fc5ff8c56418c45d9549f",
+    "dummy_z_extrema_A": [
+      -16.1,
+      16.1
+    ],
+    "n_terminus_ca_z_A": 16.736,
+    "c_terminus_ca_z_A": -20.419
+  },
+  "native_residues_observed": [
+    [
+      2,
+      208
+    ],
+    [
+      219,
+      307
+    ]
+  ],
+  "engineered_partner": "Intracellular BRIL 1001-1106 removed; all three engineered substitutions reported in the deposited header occur in BRIL.",
+  "native_gap": "Intracellular loop 209-218 replaced by BRIL in crystal; not rebuilt for rigid docking. Unresolved terminal residues also absent.",
+  "receptor_preparation": "Native chain A heavy atoms at highest deposited occupancy, in OPM frame. Water, Na, lipid and engineered partner omitted for rigid docking; full source papers/structures preserved.",
+  "nearest_removed_brIl_to_reference_A": 41.173,
+  "common_native_heavy_atoms": 2292,
+  "backbone_atoms_aligned": 1184,
+  "deposited_vs_OPM_backbone_fit_rmsd_A": 0.0005,
+  "deposited_vs_OPM_bound_ligand_fit_rmsd_A": 0.0005,
+  "sources": {
+    "pdb": "https://www.ebi.ac.uk/pdbe/entry-files/download/pdb4eiy.ent",
+    "ligand": "https://models.rcsb.org/v1/4eiy/ligand?auth_asym_id=A&label_comp_id=ZMA&encoding=sdf",
+    "opm": "https://opm-assets.storage.googleapis.com/pdb/4eiy.pdb",
+    "structure": "https://www.rcsb.org/structure/4EIY"
+  },
+  "source_sha256": {
+    "4eiy.pdb": "2a1f198ec341f82e7cc1d8ab6e43ae5438d8c03631e329e4c0bc9f423f795b95",
+    "opm-4eiy.pdb": "3318c50a4115e7ef10b3fbfd00a450a2180e873a9d7fc5ff8c56418c45d9549f",
+    "4eiy-ligand.sdf": "01f2ef62084633d82f65ee314a4fab56e55e487d90fdfc0b2e663bed1db21e12"
+  }
+}

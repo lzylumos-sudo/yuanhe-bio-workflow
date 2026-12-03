@@ -1,0 +1,81 @@
+{
+  "method": "PDBFixer missing side-chain and terminal heavy atoms only; Meeko default rigid receptor conversion",
+  "seed": 17,
+  "loops_rebuilt": false,
+  "peptide_breaks": [],
+  "omitted_missing_residues": {},
+  "missing_sidechain_atoms": {
+    "A:GLN148": [
+      "OE1",
+      "NE2"
+    ],
+    "A:GLU161": [
+      "CG",
+      "CD",
+      "OE1",
+      "OE2"
+    ],
+    "A:ARG220": [
+      "CD",
+      "NE",
+      "CZ",
+      "NH1",
+      "NH2"
+    ],
+    "A:ARG293": [
+      "CZ",
+      "NH1",
+      "NH2"
+    ]
+  },
+  "missing_terminal_atoms": {
+    "A:LEU208": [
+      "OXT"
+    ],
+    "A:VAL307": [
+      "OXT"
+    ]
+  },
+  "observed_heavy_atoms": 2292,
+  "added_heavy_atoms": 16,
+  "max_observed_heavy_atom_shift_A": 0.0,
+  "observed_pdb_sha256": "5e4b2fd814abb70a9de05edf5afb6999ce29f835af8f890f51672eb991177435",
+  "prepared_pdb_sha256": "8e15065d5367ce019c8263cd85088be1c8d1bf699f14380ab52b2e37b46aa31c",
+  "prepared_pdbqt_sha256": "1a33607f2557a836154ff7a3c2341bfadafa0c903d0f98418b4eb8b6486ab95a",
+  "script_sha256": "6a6177d4db4c56b56e1164024e0c8ed88a57de4275ae4b17e254e5d4cdeba583",
+  "meeko_heavy_coordinates_restored": [
+    {
+      "atom": [
+        "A 208 ",
+        "LEU",
+        "O"
+      ],
+      "shift_A": 0.6170615852570956
+    },
+    {
+      "atom": [
+        "A 208 ",
+        "LEU",
+        "OXT"
+      ],
+      "shift_A": 0.6170615852570956
+    },
+    {
+      "atom": [
+        "A 307 ",
+        "VAL",
+        "O"
+      ],
+      "shift_A": 0.6290635897904114
+    },
+    {
+      "atom": [
+        "A 307 ",
+        "VAL",
+        "OXT"
+      ],
+      "shift_A": 0.6290635897904114
+    }
+  ],
+  "verified_identical_heavy_atom_coordinates": 2308
+}

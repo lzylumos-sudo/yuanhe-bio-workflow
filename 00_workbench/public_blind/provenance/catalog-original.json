@@ -1,0 +1,61 @@
+{
+  "packages": [
+    {
+      "id": "a2a-dev",
+      "title": "Human A2A · DEV · 4EIY",
+      "target": "ADORA2A",
+      "pdb_id": "4EIY",
+      "split": "DEV",
+      "group": "human-a2a-4eiy-ki-v1",
+      "input_dir": "scoring/DEV",
+      "files": {
+        "ligands.csv": "9fa45744a2172d8e6e36c11d0dbd31378d45aa741989ea7c84969c5f1c0ce17d",
+        "receptor.pdb": "5e4b2fd814abb70a9de05edf5afb6999ce29f835af8f890f51672eb991177435",
+        "reference.sdf": "abf9a6b95c5f407e1aca02977dd5fdc920652302acf63cb0237d1d3e6d14bf78",
+        "target.json": "18e7e1380e1ee54798332309abe7b89c4f917659fee4d0d47bf7d0340f9e72e6",
+        "opm_reference.pdb": "3318c50a4115e7ef10b3fbfd00a450a2180e873a9d7fc5ff8c56418c45d9549f"
+      },
+      "count": 29,
+      "labels": "sealed/DEV.csv",
+      "labels_sha256": "8ccd07c32242104196d74339e69b7d20e95e841a163866ab3d8b5ece0a90639c"
+    },
+    {
+      "id": "a2a-holdout1",
+      "title": "Human A2A · HOLDOUT1 · 4EIY",
+      "target": "ADORA2A",
+      "pdb_id": "4EIY",
+      "split": "HOLDOUT1",
+      "group": "human-a2a-4eiy-ki-v1",
+      "input_dir": "scoring/HOLDOUT1",
+      "files": {
+        "ligands.csv": "39005228f588d4d08e3471e232e7f51924436ab1d3b642488d362a9e8d0ece7d",
+        "receptor.pdb": "5e4b2fd814abb70a9de05edf5afb6999ce29f835af8f890f51672eb991177435",
+        "reference.sdf": "abf9a6b95c5f407e1aca02977dd5fdc920652302acf63cb0237d1d3e6d14bf78",
+        "target.json": "18e7e1380e1ee54798332309abe7b89c4f917659fee4d0d47bf7d0340f9e72e6",
+        "opm_reference.pdb": "3318c50a4115e7ef10b3fbfd00a450a2180e873a9d7fc5ff8c56418c45d9549f"
+      },
+      "count": 45,
+      "labels": "sealed/HOLDOUT1.csv",
+      "labels_sha256": "d478fd15a9422adeb1a17e4cbe29418b541ba2c7a3317de114d9c954748a72c8"
+    },
+    {
+      "id": "a2a-holdout2",
+      "title": "Human A2A · HOLDOUT2 · 4EIY",
+      "target": "ADORA2A",
+      "pdb_id": "4EIY",
+      "split": "HOLDOUT2",
+      "group": "human-a2a-4eiy-ki-v1",
+      "input_dir": "scoring/HOLDOUT2",
+      "files": {
+        "ligands.csv": "473d8682a8d8b817c3b3a0923796df87283fb14a3c2372ca1a2049d88f6df85c",
+        "receptor.pdb": "5e4b2fd814abb70a9de05edf5afb6999ce29f835af8f890f51672eb991177435",
+        "reference.sdf": "abf9a6b95c5f407e1aca02977dd5fdc920652302acf63cb0237d1d3e6d14bf78",
+        "target.json": "18e7e1380e1ee54798332309abe7b89c4f917659fee4d0d47bf7d0340f9e72e6",
+        "opm_reference.pdb": "3318c50a4115e7ef10b3fbfd00a450a2180e873a9d7fc5ff8c56418c45d9549f"
+      },
+      "count": 29,
+      "labels": "sealed/HOLDOUT2.csv",
+      "labels_sha256": "066a13e82c3ec083e01d8d1e47b3941fc52d39b7b8eb1fd940ba04ed9b08045f"
+    }
+  ]
+}

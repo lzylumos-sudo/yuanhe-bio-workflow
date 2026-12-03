@@ -1,0 +1,194 @@
+{
+  "sources": {
+    "structure_entry": "4EIY",
+    "publication": "10.1126/science.1219218",
+    "chembl_release": 37,
+    "release_prepared_date": "2026-05-01",
+    "official_sqlite_archive_sha256": "33c203740555f96067710cdfc1c3c55d890660e5908ec5cbf5817492c290d281",
+    "database_query": "provenance/extraction.sql",
+    "rdkit_version": "2026.03.1"
+  },
+  "case_control_sampling": false,
+  "positive_limit_nM": 100,
+  "weak_limit_nM": 1000,
+  "case_definition": "Published extreme-affinity subset from the same Ki assay; weaker binders may retain measurable activity.",
+  "history": {
+    "repository": "https://github.com/lzylumos-sudo/yuanhe-bio-workflow.git",
+    "head": "6e05cb527710096fa28286d2ccc4510e69d5b13d",
+    "locally_reachable_commits": 186,
+    "source_identifier_matches": [
+      "6e05cb527710096fa28286d2ccc4510e69d5b13d"
+    ],
+    "individual_public_compound_id_matches": [],
+    "distinct_public_compound_ids_searched": 103,
+    "limits": "Exact repository identifiers and tracked content only. No assertion about untracked historic datasets, undisclosed alias or training data of external tools.",
+    "interpretation": "The only exact target/source hit is the blind protocol preregistration itself (6e05cb5); no earlier tuning record or selected compound ID matched. External training corpora and unrecorded historical uses cannot be checked."
+  },
+  "assays": {
+    "DEV": {
+      "assay": "CHEMBL4012872",
+      "doi": "10.1021/acs.jmedchem.7b00457",
+      "document": "CHEMBL4011624",
+      "pubmed_id": 28590753,
+      "description": "Displacement of [3H]NECA from human adenosine receptor A2A expressed in CHO cell membranes after 3 hrs by microbeta scintillation counting method",
+      "endpoint": "Ki",
+      "records_in_extraction": 37,
+      "parents_in_extraction": 37,
+      "gray_or_contradictory": 8,
+      "threshold_eligible": 29,
+      "cross_pool_removed": 0,
+      "co_ligand_or_neighbors_removed": 0,
+      "retained": 29,
+      "strong": 10,
+      "measured_weak": 19,
+      "scaffold_clusters": 8,
+      "max_retained_similarity_to_any_other_pool": 0.2667,
+      "max_retained_similarity_to_cocrystal": 0.2,
+      "nih_crosscheck": {
+        "pubchem_aid": 1445185,
+        "assay_records_at_NIH": 43,
+        "selected_distinct_chemical_measurements": 29,
+        "exact_NIH_identity_endpoint_relation_nM_matches": 29,
+        "discordant_extra_deposit_measurements": 0,
+        "nonquantitative_deposit_rows": 5,
+        "selected_identity_nonquantitative_deposit_rows": 0,
+        "deposit_csv_sha256": "456492dd64c18fb6247c76a26c4ef25e83b92972b0b2db5634f5b1848b2e3176"
+      },
+      "pubchem_source_records": {
+        "CHEMBL4012872.json": {
+          "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pcassay&term=CHEMBL4012872&retmode=json",
+          "sha256": "9a71ea884d7372336ea321814a2c1eb93612308e76bbbecc83c650288d6a5a51"
+        },
+        "AID1445185.csv": {
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/1445185/CSV",
+          "sha256": "456492dd64c18fb6247c76a26c4ef25e83b92972b0b2db5634f5b1848b2e3176"
+        },
+        "AID1445185.description.json": {
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/1445185/description/JSON",
+          "sha256": "bcb6300530b33bf6e530daec8dd413ebe1b525b458eb6054fef3ec227aee13dd"
+        }
+      }
+    },
+    "HOLDOUT1": {
+      "assay": "CHEMBL3366212",
+      "doi": "10.1021/jm500752h",
+      "document": "CHEMBL3351655",
+      "pubmed_id": 24972108,
+      "description": "Displacement of [3H]NECA from human adenosine A2A receptor expressed in CHO cells",
+      "endpoint": "Ki",
+      "records_in_extraction": 62,
+      "parents_in_extraction": 62,
+      "gray_or_contradictory": 17,
+      "threshold_eligible": 45,
+      "cross_pool_removed": 0,
+      "co_ligand_or_neighbors_removed": 0,
+      "retained": 45,
+      "strong": 20,
+      "measured_weak": 25,
+      "scaffold_clusters": 20,
+      "max_retained_similarity_to_any_other_pool": 0.2887,
+      "max_retained_similarity_to_cocrystal": 0.4638,
+      "nih_crosscheck": {
+        "pubchem_aid": 1181333,
+        "assay_records_at_NIH": 64,
+        "selected_distinct_chemical_measurements": 45,
+        "exact_NIH_identity_endpoint_relation_nM_matches": 45,
+        "discordant_extra_deposit_measurements": 0,
+        "nonquantitative_deposit_rows": 0,
+        "selected_identity_nonquantitative_deposit_rows": 0,
+        "deposit_csv_sha256": "f061c506a9ae77e5f053854bc3c1bfc7bc7e1281c91733d9aaee811abc3e938a"
+      },
+      "pubchem_source_records": {
+        "CHEMBL3366212.json": {
+          "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pcassay&term=CHEMBL3366212&retmode=json",
+          "sha256": "7f871e20176fbd298fb8480ccacbe15227505e8cef5ccfbcabce662450a09d16"
+        },
+        "AID1181333.csv": {
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/1181333/CSV",
+          "sha256": "f061c506a9ae77e5f053854bc3c1bfc7bc7e1281c91733d9aaee811abc3e938a"
+        },
+        "AID1181333.description.json": {
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/1181333/description/JSON",
+          "sha256": "ea9fdbf2e4fabdb0309219d06dd3320be2e83ff3cf259cbff6fe5d90d6bf2492"
+        }
+      }
+    },
+    "HOLDOUT2": {
+      "assay": "CHEMBL1273565",
+      "doi": "10.1016/j.bmcl.2010.08.064",
+      "document": "CHEMBL1268900",
+      "pubmed_id": 20869242,
+      "description": "Displacement of [3H]SCH58261 from human recombinant A2A receptor expressed in HEK293 cells",
+      "endpoint": "Ki",
+      "records_in_extraction": 37,
+      "parents_in_extraction": 37,
+      "gray_or_contradictory": 8,
+      "threshold_eligible": 29,
+      "cross_pool_removed": 0,
+      "co_ligand_or_neighbors_removed": 0,
+      "retained": 29,
+      "strong": 18,
+      "measured_weak": 11,
+      "scaffold_clusters": 10,
+      "max_retained_similarity_to_any_other_pool": 0.2887,
+      "max_retained_similarity_to_cocrystal": 0.1685,
+      "nih_crosscheck": {
+        "pubchem_aid": 527547,
+        "assay_records_at_NIH": 37,
+        "selected_distinct_chemical_measurements": 29,
+        "exact_NIH_identity_endpoint_relation_nM_matches": 29,
+        "discordant_extra_deposit_measurements": 0,
+        "nonquantitative_deposit_rows": 0,
+        "selected_identity_nonquantitative_deposit_rows": 0,
+        "deposit_csv_sha256": "016e2d98818f5b1ee87b5ca8164397fb8f52eaa48d766474116919d29159157f"
+      },
+      "pubchem_source_records": {
+        "CHEMBL1273565.json": {
+          "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pcassay&term=CHEMBL1273565&retmode=json",
+          "sha256": "dc42266d0ec07ae5af938bfda5100739f5429dd353152ebf933e661480a41191"
+        },
+        "AID527547.csv": {
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/527547/CSV",
+          "sha256": "016e2d98818f5b1ee87b5ca8164397fb8f52eaa48d766474116919d29159157f"
+        },
+        "AID527547.description.json": {
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/527547/description/JSON",
+          "sha256": "fc4d2ae0c159ad11deab2e8090f0cdb8a2366b9775d850534f266f2355a7ae60"
+        }
+      }
+    }
+  },
+  "shared_receptor_preparation": {
+    "original_catalog_sha256": "1c59709376522c8c5d05307f67090bb4836cc7c2fa142320cd92d9fc7095effa",
+    "updated_catalog_sha256": "b61959edb7e83b8614dd0e0977d1081aec403978f8248542747b03004d86f507",
+    "added_files": {
+      "prepared_receptor.pdb": "8e15065d5367ce019c8263cd85088be1c8d1bf699f14380ab52b2e37b46aa31c",
+      "prepared_receptor.pdbqt": "1a33607f2557a836154ff7a3c2341bfadafa0c903d0f98418b4eb8b6486ab95a",
+      "receptor_preparation.json": "e2d8d550a1ec19440241a6a728026105f7a33b316f0736ab99609834305a9a9e"
+    },
+    "independent_coordinate_check": {
+      "original_to_prepared_pdb": {
+        "common": 2292,
+        "missing_from_prepared": 0,
+        "extra_in_prepared": 16,
+        "rmsd_A_without_alignment": 0.0,
+        "maximum_shift_A": 0.0
+      },
+      "prepared_to_vina_pdbqt": {
+        "common": 2308,
+        "missing_from_prepared": 0,
+        "extra_in_prepared": 0,
+        "rmsd_A_without_alignment": 0.0,
+        "maximum_shift_A": 0.0
+      }
+    },
+    "original_observed_residue_to_ZMA_min_A": {
+      "GLN148": 13.82,
+      "GLU161": 21.809,
+      "ARG293": 31.486,
+      "ARG220": 42.257
+    },
+    "basis": "Minimum distance between any OBSERVED residue heavy atom and any orthosteric co-ligand heavy atom; locations of missing atoms were unknown.",
+    "original_evidence_and_candidate_hashes_preserved": true
+  }
+}
