@@ -1,12 +1,15 @@
 """Contracts for precommitted public data, native membrane setup, and reveal gates."""
 import json
+import os
 from pathlib import Path
+import shutil
+import socket
 import sys
 
 import pytest
 
 UI=Path(__file__).resolve().parents[1];ROOT=UI.parent
-sys.path[:0]=[str(UI),str(ROOT/'03_virtual_screening/src')]
+sys.path[:0]=[str(UI),str(ROOT/'02_docking/src'),str(ROOT/'03_virtual_screening/src')]
 from scientific import artifacts as a
 from webui import blind_jobs as jobs
 
@@ -95,3 +98,42 @@ def test_installed_public_orientation_and_profile(tmp_path):
     import shutil
     shutil.copytree(conf,tmp_path/'configs');ctx=load_context(root=str(tmp_path),run_id='blind_test',target_profile=str(file),budget_config=str(conf/'budgets/quick.yaml'))
     assert ctx.config.target.screening_mode=='membrane_aware'
+
+def test_configured_offline_target_verifies_native_sequence_and_mapping(tmp_path,monkeypatch):
+    pytest.importorskip('rdkit');pytest.importorskip('gemmi')
+    from scientific.blind_score import prepare_screening
+    def forbid_network(*args):
+        pytest.fail('Target preflight attempted a network connection')
+    monkeypatch.setattr(socket.socket,'connect',forbid_network)
+    inputs=UI/'public_blind/scoring/DEV'
+    ctx,_=prepare_screening(ROOT,tmp_path,inputs/'prepared_receptor.pdb',a.read(inputs/'target.json'),'vina','stock')
+    proof=a.read(tmp_path/'target_preflight.json')
+    assert ctx.config.target.native_length==len(ctx.config.target.native_sequence)==412
+    assert proof['mapped_observed_residues']==296 and proof['coordinate_matched_heavy_atoms']==2308
+    assert proof['mapping_source']=='sifts_pdbx_sifts_xref_db' and not proof['allow_reference_network']
+
+@pytest.mark.skipif(not os.getenv('YUANHE_BLIND_PROBE_VINA'),reason='Set the official Vina 1.2.7 path for an engineering probe')
+def test_offline_probe_real_vina_and_native_selection(tmp_path,monkeypatch):
+    from rdkit import Chem
+    from sbvs2.docking.box import Box
+    from scientific.blind_score import dock, prepare_screening, screening
+    from zvss.stages import STAGE_ORDER
+    def forbid_network(*args):
+        pytest.fail('Native offline run attempted a network connection')
+    monkeypatch.setattr(socket.socket,'connect',forbid_network)
+    inputs=UI/'public_blind/scoring/DEV';target=a.read(inputs/'target.json');exe=os.environ['YUANHE_BLIND_PROBE_VINA']
+    reference,=Chem.SDMolSupplier(str(inputs/'reference.sdf'))
+    smiles=Chem.MolToSmiles(reference)
+    shared=tmp_path/'probe';(shared/'poses').mkdir(parents=True)
+    # Fixed non-panel engineering inputs. None of the benchmark ligand/label tables are opened.
+    for bid,probe in [('ETHANOL','CCO'),('ACETAMIDE','CC(=O)N')]:
+        result=dock(({'blind_id':bid,'smiles':probe},smiles,exe,inputs/'prepared_receptor.pdbqt',Box(tuple(target['center']),tuple(target['size']),'crystal'),shared))
+        assert result['status']=='docked',result.get('error')
+    for strategy in ['stock','crystal_consensus_v1']:
+        folder=tmp_path/strategy;folder.mkdir();shutil.copytree(shared/'poses',folder/'poses')
+        ctx,hints=prepare_screening(ROOT,folder,inputs/'prepared_receptor.pdb',target,exe,strategy)
+        ranking,selection,mapping=screening(ctx,hints,folder)
+        state=a.read(Path(ctx.run_dir)/'run_state.json')
+        assert not state['errors'] and set(state['stages'])==set(STAGE_ORDER)
+        assert set(mapping)=={'ETHANOL','ACETAMIDE'} and len(ranking)==2 and 'qualification' in selection
+        if strategy=='crystal_consensus_v1':assert all(isinstance(row['activity_priority_score'],(int,float)) for row in ranking)

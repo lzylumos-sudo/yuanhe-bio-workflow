@@ -1,0 +1,64 @@
+{
+  "target": "ADORA2A",
+  "accession": "P29274",
+  "species": "Homo sapiens",
+  "taxon_id": 9606,
+  "protein_id": "AA2AR_HUMAN",
+  "sequence_length": 412,
+  "fasta_filename": "P29274.fasta",
+  "fasta_sha256": "fa327e00c2245b9aa5aa65816f078bdd5664de1531fb8404c2b5f60d8e96f239",
+  "sequence_sha256": "d1707e447ac7d7fcd10f6f1c1e61754460b8f5e206eedc0ba64747cd49b733f2",
+  "sequence_sha256_definition": "Uppercase ASCII amino-acid letters only, no header, whitespace or trailing newline.",
+  "sequence_version": 2,
+  "entry_version": 243,
+  "last_sequence_update": "1994-06-01",
+  "last_annotation_update": "2026-11-04",
+  "release": "2026_04",
+  "release_date": "04-November-2026",
+  "reviewed": "UniProtKB reviewed (Swiss-Prot)",
+  "sequence_md5": "7729B3238384B417C4D5CFF9E8F6A4A1",
+  "fasta_url": "https://rest.uniprot.org/uniprotkb/P29274.fasta",
+  "record_url": "https://rest.uniprot.org/uniprotkb/P29274.json",
+  "record_sha256": "efcbd1a293c9fdff9d85789dfc24fdc9b300751f38e0a81a2e52d1d49cb99b56",
+  "license": "CC BY 4.0",
+  "license_url": "https://www.uniprot.org/help/license",
+  "attribution": "The UniProt Consortium, UniProtKB/Swiss-Prot.",
+  "retrieved_utc": "Thu, 03 Dec 2026 09:48:25 GMT",
+  "mapping_file": "4eiy_updated.cif",
+  "sifts_mmcif_sha256": "0bcc4974186b2bdbc16d5b79f18430803c5c28aca1f8f390d7ed5258a25a350b",
+  "mapping_url": "https://www.ebi.ac.uk/pdbe/entry-files/download/4eiy_updated.cif",
+  "mapping_provider": "PDBe / SIFTS",
+  "mapping_terms": "CC0, per the PDBe public data-access statement",
+  "mapping_terms_url": "https://www.ebi.ac.uk/pdbe/about/public-data-access-statement",
+  "mapping_last_modified": "Sun, 08 Nov 2026 19:11:30 GMT",
+  "mapping_scope": "Complete official annotated crystal construct used only to map chain A to P29274. Docking coordinates come from the frozen prepared receptor.",
+  "mapping_source": "sifts_pdbx_sifts_xref_db",
+  "construct_mapping": {
+    "pdb_id": "4EIY",
+    "chain": "A",
+    "source": "sifts_pdbx_sifts_xref_db",
+    "mapped_residues": 305,
+    "construct_residues": 447,
+    "mutations": 39,
+    "mismatches": 0,
+    "missing_native": 107,
+    "native_range": [
+      2,
+      316
+    ]
+  },
+  "observed_residues": 296,
+  "observed_sifts_identity_matches": 296,
+  "observed_native_segments": [
+    [
+      2,
+      208
+    ],
+    [
+      219,
+      307
+    ]
+  ],
+  "observed_sequence_mismatches": 0,
+  "mapped_bril_residues": 0
+}

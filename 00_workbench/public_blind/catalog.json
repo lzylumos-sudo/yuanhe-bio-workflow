@@ -16,7 +16,10 @@
         "opm_reference.pdb": "3318c50a4115e7ef10b3fbfd00a450a2180e873a9d7fc5ff8c56418c45d9549f",
         "prepared_receptor.pdb": "8e15065d5367ce019c8263cd85088be1c8d1bf699f14380ab52b2e37b46aa31c",
         "prepared_receptor.pdbqt": "1a33607f2557a836154ff7a3c2341bfadafa0c903d0f98418b4eb8b6486ab95a",
-        "receptor_preparation.json": "e2d8d550a1ec19440241a6a728026105f7a33b316f0736ab99609834305a9a9e"
+        "receptor_preparation.json": "e2d8d550a1ec19440241a6a728026105f7a33b316f0736ab99609834305a9a9e",
+        "P29274.fasta": "fa327e00c2245b9aa5aa65816f078bdd5664de1531fb8404c2b5f60d8e96f239",
+        "4eiy_updated.cif": "0bcc4974186b2bdbc16d5b79f18430803c5c28aca1f8f390d7ed5258a25a350b",
+        "sequence_reference.json": "7c775c6bbe228666e61981e97cdf04799e8f91bac06ff9539eec5d519afaffc1"
       },
       "count": 29,
       "labels": "sealed/DEV.csv",
@@ -38,7 +41,10 @@
         "opm_reference.pdb": "3318c50a4115e7ef10b3fbfd00a450a2180e873a9d7fc5ff8c56418c45d9549f",
         "prepared_receptor.pdb": "8e15065d5367ce019c8263cd85088be1c8d1bf699f14380ab52b2e37b46aa31c",
         "prepared_receptor.pdbqt": "1a33607f2557a836154ff7a3c2341bfadafa0c903d0f98418b4eb8b6486ab95a",
-        "receptor_preparation.json": "e2d8d550a1ec19440241a6a728026105f7a33b316f0736ab99609834305a9a9e"
+        "receptor_preparation.json": "e2d8d550a1ec19440241a6a728026105f7a33b316f0736ab99609834305a9a9e",
+        "P29274.fasta": "fa327e00c2245b9aa5aa65816f078bdd5664de1531fb8404c2b5f60d8e96f239",
+        "4eiy_updated.cif": "0bcc4974186b2bdbc16d5b79f18430803c5c28aca1f8f390d7ed5258a25a350b",
+        "sequence_reference.json": "7c775c6bbe228666e61981e97cdf04799e8f91bac06ff9539eec5d519afaffc1"
       },
       "count": 45,
       "labels": "sealed/HOLDOUT1.csv",
@@ -60,7 +66,10 @@
         "opm_reference.pdb": "3318c50a4115e7ef10b3fbfd00a450a2180e873a9d7fc5ff8c56418c45d9549f",
         "prepared_receptor.pdb": "8e15065d5367ce019c8263cd85088be1c8d1bf699f14380ab52b2e37b46aa31c",
         "prepared_receptor.pdbqt": "1a33607f2557a836154ff7a3c2341bfadafa0c903d0f98418b4eb8b6486ab95a",
-        "receptor_preparation.json": "e2d8d550a1ec19440241a6a728026105f7a33b316f0736ab99609834305a9a9e"
+        "receptor_preparation.json": "e2d8d550a1ec19440241a6a728026105f7a33b316f0736ab99609834305a9a9e",
+        "P29274.fasta": "fa327e00c2245b9aa5aa65816f078bdd5664de1531fb8404c2b5f60d8e96f239",
+        "4eiy_updated.cif": "0bcc4974186b2bdbc16d5b79f18430803c5c28aca1f8f390d7ed5258a25a350b",
+        "sequence_reference.json": "7c775c6bbe228666e61981e97cdf04799e8f91bac06ff9539eec5d519afaffc1"
       },
       "count": 29,
       "labels": "sealed/HOLDOUT2.csv",

@@ -20,7 +20,8 @@ from . import workflow
 
 UI=Path(__file__).resolve().parents[1]
 ROOT=UI.parent
-INPUTS={'ligands.csv','receptor.pdb','reference.sdf','target.json','opm_reference.pdb','prepared_receptor.pdb','prepared_receptor.pdbqt','receptor_preparation.json'}
+INPUTS={'ligands.csv','receptor.pdb','reference.sdf','target.json','opm_reference.pdb','prepared_receptor.pdb','prepared_receptor.pdbqt','receptor_preparation.json',
+        'P29274.fasta','4eiy_updated.cif','sequence_reference.json'}
 PUBLIC=('id','title','target','pdb_id','split','group','count')
 WORKER=UI/'scientific/blind_score.py'
 FILES={'predictions.csv':('predictions','scores.csv'),'receipt.json':('receipt','receipt.json'),'evaluation.json':('report',None)}
@@ -137,7 +138,13 @@ def strategy(row):
 def detail(folder):
     row=refresh(folder);panel=row['panel'];rid=row['id'];status=row['status'];done=status=='completed';root=folder/row.get('attempt','not-started')
     jobs=list((root/'jobs').glob('*/result.json'));phase=status
-    if status=='running':phase='screening' if (root/'zvss').is_dir() else ('docking' if (root/'jobs').is_dir() else 'preparing')
+    if status=='running':
+        if (root/'zvss/runs/screen/stages/import/summary.json').is_file():
+            phase='screening'
+        elif (root/'jobs').is_dir():
+            phase='docking'
+        else:
+            phase='preparing'
     refs=[]
     def artifact(name,checksum):
         return {'name':name,'kind':FILES[name][0],'sha256':checksum,'href':f'/api/blind/runs/{rid}/artifacts/{name}'}

@@ -190,5 +190,31 @@
     },
     "basis": "Minimum distance between any OBSERVED residue heavy atom and any orthosteric co-ligand heavy atom; locations of missing atoms were unknown.",
     "original_evidence_and_candidate_hashes_preserved": true
+  },
+  "offline_sequence_mapping": {
+    "prior_catalog_sha256": "b61959edb7e83b8614dd0e0977d1081aec403978f8248542747b03004d86f507",
+    "current_catalog_sha256": "c6f83f21d03ea0675aac13b6fad54dd35d7a891776226bb83d957901387b7127",
+    "fasta_sha256": "fa327e00c2245b9aa5aa65816f078bdd5664de1531fb8404c2b5f60d8e96f239",
+    "sequence_sha256": "d1707e447ac7d7fcd10f6f1c1e61754460b8f5e206eedc0ba64747cd49b733f2",
+    "sifts_mmcif_sha256": "0bcc4974186b2bdbc16d5b79f18430803c5c28aca1f8f390d7ed5258a25a350b",
+    "manifest_sha256": "7c775c6bbe228666e61981e97cdf04799e8f91bac06ff9539eec5d519afaffc1",
+    "source_release": "2026_04",
+    "mapped_observed_native_residues": 296,
+    "observed_mismatches": 0,
+    "native_mapping": {
+      "pdb_id": "4EIY",
+      "chain": "A",
+      "source": "sifts_pdbx_sifts_xref_db",
+      "mapped_residues": 305,
+      "construct_residues": 447,
+      "mutations": 39,
+      "mismatches": 0,
+      "missing_native": 107,
+      "native_range": [
+        2,
+        316
+      ]
+    },
+    "prior_inputs_and_labels_reverified": true
   }
 }

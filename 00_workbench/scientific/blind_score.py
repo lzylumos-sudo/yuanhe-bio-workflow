@@ -121,22 +121,66 @@ def membrane_profile(repo, work, pdb, target, inputs):
     profile.update(target_id=target['target_key'],display_name=target.get('title',target['target_key']),organism=target.get('species',''),uniprot=target.get('accession',''))
     profile['membrane'].update(source=cfg['source_url'],method='OPM deposited computational placement',evidence_dir=str(evidence));return profile
 
-def screening(repo, out, pdb, target, exe, strategy):
+def local_references(inputs, target):
+    """Check full native sequence and the SIFTS deposition before opening a scoring run."""
+    accession=target['accession']
+    pdb_id=target['pdb_id'].lower()
+    if not re.fullmatch('[A-Z0-9]{6,10}',accession) or not re.fullmatch('[0-9a-z]{4}',pdb_id):
+        raise ValueError('Invalid receptor reference accession')
+    fasta=inputs/(accession+'.fasta');cif=inputs/(pdb_id+'_updated.cif')
+    record=json.loads((inputs/'sequence_reference.json').read_bytes())
+    if record['accession']!=accession or record['fasta_sha256']!=digest(fasta) or record['sifts_mmcif_sha256']!=digest(cif):
+        raise ValueError('The deposited native sequence or SIFTS source differs from the public reference record')
+    header,*lines=fasta.read_text().splitlines()
+    sequence=''.join(lines)
+    if not header.startswith('>sp|'+accession+'|') or not re.fullmatch('[ACDEFGHIKLMNPQRSTVWY]+',sequence):
+        raise ValueError('Expected a single reviewed UniProt FASTA for the frozen accession')
+    if len(sequence)!=record['sequence_length'] or hashlib.sha256(sequence.encode('ascii')).hexdigest()!=record['sequence_sha256']:
+        raise ValueError('Complete native sequence length or checksum differs from the public reference record')
+    return sequence,cif,record
+
+def prepare_screening(repo, out, pdb, target, exe, strategy):
     from zvss.runctx import load_context
-    from zvss.stages import run_all
+    from zvss.stages import prepare_target
+    from zvss.membrane.orientation import atom_map
+    sequence,cif,source=local_references(pdb.parent,target)
     work=out/'zvss';work.mkdir();shutil.copytree(repo/'03_virtual_screening/configs',work/'configs')
     ref=work/'references';ref.mkdir(); pdb_id=target['pdb_id'].upper()
     if not re.fullmatch('[0-9A-Z]{4}',pdb_id):raise ValueError('Invalid four-character PDB accession')
-    rec=ref/(pdb_id+'.pdb');shutil.copyfile(pdb,rec)
+    rec=ref/(pdb_id+'.pdb');shutil.copyfile(pdb,rec);shutil.copyfile(cif,ref/cif.name)
     cfg=membrane_profile(repo,work,pdb,target,pdb.parent)
+    cfg.update(native_sequence=sequence,native_length=len(sequence))
     cfg['structures']={'primary':{'pdb_id':pdb_id,'chain':target['chain'],'role':'shared reviewed docking receptor'}}
     cfg['structures_dir']=str(ref);(work/'target.yaml').write_text(yaml.safe_dump(cfg))
-    write_json(work/'host.json',{'defaults':{'allow_reference_network':False},'paths':{'structures_dir':str(ref)},'tools':{'vina':[exe]},'executors':{'md_openmm_linux':{'mode':'disabled','note':'Fixed pose challenge ends at candidate selection'}}})
+    write_json(work/'host.json',{'defaults':{'allow_reference_network':False,'reference_structure_sha256':digest(pdb)},'paths':{'structures_dir':str(ref),'reference_structure':str(rec)},'tools':{'vina':[exe]},'executors':{'md_openmm_linux':{'mode':'disabled','note':'Fixed pose challenge ends at candidate selection'}}})
     options={}
     if strategy=='crystal_consensus_v1':
         ref_ligand=pdb.parent/'reference.sdf';options={'scoring':{'activity_priority':strategy,'crystal_reference_sdf':str(ref_ligand),'crystal_reference_sha256':digest(ref_ligand)}}
     ctx=load_context(root=str(work),run_id='screen',target_profile=str(work/'target.yaml'),budget_config=str(work/'configs/budgets/quick.yaml'),host_config=str(work/'host.json'),overrides=options)
+    summary=prepare_target(ctx)
+    mapping=summary.get('mapping',{})
+    if (summary.get('status')!='ok' or summary['allow_reference_network'] or summary['native_sequence_length']!=len(sequence)
+            or mapping.get('source')!='sifts_pdbx_sifts_xref_db' or summary.get('mapping_local_pdb_residue_check')!='passed'
+            or summary['fetch'].get('sha256')!=digest(pdb) or summary['mapping_source_fetch'].get('sha256')!=digest(cif)):
+        raise ValueError('Local target preparation did not verify the frozen receptor, native sequence and SIFTS mapping')
+    observed={key[1] for key in atom_map(pdb.parent/'receptor.pdb') if key[0]==target['chain']}
+    declared={res for low,high in target['native_residues_observed'] for res in range(low,high+1)}
+    with Path(summary['mapping_paths']['csv']).open(newline='') as f:
+        mapped={int(r['auth_seq_id']) for r in csv.DictReader(f) if r['chain']==target['chain'] and r['source']=='sifts' and
+                r['construct_match']=='True' and r['auth_seq_id'] and r['auth_seq_id']==r['uniprot_resseq']}
+    derived=atom_map(Path(ctx.ref_dir())/'receptor.pdb')
+    if declared!=observed or not observed.issubset(mapped) or derived!=atom_map(pdb):
+        raise ValueError('Native chain, residue identities, or prepared heavy coordinates changed during target preparation')
+    write_json(out/'target_preflight.json',{'native_accession':target['accession'],'native_sequence_length':len(sequence),
+               'fasta_sha256':source['fasta_sha256'],'sequence_sha256':source['sequence_sha256'],'sifts_mmcif_sha256':digest(cif),
+               'prepared_receptor_sha256':digest(pdb),'mapped_observed_residues':len(observed),'coordinate_matched_heavy_atoms':len(derived),
+               'mapping_source':mapping['source'],'mapping_summary':mapping,'allow_reference_network':False})
     hints={'engine':'vina','engine_version':V['version'],'receptor_file':str(rec),'receptor_sha256':digest(rec),'box':{'center':target['center'],'size':target['size']},'seed':V['seed']}
+    return ctx,hints
+
+def screening(ctx, hints, out):
+    from zvss.stages import run_all
+    work=out/'zvss'
     state=run_all(ctx,{'input_dirs':[str(out/'poses')],'manifest':None,'recursive':False,'hints':hints},progress=lambda stage,info:print(stage,info.get('status'),flush=True))
     if state.get('errors'):raise RuntimeError(f'ZVSS stage error: {state["errors"]}')
     base=work/'runs/screen/stages'
@@ -165,7 +209,8 @@ def main():
     if ref is None:raise ValueError('Invalid crystal reference ligand')
     ref_smiles=Chem.MolToSmiles(ref);out.mkdir(parents=True,exist_ok=False);(out/'poses').mkdir();start=time.monotonic()
     pdb=inputs/'prepared_receptor.pdb';pdbqt=inputs/'prepared_receptor.pdbqt'
-    shared_names=['ligands.csv','target.json','reference.sdf','receptor.pdb','opm_reference.pdb',pdb.name,pdbqt.name,'receptor_preparation.json']
+    shared_names=['ligands.csv','target.json','reference.sdf','receptor.pdb','opm_reference.pdb',pdb.name,pdbqt.name,'receptor_preparation.json',
+                  target['accession']+'.fasta',target['pdb_id'].lower()+'_updated.cif','sequence_reference.json']
     preparation=json.loads((inputs/'receptor_preparation.json').read_bytes())
     if any(digest(path)!=preparation[field] for field,path in [('observed_pdb_sha256',inputs/'receptor.pdb'),('prepared_pdb_sha256',pdb),('prepared_pdbqt_sha256',pdbqt)]):
         raise ValueError('Prepared docking receptor and observed membrane coordinates are not bound to the same frozen evidence')
@@ -174,6 +219,7 @@ def main():
         raise ValueError('Scoring runtime differs from the frozen public study')
     write_json(out/'frozen.json',{'preregistration':registration,'protocol_sha256':digest(PROTOCOL_FILE),'runner_sha256':digest(Path(__file__)),'commit':git,'vina_binary_sha256':digest(Path(exe)),
           'rdkit':rdBase.rdkitVersion,'rows':len(cohort),'workers':args.workers,'input_sha256':{name:digest(inputs/name) for name in shared_names},'used_receptor_pdbqt_sha256':digest(pdbqt)})
+    ctx,hints=prepare_screening(repo,out,pdb,target,exe,args.strategy)
     control=out/'control';(control/'poses').mkdir(parents=True)
     control_job=dock(({'blind_id':'CRYSTAL','smiles':ref_smiles},ref_smiles,exe,pdbqt,box,control))
     if control_job['status']=='docked':
@@ -201,7 +247,7 @@ def main():
         results=sorted([*cached.values(),*fresh],key=lambda r:r['blind_id'])
     ranking,selection,mapping=[],{},{};screen_error=None
     if any(r['status']=='docked' for r in results):
-        try:ranking,selection,mapping=screening(repo,out,pdb,target,exe,args.strategy)
+        try:ranking,selection,mapping=screening(ctx,hints,out)
         except Exception as exc:screen_error=f'{type(exc).__name__}: {exc}'
     ranks={e['compound_id']:(i,e) for i,e in enumerate(ranking,1)}
     roles={e['compound_id']:(role,e.get('selection_order',i)) for role in ['primary','preliminary','exploratory'] for i,e in enumerate(selection.get(role,[]),1)}
@@ -223,7 +269,8 @@ def main():
     with (out/'scores.csv').open('w',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=keys);writer.writeheader();writer.writerows(rows)
     receipts={'seconds':round(time.monotonic()-start,3),'rows':len(rows),'statuses':dict(collections.Counter(r['status'] for r in rows)),'artifacts':{}}
-    receipts.update(strategy=args.strategy,public_data_replay=registration['study'],crystal_control=quality,receptor_preparation=preparation,frozen_inputs=json.loads((out/'frozen.json').read_text()),
+    receipts.update(strategy=args.strategy,public_data_replay=registration['study'],crystal_control=quality,receptor_preparation=preparation,
+        target_preflight=json.loads((out/'target_preflight.json').read_text()),frozen_inputs=json.loads((out/'frozen.json').read_text()),
         coverage={'requested':len(rows),'vina_scored':sum(r['vina_best'] is not None for r in rows),'zvss_scored':sum(r['status']=='scored' for r in rows),
                   'verified_shared_pose_parents':sum(r['shared_poses_verified'] for r in rows),'formal_primary':sum(r['selection_role']=='primary' for r in rows)})
     orientation=out/'zvss/orientation/verified_transfer.json'
