@@ -10,6 +10,17 @@ sys.path[:0]=[str(UI),str(ROOT/'03_virtual_screening/src')]
 from scientific import artifacts as a
 from webui import blind_jobs as jobs
 
+
+def test_symlink_launcher_and_canonical_checkout_freeze_identical_sources(tmp_path, monkeypatch):
+    from yuanhe import version
+
+    monkeypatch.setattr(version, 'identity', lambda: {'source': {'verified': True, 'commit': 'test'}})
+    expected = jobs.source()
+    alias = tmp_path / 'linked-checkout'
+    alias.symlink_to(jobs.ROOT, target_is_directory=True)
+    monkeypatch.setattr(jobs, '__file__', str(alias / '00_workbench/webui/blind_jobs.py'))
+    assert jobs.source() == expected
+
 @pytest.fixture
 def public(tmp_path, monkeypatch):
     root=tmp_path/'catalog';store=tmp_path/'jobs';monkeypatch.setenv('YUANHE_BLIND_CATALOG',str(root));monkeypatch.setenv('YUANHE_BLIND_JOBS',str(store))

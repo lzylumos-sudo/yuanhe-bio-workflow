@@ -13,7 +13,12 @@ HAN = re.compile(r'[\u3400-\u9fff\uf900-\ufaff]')
 # Keep filename, syntax, JSON and license integrity checks for these files.
 BILINGUAL_DEMO_PREFIX = '06_websites/01_public_demo/yuanhe-public/'
 # User-requested Chinese/English presentation catalog; machine data remain English.
-BILINGUAL_UI_FILES = {'00_workbench/webui/static/js/bilingual.js', 'deployment/SUDO_WEB_SERVER_ZH.md'}
+BILINGUAL_UI_FILES = {
+    '00_workbench/webui/static/js/bilingual.js',
+    '00_workbench/tests/test_blind_benchmarks_ui.cjs',
+    '00_workbench/tests/test_studio_state_ui.cjs',
+    'deployment/SUDO_WEB_SERVER_ZH.md',
+}
 
 def main():
     names = subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=ROOT).decode().split('\0')

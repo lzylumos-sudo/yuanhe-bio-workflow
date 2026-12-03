@@ -53,7 +53,7 @@ def source():
     revision=identity()['source']
     if not revision['verified']:raise ValueError('The public challenge requires a verified source release')
     stack=[*sorted((ROOT/'03_virtual_screening/src/zvss').rglob('*.py')),*sorted((ROOT/'03_virtual_screening/configs').rglob('*.yaml')),
-           *sorted((ROOT/'02_docking/src/sbvs2/docking').rglob('*.py')),ROOT/'02_docking/src/sbvs2/hashing.py',Path(__file__)]
+           *sorted((ROOT/'02_docking/src/sbvs2/docking').rglob('*.py')),ROOT/'02_docking/src/sbvs2/hashing.py',Path(__file__).resolve()]
     hashes={str(path.relative_to(ROOT)):a.digest(path) for path in stack}
     return {'commit':revision['commit'],'verified':True,'worker_sha256':a.digest(WORKER),'protocol_sha256':a.digest(WORKER.with_name('blind_protocol.json')),
             'evaluator_sha256':a.digest(ROOT/'03_virtual_screening/src/zvss/blind_validation.py'),
