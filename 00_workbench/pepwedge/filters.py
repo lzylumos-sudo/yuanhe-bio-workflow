@@ -88,7 +88,8 @@ def anchor_salt(sc, rec: Receptor) -> dict:
         m = float(d[:, k].min())
         if m <= ANCHOR_CUT:
             hit[int(rid)] = min(hit.get(int(rid), 99.0), m)
-    return dict(n_anchor=len(hit), dmin=min(hit.values()) if hit else 99.0,
+    from .pose import independent_anchors
+    return dict(n_anchor=independent_anchors(d, rids, np.nextafter(ANCHOR_CUT, np.inf)), dmin=min(hit.values()) if hit else 99.0,
                 anchors=sorted(hit))
 
 

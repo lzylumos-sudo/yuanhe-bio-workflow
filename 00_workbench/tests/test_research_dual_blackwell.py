@@ -65,6 +65,7 @@ def test_screening_job_id_without_legacy_id(tmp_path,monkeypatch):
     (tmp_path/'docking/results.json').write_text(json.dumps([{'job_id':'research_job','status':'ok'}]))
     (tmp_path/'docking/receptor.pdb').write_text('fixture')
     out=tmp_path/'screening';out.mkdir()
+    monkeypatch.setattr(bridge,'vina_version',lambda _: '1.2.7')
     monkeypatch.setattr(bridge,'executable',lambda *args:'test-tool')
     class HandoffReached(Exception):pass
     def check_handoff(*args,**kwargs):

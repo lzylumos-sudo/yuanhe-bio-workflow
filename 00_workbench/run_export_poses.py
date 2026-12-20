@@ -45,12 +45,13 @@ def main() -> int:
         if key in out:
             continue
         xyz = np.asarray(sc.pose)
-        bonds = [[i, j] for i in range(len(xyz)) for j in range(i + 1, len(xyz))
-                 if float(np.linalg.norm(xyz[i] - xyz[j])) < 1.75]
+        from pepwedge.design import topology
+        edges = topology(sc)
+        bonds = [[a, b] for a, b, order in edges]
         out[key] = dict(smiles=sc.smiles, axis=f'{sc.axis[0]}-{sc.axis[1]}',
                         el=list(sc.elements),
                         xyz=[[round(float(c), 3) for c in p] for p in xyz],
-                        bonds=bonds, total=float(sc.components['total']))
+                        bonds=bonds, bond_orders=[e[2] for e in edges], geometry="schematic", total=float(sc.components['total']))
     path = os.path.join(a.out, 'drug_like_poses.json')
     with open(path, 'w', encoding='utf-8') as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(',', ':'))

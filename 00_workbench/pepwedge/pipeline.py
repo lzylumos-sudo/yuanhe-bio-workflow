@@ -168,7 +168,7 @@ def design_stage(cxs, feats, outdir, max_per_axis=2500, verbose=True):
     for ai, ax in enumerate(axes):
         F1, F2 = ax['F1'], ax['F2']
         D = float(np.linalg.norm(F2.pos - F1.pos))
-        cands = enumerate_scaffolds(D, tol=0.55, ring_counts=(2, 3), max_mw=500)
+        cands = enumerate_scaffolds(D, tol=0.55, ring_counts=(2, 3), max_mw=500, head_type=F1.ftype, tail_type=F2.ftype)
         # property pre-filter
         pre = []
         for sc in cands:
@@ -250,17 +250,14 @@ def write_sdf(results, path, n=25):
     with open(path, 'w', encoding='utf-8') as fh:
         for sc in results[:n]:
             xyz = sc.pose
-            fh.write(f'{sc.smiles}\n  pepwedge  {sc.axis[0]}-{sc.axis[1]} score={sc.components["total"]}\n')
-            fh.write(f'{len(xyz):3d}{0:3d}  0  0  0  0  0  0  0  0  0999 V2000\n')
+            from .design import topology
+            bonds = topology(sc)
+            fh.write(f'{sc.smiles}\n  pepwedge          3D\n  schematic  {sc.axis[0]}-{sc.axis[1]} score={sc.components["total"]}\n')
+            fh.write(f'{len(xyz):3d}{len(bonds):3d}  0  0  0  0  0  0  0  0999 V2000\n')
             for a, x in zip(sc.elements, xyz):
                 fh.write(f'{x[0]:10.4f}{x[1]:10.4f}{x[2]:10.4f} {a:<3s} 0  0  0  0  0  0  0  0  0  0  0  0\n')
-            bonds = []
-            for a in range(len(xyz)):
-                for b in range(a + 1, len(xyz)):
-                    if float(np.linalg.norm(xyz[a] - xyz[b])) < 1.75:
-                        bonds.append((a, b))
-            for a, b in bonds:
-                fh.write(f'{a+1:3d}{b+1:3d}  1  0  0  0  0\n')
+            for a, b, order in bonds:
+                fh.write(f'{a+1:3d}{b+1:3d}{order:3d}  0  0  0  0\n')
             fh.write('M  END\n$$$$\n')
 
 

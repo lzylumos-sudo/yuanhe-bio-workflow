@@ -61,12 +61,12 @@ def main() -> int:
     base = F.evaluate(results, cxs, pocket)          # F1-F3 over everything
     by_smiles = {}
     for row in base:
-        by_smiles.setdefault(row['smiles'], row)
+        by_smiles.setdefault((row['smiles'], row['axis']), row)
 
     fd = {f.fid: f for f in feats}
     rows = []
     for sc in cand:
-        r1 = by_smiles.get(sc.smiles)
+        r1 = by_smiles[sc.smiles, '-'.join(sc.axis)]
         F1, F2 = fd[sc.axis[0]].pos, fd[sc.axis[1]].pos
         sub = {t: F.pocket_subset(r, (F1 + F2) / 2) for t, r in recs.items()}
         r4 = F.repose_ensemble(sc, F1, F2, sub)

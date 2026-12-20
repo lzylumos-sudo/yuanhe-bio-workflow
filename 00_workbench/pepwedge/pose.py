@@ -47,8 +47,8 @@ def receptor_from_complex(cx) -> Receptor:
             el = an[0] if an[0].isalpha() else 'C'
             xyz.append(coord)
             radius.append(VDW.get(el.upper(), 1.8))
-            pos.append(an in ('NZ', 'NH1', 'NH2') and r.name in ('LYS', 'ARG'))
-            neg.append(r.name in ('ASP', 'GLU') and el.upper() == 'O')
+            pos.append(an in ('NZ', 'NE', 'NH1', 'NH2') and r.name in ('LYS', 'ARG'))
+            neg.append(r.name in ('ASP', 'GLU') and an in ('OD1', 'OD2', 'OE1', 'OE2'))
             polar.append(el.upper() in ('N', 'O'))
             carbon.append(el.upper() in ('C', 'S'))
             names.append(r.name)
@@ -68,6 +68,15 @@ def _rot_to_axis(u: np.ndarray) -> np.ndarray:
     return np.eye(3) + vx + vx @ vx * (1.0 / (1.0 + c))
 
 
+def independent_anchors(distances, residues, cutoff):
+    """Each carboxyl group can use one distinct receptor residue."""
+    contacts = [set(residues[(distances[i:i+2] < cutoff).any(0)])
+                for i in range(0, len(distances), 2)]
+    if len(contacts) == 2 and all(contacts) and len(set.union(*contacts)) >= 2:
+        return 2
+    return int(any(contacts))
+
+
 def score_pose(lig: np.ndarray, els: List[str], chg: np.ndarray, rec: Receptor,
                clash_k=6.0, salt_w=3.0, hb_w=0.5, hyd_w=0.10, exp_w=0.40):
     d = np.linalg.norm(lig[:, None, :] - rec.xyz[None, :, :], axis=2)
@@ -82,12 +91,13 @@ def score_pose(lig: np.ndarray, els: List[str], chg: np.ndarray, rec: Receptor,
     salt = 0
     if is_anion.any() and rec.is_pos.any():
         sub = d[np.ix_(is_anion, rec.is_pos)]
-        salt = int((sub < 4.2).any(1).sum())
+        salt = independent_anchors(sub, rec.resid[rec.is_pos], 4.2)
     hb = 0
     if is_lig_no.any() and rec.is_polar.any():
         sub = d[np.ix_(is_lig_no, rec.is_polar)]
         # exclude pairs that are already counted as salt bridges
-        hb = int(((sub < 3.65) & (sub > 2.2)).any(1).sum())
+        ionic = is_anion[is_lig_no, None] & rec.is_pos[None, rec.is_polar]
+        hb = int(((sub < 3.65) & (sub > 2.2) & ~ionic).any(1).sum())
     is_lig_c = np.isin(el, ['C', 'S'])
     hyd = int((d[np.ix_(is_lig_c, rec.is_carbon)] < 4.6).any(1).sum())
     exposed = int((d.min(1) > 5.5).sum())

@@ -142,7 +142,7 @@ CAP_PH = _cap_phenyl_like('Ph', {}, {0: 0, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1},
 CAP_PY = _cap_phenyl_like('Py', {2: 'N'}, {0: 0, 1: 1, 2: 0, 3: 1, 4: 1, 5: 1},
                           'c{d}cnccc{d}', 12.9, 0.9, 'pyridin-3-yl')
 CAP_PYR = _cap_phenyl_like('Pyr', {2: 'N', 4: 'N'}, {0: 0, 1: 1, 2: 0, 3: 1, 4: 0, 5: 1},
-                           'c{d}nccnc{d}', 25.8, 0.3, 'pyrimidin-5-yl')
+                           'c{d}cncnc{d}', 25.8, 0.3, 'pyrimidin-5-yl')
 CAP_CY = _cap_phenyl_like('Cy', {}, {0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2},
                           'C{d}CCCCC{d}', 0.0, 2.5, 'cyclohexyl')
 CAP_CY.feature = 'hydrophobic'
@@ -200,6 +200,39 @@ class Scaffold:
                     RotB=self.rot, Rings=self.n_ring,
                     heavy_atoms=len(self.elements))
 
+
+
+def topology(sc):
+    """Zero-based bonds in coordinate order. Templates are schematic, not relaxed."""
+    bonds = [(0, 1, 1), (0, 2, 2)]
+    port = 0
+    if sc.head == 'CH2COOH':
+        bonds.append((0, 3, 1))
+        port = 3
+    offset = len(HEADS[sc.head].atoms)
+    for i, link in enumerate(sc.links):
+        bonds.append((port, offset, 1))
+        if link == 'amide':
+            bonds.extend([(offset, offset+1, 2), (offset, offset+2, 1)])
+        elif link in ('alkyne', 'ch2ch2'):
+            bonds.append((offset, offset+1, 3 if link == 'alkyne' else 1))
+        offset += len(LINKS[link].atoms)
+        if link != 'bond':
+            bonds.append((offset-1, offset, 1))
+        tail = i == len(sc.rings)
+        unit = sc.tail if tail else sc.rings[i]
+        if unit == 'tBu':
+            bonds.extend((offset, offset+k, 1) for k in (1, 2, 3))
+            break
+        size = 5 if unit == 'Th' else 6
+        doubles = () if unit in ('Cy', 'Cx') else (2, 4) if size == 5 else (0, 2, 4)
+        for k in range(size):
+            bonds.append((offset+k, offset+(k+1)%size, 2 if k in doubles else 1))
+        port = offset + (2 if size == 5 else 3)
+        offset += size
+        if unit == 'PhCOOH':
+            bonds.extend([(port, offset, 1), (offset, offset+1, 1), (offset, offset+2, 2)])
+    return bonds
 
 def compose(head: Unit, rings: Sequence[Unit], links: Sequence[Unit], tail: Unit) -> Scaffold:
     """Lay the units along +x; build coordinates and SMILES together."""
@@ -261,12 +294,16 @@ def _link_paths(k: int):
 FIRST_LINKS = {'bond', 'alkyne', 'ch2', 'ch2ch2'}
 
 
-def enumerate_scaffolds(D: float, tol=0.55, ring_counts=(1, 2, 3), max_mw=520.0):
+def enumerate_scaffolds(D: float, tol=0.55, ring_counts=(1, 2, 3), max_mw=520.0, head_type=None, tail_type=None):
     """All unit sequences whose axis length matches D within tol."""
     out: List[Scaffold] = []
     ring_units = list(RINGS.values())
     for hname, head in HEADS.items():
+        if head_type and head.feature != head_type:
+            continue
         for tname, tail in TAILS.items():
+            if tail_type and tail.feature != tail_type:
+                continue
             for nr in ring_counts:
                 base = head.span + tail.span
                 # cheap span screen

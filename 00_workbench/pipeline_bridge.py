@@ -57,19 +57,19 @@ def stage_peptide2mol(d,cfg,out):
    if not manifest:raise ValueError('Original inference manifest missing; recovery refused')
    if manifest.get('input_sha256')!=digest(d/'prepare/receptor_prepared.pdb') or manifest.get('checkpoint',{}).get('actual_sha256')!=mc['checkpoint_sha256']:raise ValueError('Model or pocket provenance verification failed')
    inference=manifest['commands'][-1];stdout=inference.get('stdout','');stderr=inference.get('stderr','')
-   nstart=len(re.findall(r'(?<!\d)0/1000',stderr));nend=stdout.count('Success:')+stdout.count('Incomplete molecule:')+stdout.count('Reconstruction error encountered.')
+   nstart=len(re.findall(r'(?<!\d)0/[1-9]\d*\b',stderr));nend=stdout.count('Success:')+stdout.count('Incomplete molecule:')+stdout.count('Reconstruction error encountered.')
    if not nstart or nstart<nend:raise ValueError('Sampling attempt count cannot be verified')
    started+=nstart;completed+=nend
    for line in stdout.splitlines():
     if line.startswith(('Incomplete molecule:','Reconstruction error encountered.')):rejections.append({'source_batch':model.name,'reason':line})
    source=model/'model_output_SDF';archive=out/'raw_sdf'/model.name
-   collected,reasons=peptide2mol._collect_sdfs(source,archive,16)
+   collected,reasons=peptide2mol._collect_sdfs(source,archive,min(oldcfg['budget'],cfg['budget']))
    for i,x in enumerate(collected):
     if x['valid'] and x['smiles'] not in seen:
      seen.add(x['smiles']);rows.append({'id':f'recovered_{model.name}_{i:05d}','smiles':x['smiles'],'raw_sdf':str(Path(x['raw_sdf']).relative_to(d))})
     else:rejections.append({'source_batch':model.name,'reason':x.get('failure_reason') or 'duplicate'})
    audit.append({'parent_run':parent.name,'batch':model.name,'manifest_sha256':digest(model/'manifest.json'),'original_status':manifest.get('status'),'started_attempts':nstart,'completed_attempts':nend,'checkpoint_sha256':mc['checkpoint_sha256'],'raw_sdf_sha256':{p.name:digest(p) for p in archive.glob('*.sdf')}})
-  if started>16:raise ValueError('The 16-attempt budget has been exceeded; do not sample further')
+  if started>min(oldcfg['budget'],cfg['budget']):raise ValueError('The configured attempt budget has been exceeded; do not sample further')
   atomic(out/'recovery_audit.json',{'completion_mode':'validated_partial_output_from_interrupted_inference','parent_run':parent.name,'original_stage_status':previous.get('status'),'started_attempts':started,'completed_attempts':completed,'interrupted_attempts':started-completed,'additional_sampling':0,'batches':audit})
   atomic(out/'rejected.json',rejections);atomic(out/'seeds.json',rows);csv_write(out/'molecules.csv',rows,['id','smiles','raw_sdf'])
   if not rows:raise RuntimeError('No valid molecule in completed partial outputs')
@@ -140,12 +140,17 @@ def stage_reinvent4(d,cfg,out):
   core_records[-1].update(attempts=result['report']['completed'],valid=result['report'].get('valid'),unique=result['report'].get('unique'))
   sampled+=result['report']['completed']
   for c in read(out/f'core_{n:04d}/candidates.json')['candidates']:
+   if rc and len(rows)>=rc['generated_unique_limit']:break
    smiles=c['canonical_smiles'];base=Chem.MolFromSmiles(smiles)
+   if base is None or not base.GetNumAtoms():
+    failures.append({'core_index':n,'reason':'invalid_smiles','smiles':smiles});continue
    for atom in base.GetAtoms():atom.SetAtomMapNum(0)
    smiles=Chem.MolToSmiles(base,isomericSmiles=True)
    if rc:
     from research.qualification import identity
     _,smiles,_=identity(smiles);base=Chem.MolFromSmiles(smiles)
+    if base is None or not base.GetNumAtoms():
+     failures.append({'core_index':n,'reason':'invalid_smiles','smiles':smiles});continue
    if rc:
     with (out/'lineage.jsonl').open('a') as lineage:lineage.write(json.dumps({'compound_id':identity(smiles)[0],'core_index':n,'seed_id':seed['id'],'sample_record':c,'manifest':str((out/f'core_{n:04d}/manifest.json').relative_to(d))})+'\n')
    if smiles in seen:continue
@@ -153,9 +158,17 @@ def stage_reinvent4(d,cfg,out):
    mol=Chem.AddHs(base);params=AllChem.ETKDGv3();params.randomSeed=cfg['seed']
    if AllChem.EmbedMolecule(mol,params)!=0:
     failures.append({'id':cid,'reason':'conformer_generation_failed'});continue
+   try:
+    converged=False
+    if AllChem.MMFFHasAllMoleculeParams(mol):
+     converged=AllChem.MMFFOptimizeMolecule(mol,maxIters=1000)==0
+    if not converged and AllChem.UFFHasAllMoleculeParams(mol):
+     converged=AllChem.UFFOptimizeMolecule(mol,maxIters=1000)==0
+    if not converged:raise ValueError('force field unavailable or not converged')
+   except (RuntimeError,ValueError) as exc:
+    failures.append({'id':cid,'reason':'optimization_failed: '+str(exc)});continue
    mol.SetProp('_Name',cid);p=out/'ligands'/f'{cid}.sdf';p.parent.mkdir(exist_ok=True)
    with Chem.SDWriter(str(p)) as w:w.write(mol)
-   if rc and len(rows)>=rc['generated_unique_limit']:continue
    rows.append({'id':cid,'smiles':smiles,'seed_id':seed['id'],'core':scaffold,'sdf':str(p.relative_to(d)),
    'route_status':'not_evaluated','protonation':'as_input_not_pH_enumerated','provenance_manifest':str((out/f'core_{n:04d}/manifest.json').relative_to(d))})
  atomic(out/'cores.json',core_records);atomic(out/'failures.json',failures);atomic(out/'candidates.json',rows)
@@ -181,6 +194,13 @@ def stage_availability(d,cfg,out):
  require(d,'risk')
  return availability_stage(read(d/'risk/records.json',[]),cfg['predocking'],out)
 
+def vina_version(exe):
+ import re
+ version=subprocess.check_output([exe,'--version'],stderr=subprocess.STDOUT,text=True,timeout=10)
+ match=re.search(r'(?i)\bvina\s+v?(\d+\.\d+\.\d+)\b',version)
+ if not match or match[1]!='1.2.7':raise ValueError('Expected AutoDock Vina 1.2.7, got '+version.strip())
+ return match[1]
+
 def stage_docking(d,cfg,out):
  if cfg.get('research'):
   from research.docking import run
@@ -197,6 +217,7 @@ def stage_docking(d,cfg,out):
   atomic(out/'results.json',[]);csv_write(out/'molecules.csv',[],['id','smiles','status'])
   return {'input':0,'remaining':0,'failed':0,'poses':0,'shortfall':read(d/'risk/summary.json',{}).get('input',0)}
  exe=executable(cfg['vina'],'AutoDock Vina')
+ version=vina_version(exe)
  validate_resources(int(cfg['docking_cpu']), int(cfg['docking_workers']), int(cfg['docking_total_threads']))
  # Explicit preparation is a scientific input, not guessed from raw coordinates.
  rec=Path(cfg.get('docking_receptor') or '')
@@ -205,7 +226,7 @@ def stage_docking(d,cfg,out):
  review=cfg.get('receptor_review',{})
  if review and (not review.get('reviewed') or digest(rec)!=review.get('sha256')):raise ValueError('Receptor differs from the reviewed file; prepare and review it again')
  expected=read(d/'prepare/preparation.json')['receptor']['range_atom_count']
- atoms=[l for l in rec.read_text().splitlines() if l.startswith(('ATOM  ','HETATM')) and l[76:78].strip().upper()!='H']
+ atoms=[l for l in rec.read_text().splitlines() if l.startswith(('ATOM  ','HETATM')) and (l[76:78].strip() or l[12:16].strip().lstrip('0123456789')[:1]).upper() not in ('H','D')]
  if any(l[21:22]==cfg['peptide_chain'] for l in atoms):raise ValueError('Docking receptor still contains the peptide chain')
  if len(atoms)<expected*.8:raise ValueError('Too few receptor heavy atoms; possible cropped pocket or incorrect file')
  b=cfg.get('docking_box')
@@ -225,8 +246,9 @@ def stage_docking(d,cfg,out):
  def dock(task):
   row,seed=task;job_id=row['id']+'_seed'+str(seed)
   result=run_vina_job(exe,receptor,d/row['sdf'],box,proto,seed,out/'jobs'/job_id,cpu=int(cfg['docking_cpu']),timeout=cfg['timeout_seconds'],qualification_evidence=row['qualification_evidence'],meta={'predocking':{k:row.get(k) for k in ('compound_id','state_id','source_core','generation_batch','labels','qualification_sha256','qualification_evidence')}})
-  entry={**row,'job_id':job_id,'seed':seed,'status':result['status'],'engine':'vina','engine_version':'1.2.7','error':result.get('error')}
-  if result['status']=='ok':entry.update(min(result['poses'],key=lambda x:x['vina_affinity_kcal_mol']))
+  entry={**row,'job_id':job_id,'seed':seed,'status':result['status'],'engine':'vina','engine_version':version,'error':result.get('error')}
+  if result['status']=='ok' and not result.get('poses'):entry.update(status='failed',error='No docking poses')
+  elif result['status']=='ok':entry.update(min(result['poses'],key=lambda x:x['vina_affinity_kcal_mol']))
   return entry
  with ThreadPoolExecutor(max_workers=int(cfg['docking_workers'])) as pool:
   for future in as_completed([pool.submit(dock,task) for task in tasks]):
@@ -265,7 +287,8 @@ def stage_screening(d,cfg,out):
   budget['qualification']['imported_seed_evidence']={'path':str(evidence),'sha256':digest(evidence)}
   (workspace/'configs/budgets/research.yaml').write_text(yaml.safe_dump(budget))
   cfg={**cfg,'screening_budget':'research'}
- host={'defaults':{'allow_reference_network':False},'paths':{'structures_dir':str(ROOT)},'tools':{'vina':[executable(cfg['vina'],'AutoDock Vina')], 'vina_settings':{'engine_version':'1.2.7','exhaustiveness':cfg['exhaustiveness'],'num_modes':cfg['num_modes'],'cpu':cfg['docking_cpu'],'energy_range':cfg['energy_range']}},
+ version=vina_version(executable(cfg['vina'],'AutoDock Vina'))
+ host={'defaults':{'allow_reference_network':False},'paths':{'structures_dir':str(ROOT)},'tools':{'vina':[executable(cfg['vina'],'AutoDock Vina')], 'vina_settings':{'engine_version':version,'exhaustiveness':cfg['exhaustiveness'],'num_modes':cfg['num_modes'],'cpu':cfg['docking_cpu'],'energy_range':cfg['energy_range']}},
  'executors':{'md_openmm_linux':{'mode':'disabled','note':'GROMACS used separately; membrane system not auto-prepared'}}}
  if cfg['target_profile']=='generic':
   from scientific.target_profile import bind_generic
@@ -287,12 +310,13 @@ def stage_screening(d,cfg,out):
    if source.is_file():shutil.copyfile(source,target/name)
  env=os.environ.copy();env['PYTHONPATH']=str(SCREEN/'src')
  import tempfile
- env['ZVSS_SCRATCH']=tempfile.mkdtemp(prefix='yuanhe_zvss_')
+ env['ZVSS_SCRATCH']=str((out/'scratch').resolve())
+ Path(env['ZVSS_SCRATCH']).mkdir(exist_ok=True)
  state_path=workspace/'runs/screen/run_state.json'
  try:
   command([py,'-m','zvss.cli','--root',workspace,'run','--input',handoff,'--run-id','screen',
   '--target',workspace/'configs/targets'/f"{cfg['target_profile']}.yaml",'--budget',workspace/'configs/budgets'/f"{cfg.get('screening_budget','quick')}.yaml",
-  '--host',workspace/'host.json','--hints',json.dumps({'engine':'vina','engine_version':'1.2.7','receptor_file':str(screen_receptor),'receptor_sha256':digest(screen_receptor),'box':cfg['docking_box'],'seed':cfg['seed']})],workspace,cfg['timeout_seconds'],env)
+  '--host',workspace/'host.json','--hints',json.dumps({'engine':'vina','engine_version':version,'receptor_file':str(screen_receptor),'receptor_sha256':digest(screen_receptor),'box':cfg['docking_box'],'seed':cfg['seed']})],workspace,cfg['timeout_seconds'],env)
  except RuntimeError as exc:
   target_error=read(state_path,{}).get('errors',{}).get('target',{}).get('error')
   if target_error:raise RuntimeError('Screening reference preparation failed: '+target_error) from exc
@@ -320,7 +344,7 @@ def stage_screening(d,cfg,out):
   row['sdf']=str(target.relative_to(d));row['smiles']=Chem.MolToSmiles(Chem.RemoveHs(mol),isomericSmiles=True)
  if cfg.get('research'):
   from research.qualification import identity
-  proofs={x['compound_id']:x for x in map(json.loads,(d/'docking/qualification/qualification.jsonl').read_text().splitlines())}
+  proofs={x['compound_id']:x for x in map(json.loads,filter(str.strip,(d/'docking/qualification/qualification.jsonl').read_text().splitlines()))}
   kept=[];seen_parents=set()
   for row in rows:
    if not row.get('smiles'):continue

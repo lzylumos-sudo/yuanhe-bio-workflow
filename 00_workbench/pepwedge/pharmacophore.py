@@ -46,6 +46,7 @@ class Feature:
     sources: List[str] = field(default_factory=list)
     murj_contacts: List[str] = field(default_factory=list)
     spread: float = 0.0
+    member_positions: list = field(default_factory=list)
     convergence: float = 1.0
 
     def as_dict(self):
@@ -134,7 +135,7 @@ def consensus_features(complexes: Dict[str, Complex], ref_tag='SglCJ3',
                 break
         if hit is None:
             clusters.append(Feature(f.fid, f.ftype, f.pos.copy(), f.weight, f.tol,
-                                    list(f.sources), list(f.murj_contacts)))
+                                    list(f.sources), list(f.murj_contacts), member_positions=[f.pos.copy()]))
         else:
             tag = f.sources[0].split(':')[0]
             if tag in {s.split(':')[0] for s in hit.sources}:
@@ -144,8 +145,9 @@ def consensus_features(complexes: Dict[str, Complex], ref_tag='SglCJ3',
             hit.sources += f.sources
             hit.weight = max(hit.weight, f.weight)
             hit.murj_contacts = sorted(set(hit.murj_contacts) | set(f.murj_contacts))
-            hit.spread = float(np.std([apply_rt(f.pos, (np.eye(3), np.zeros(3)))
-                                       for f in [f]], axis=0).mean()) if False else hit.spread
+            hit.member_positions.append(f.pos.copy())
+            delta = np.asarray(hit.member_positions) - hit.pos
+            hit.spread = float(np.sqrt(np.mean(np.sum(delta**2, axis=1))))
     # reproducibility: how many of the three peptides support the feature
     n_struct = len(complexes)
     for c in clusters:
