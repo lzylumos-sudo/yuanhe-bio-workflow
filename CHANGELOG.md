@@ -1,5 +1,8 @@
 # Changelog
 
+[Unreleased: finite pose checks, paired benchmark intervals and A2A replay](docs/validation/FINAL_REPORT.md)
+
+
 ## Unreleased - 2026-11-10
 
 - Resolve peptide contact evidence in each receptor-specific screening workspace, including automatic screening before aggregate candidates exist and standalone recalculation after screening. Preserve legacy layouts, coordinate-frame checks and receptor hashes; keep rankings separate across conformations.

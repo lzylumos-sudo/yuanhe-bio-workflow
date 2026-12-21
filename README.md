@@ -1,5 +1,8 @@
 # Yuanhe Bio Platform
 
+[Development validation and open release gates](docs/validation/FINAL_REPORT.md)
+
+
 **AI-Driven Drug Discovery Platform**
 
 *From Protein Structures to Small-Molecule Candidates.*
