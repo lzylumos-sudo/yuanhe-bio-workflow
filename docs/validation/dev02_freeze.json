@@ -1,0 +1,94 @@
+{
+  "DRD3": {
+    "assay": "CHEMBL840215",
+    "source": "cce23ed684f0f8b765cf0a1c6fdfe18e62b25dfce066dfe56631ba12d8faf69d",
+    "rows": 40,
+    "positive": 20,
+    "labels": "84ccd3f8e44bfd4617a5a6f506b852ece6a45d69f737b1f37bd7b997aa2a22ec",
+    "inputs": {
+      "7cmv_updated.cif": "5d70ae55f2121cf956410e2facf560d8a7dd2345d4d0a2ad461b42fc4bb37d99",
+      "P35462.fasta": "2b37abea6010a1f29b18114b019e543e194bf0b1283704aef3c7ddcf7d032c22",
+      "ligands.csv": "a12caa034c4c22b54d6b1ffe984f4d25887b0aac52a1a14214d22ecd3c941a35",
+      "opm_reference.pdb": "5aa7f8b292c47cd055bf49464b5829ff836f4a7b21b113cb8fdc0ad3565f78e8",
+      "prepared_receptor.pdb": "5afe8bdc9ad09ae04ca5f1f3fd4c3b860da2a330dfc98bd61866198e6ab0c636",
+      "prepared_receptor.pdbqt": "8a69e30d3dcd4f0cb65cfc0a6599f3c32f01296085bc9f34934deb608ea324cf",
+      "receptor.pdb": "955646da74836c2e2ef2877e0d3f8f5b32d656e6fe5f1b652b0c0d6b2273e7bd",
+      "receptor_preparation.json": "69835fb3ba4c1bdebc8a47582911ca186a41594b585b1bf52671e961ee334338",
+      "reference.sdf": "2c17a55ffdb6a338f78482591e13fa0f92766e5572a5edfd43063dd8245dd609",
+      "sequence_reference.json": "0fa56eda0741a6a62a713211c850e7957280b6a67766c72f0eaa9f23709c2a32",
+      "target.json": "05bd1159d312ff97f9d687aa73f2534106623e174dbf8149a12f8c06c3c2bacf"
+    },
+    "preflight": {
+      "native_accession": "P35462",
+      "native_sequence_length": 400,
+      "fasta_sha256": "2b37abea6010a1f29b18114b019e543e194bf0b1283704aef3c7ddcf7d032c22",
+      "sequence_sha256": "0c28b2bbcd26288e922995658ec906ad6b2d7c80ca8acd4f6764079f94edb811",
+      "sifts_mmcif_sha256": "5d70ae55f2121cf956410e2facf560d8a7dd2345d4d0a2ad461b42fc4bb37d99",
+      "prepared_receptor_sha256": "5afe8bdc9ad09ae04ca5f1f3fd4c3b860da2a330dfc98bd61866198e6ab0c636",
+      "mapped_observed_residues": 272,
+      "coordinate_matched_heavy_atoms": 2129,
+      "mapping_source": "sifts_pdbx_sifts_xref_db",
+      "mapping_summary": {
+        "pdb_id": "7CMV",
+        "chain": "R",
+        "source": "sifts_pdbx_sifts_xref_db",
+        "mapped_residues": 400,
+        "construct_residues": 545,
+        "mutations": 42,
+        "mismatches": 1,
+        "missing_native": 0,
+        "native_range": [
+          1,
+          400
+        ]
+      },
+      "allow_reference_network": false
+    }
+  },
+  "DRD2": {
+    "assay": "CHEMBL3300162",
+    "source": "ad7b62c323ce05671cea834867f87b9caed483718ae5f5ae283f52dfc2eb1976",
+    "rows": 23,
+    "positive": 13,
+    "labels": "a8e260c4786bda2fa222ea82ead552bd611a1cd9f7d82aafb28dc3fed7fa2978",
+    "inputs": {
+      "7jvr_updated.cif": "2dc5f652be5789889935107f9a133fbcc07fa86f5ed3fb7482966c4ee3e1b16f",
+      "P14416.fasta": "5d546728e397004cb697ca1a718164eb458fa8a3b5b145ab56e3afe8b9b96eff",
+      "ligands.csv": "e89b98312675a551c0d7e8860bbbe9125996c75ae5445259c65cddbb15eb103c",
+      "opm_reference.pdb": "7a6574faef7c339cf1aaa3dae83fa23678399cc65ef99be23441945c7c3625d4",
+      "prepared_receptor.pdb": "6df18b3cc9af5f2714ee18be7461c934fdb3ef41f5b81e3aaf13182049774dac",
+      "prepared_receptor.pdbqt": "c60d7bc494726f89ab5a712f3003df50b40424192d7349be512a567efffd9c6d",
+      "receptor.pdb": "5525bebe891c2c6fa2b5998d4eca988a48156fba8ef95714ab0351eec21f4921",
+      "receptor_preparation.json": "ccc1ae7557543176d40b18c5016b7d68a30db7f0dd43bdace593e20a0e333bc6",
+      "reference.sdf": "585e0f13938f6e19b8e8288922488a91ce96a0573d10438e765a8ae2b0221bb8",
+      "sequence_reference.json": "02ac97f4635341b6a3ebd4eda104baefa1a3e41e67543ba125d4b82adec1b670",
+      "target.json": "64f4c451fbe1fc9ed7d15719eb8daf77ffa2201b6695bdc0814e108cf892b785"
+    },
+    "preflight": {
+      "native_accession": "P14416",
+      "native_sequence_length": 443,
+      "fasta_sha256": "5d546728e397004cb697ca1a718164eb458fa8a3b5b145ab56e3afe8b9b96eff",
+      "sequence_sha256": "8c2b6e1477ff21093d6bdee1a4482a36b1024aaebbd4e968c54262742cefd3e0",
+      "sifts_mmcif_sha256": "2dc5f652be5789889935107f9a133fbcc07fa86f5ed3fb7482966c4ee3e1b16f",
+      "prepared_receptor_sha256": "6df18b3cc9af5f2714ee18be7461c934fdb3ef41f5b81e3aaf13182049774dac",
+      "mapped_observed_residues": 269,
+      "coordinate_matched_heavy_atoms": 2166,
+      "mapping_source": "sifts_pdbx_sifts_xref_db",
+      "mapping_summary": {
+        "pdb_id": "7JVR",
+        "chain": "R",
+        "source": "sifts_pdbx_sifts_xref_db",
+        "mapped_residues": 443,
+        "construct_residues": 588,
+        "mutations": 42,
+        "mismatches": 0,
+        "missing_native": 0,
+        "native_range": [
+          1,
+          443
+        ]
+      },
+      "allow_reference_network": false
+    }
+  }
+}
