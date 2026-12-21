@@ -92,6 +92,20 @@ def _panel(root, spec):
     if preds.keys() != truth.keys():
         raise ValueError("Score and label identities differ; retain failures in the frozen pool")
     ids = sorted(truth)
+    # Legacy panels already contain one row per parent. New panels provide
+    # hashed score-side identities; choose the lowest blind ID before scoring.
+    original_n = len(ids)
+    if spec.get("require_parent") or any("parent_inchikey" in preds[i] for i in ids):
+        import re
+        parents = {}
+        for i in ids:
+            key = preds[i].get("parent_inchikey", "")
+            if not re.fullmatch(r"[A-Z]{14}-[A-Z]{10}-[A-Z]", key):
+                raise ValueError("Invalid parent InChIKey")
+            first = parents.setdefault(key, i)
+            if any(truth[i][field] != truth[first][field] for field in ("active", "scaffold")):
+                raise ValueError("Conflicting parent observations")
+        ids = list(parents.values())
     if any(truth[i]["active"] not in {"0", "1"} or not truth[i]["scaffold"] for i in ids):
         raise ValueError("Every parent requires a binary measured label and a scaffold group")
     y = np.array([int(truth[i]["active"]) for i in ids], dtype=int)
@@ -110,7 +124,7 @@ def _panel(root, spec):
         m = rank.metrics(y, unit)
         budget_order = rank.order[:m["k"]]
         scored_at_cutoff = rank.scored[:m["k"]]
-        m.update(scored=rank.coverage, unscored=len(ids)-rank.coverage,
+        m.update(ranking=[ids[j] for j in rank.order], scored=rank.coverage, unscored=len(ids)-rank.coverage,
                  top_ids=[ids[j] for j in budget_order[scored_at_cutoff]],
                  unfilled_budget=m["k"] - int(scored_at_cutoff.sum()),
                  random_tail=float(hypergeom.sf(m["hits"]-1, len(ids), int(y.sum()), m["k"])),
@@ -129,7 +143,7 @@ def _panel(root, spec):
                           | {bid for role in actual.values() for bid in role["ids"]})
     public_fields = ("active", "chembl_id", "assay_id", "doi", "standard_type", "standard_relation",
                      "standard_value", "standard_units", "measurements")
-    result = dict(name=spec["name"], n=len(ids), actives=int(y.sum()), prevalence=float(y.mean()),
+    result = dict(name=spec["name"], duplicates=original_n-len(ids), n=len(ids), actives=int(y.sum()), prevalence=float(y.mean()),
                   scaffold_groups=len(groups), methods=base, native_shortlists=actual,
                   shortlisted_measurements={i: {k: truth[i][k] for k in public_fields if k in truth[i]}
                                             for i in selected_ids})
@@ -171,7 +185,7 @@ def evaluate(root, manifest, *, samples=2000, seed=20261203):
                 break
             for name in methods:
                 m = ranks[name].metrics(y,w)
-                per_method[name].append([m["ef10"],m["ap"]])
+                per_method[name].append([m["ef10"],m["ap"],m["roc_auc"],m["hit_rate"]])
         else:
             for name in methods:
                 draws[name].append(np.mean(per_method[name],axis=0))
@@ -188,6 +202,16 @@ def evaluate(root, manifest, *, samples=2000, seed=20261203):
             x = np.asarray(draws[name])
             means["ef10_ci95"] = interval(x[:,0])
             means["delta_ap_vs_vina_ci95"] = interval(x[:,1] - np.asarray(draws["vina"])[:,1])
+        means["paired"] = {}
+        for col, metric in enumerate(("ef10", "ap", "roc_auc", "hit_rate")):
+            value = float(np.mean([p["methods"][name][metric] for p in panels]))
+            means[metric] = value
+            means[metric+"_ci95"] = interval(x[:,col]) if usable else None
+            for comparator in sorted(methods - {name}):
+                baseline = float(np.mean([p["methods"][comparator][metric] for p in panels]))
+                means["paired"].setdefault(comparator, {})[metric] = {
+                    "delta": value - baseline,
+                    "ci95": interval(x[:,col] - np.asarray(draws[comparator])[:,col]) if usable else None}
         result["macro"][name] = means
     phase = manifest.get("phase", "unspecified")
     decision_method = "revision" if next(iter(revisions)) else "zvss"
@@ -202,7 +226,23 @@ def main(argv=None):
     parser.add_argument("--output",type=Path,required=True)
     args = parser.parse_args(argv)
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-    result = evaluate(args.manifest.resolve().parent,manifest)
+    from . import CODE_VERSION
+    table = args.output.with_suffix(".ranks.csv")
+    if args.output.exists() or table.exists() or table == args.output:
+        raise FileExistsError("Choose a new JSON and ranking table destination")
+    result = evaluate(args.manifest.resolve().parent, manifest,
+                      samples=manifest.get("samples", 2000), seed=manifest.get("seed", 20261203))
+    result["versions"] = {"zvss_evaluator": CODE_VERSION,
+                          "vina": manifest.get("vina_version", "unverified"),
+                          "zvss_scoring": manifest.get("zvss_version", "unverified")}
+    with table.open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["panel","method","rank","blind_id","scored"])
+        for panel in result["panels"]:
+            for method, values in sorted(panel["methods"].items()):
+                for rank, bid in enumerate(values["ranking"], 1):
+                    writer.writerow([panel["name"],method,rank,bid,int(rank <= values["scored"])])
+    result["ranking_sha256"] = hashlib.sha256(table.read_bytes()).hexdigest()
     result["input_locks"] = manifest
     result["manifest_sha256"] = hashlib.sha256(args.manifest.read_bytes()).hexdigest()
     result["evaluator_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()

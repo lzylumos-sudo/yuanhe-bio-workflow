@@ -74,3 +74,28 @@ def test_crystal_control_preserves_frame_and_equivalent_atoms(tmp_path):
     result = assess(ref_path, poses)
     assert result["top1_rmsd_A"] == pytest.approx(3, abs=1e-4)
     assert result["best_rmsd_A"] == pytest.approx(0, abs=1e-4) and result["best_mode"] == 2
+
+
+def test_parent_collapse_and_paired_intervals(tmp_path):
+    ids = [f"b{i:02d}" for i in range(21)]
+    pred = tmp_path/"pred.csv"
+    truth = tmp_path/"truth.csv"
+    with pred.open("w",newline="") as a, truth.open("w",newline="") as b:
+        w, y = csv.writer(a), csv.writer(b)
+        w.writerow(["blind_id","parent_inchikey","vina_best","heavy_atoms","zvss_tier","zvss_evidence","reference_similarity"])
+        y.writerow(["blind_id","active","scaffold"])
+        for i, bid in enumerate(ids):
+            j = i % 20
+            key = chr(65+j)*14 + "-ABCDEFGHIJ-A"
+            w.writerow([bid,key,-j,10,"B",j if j!=19 else "",j/20])
+            y.writerow([bid,j%2,str(j)])
+    panel = dict(name="synthetic", scores=pred.name, labels=truth.name,
+                 scores_sha256=hashlib.sha256(pred.read_bytes()).hexdigest(),
+                 labels_sha256=hashlib.sha256(truth.read_bytes()).hexdigest())
+    report = evaluate(tmp_path,{"panels":[panel]},samples=150)
+    row = report["panels"][0]
+    assert (row["n"],row["duplicates"]) == (20,1)
+    assert row["methods"]["zvss"]["ranking"][-1] == "b19"
+    assert row["methods"]["zvss"]["k"] == 2
+    assert row["methods"]["vina"]["ef10"] == 1
+    assert report["macro"]["vina"]["paired"]["reference_similarity"]["ap"]["ci95"] == [0,0]
