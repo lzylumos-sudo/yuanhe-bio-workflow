@@ -1,0 +1,70 @@
+{
+  "receptors": {
+    "3uon": {
+      "A": {
+        "observed": 278,
+        "mutations": [],
+        "contacts": [
+          103,
+          104,
+          107,
+          108,
+          111,
+          155,
+          181,
+          187,
+          190,
+          191,
+          194,
+          195,
+          400,
+          403,
+          404,
+          407,
+          426,
+          429,
+          430
+        ],
+        "unmapped_contacts": [],
+        "ligand_atoms": 25
+      }
+    },
+    "4n6h": {
+      "A": {
+        "observed": 303,
+        "mutations": [
+          [
+            "P37S",
+            25.721
+          ]
+        ],
+        "contacts": [
+          128,
+          129,
+          132,
+          214,
+          217,
+          274,
+          277,
+          278,
+          281,
+          284,
+          285,
+          300,
+          303,
+          304,
+          307,
+          308
+        ],
+        "unmapped_contacts": [],
+        "ligand_atoms": 31
+      }
+    }
+  },
+  "hashes": {
+    "3uon.cif": "a9fb3ebb0e66ef852261dc6d45bc2bc06f068c3c391045b1b5da820c7fcb2776",
+    "P08172.fasta": "a4d941eeb4a36b0436f3ea20836ae10dd003c41a25c239226c38dfa08bb7e5b0",
+    "4n6h.cif": "880853ab40d2612a6c23af321d8c8cb836425544daaae2e9d745049738ff53e8",
+    "P41143.fasta": "5d275ea8565ba5ffc6fce96ba8121772f2bfe72e8bd11012e23b20b3c8d5a8ee"
+  }
+}
