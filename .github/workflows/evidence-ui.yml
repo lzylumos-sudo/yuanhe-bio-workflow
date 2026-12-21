@@ -23,7 +23,14 @@ jobs:
           python -m venv "$RUNNER_TEMP/yuanhe-pymol"
           "$RUNNER_TEMP/yuanhe-pymol/bin/python" -m pip install -r deployment/pymol-runtime-requirements.txt
           "$RUNNER_TEMP/yuanhe-pymol/bin/python" -m pip check
-          sudo apt-get update
+          # Both GROMACS and Playwright use Ubuntu packages. An unrelated
+          # third-party index can fail apt update before either is installed.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          apt_conf=/etc/apt/apt.conf.d/99yuanhe-ubuntu-only
+          test ! -e "$apt_conf"
+          trap 'sudo rm -f "$apt_conf"' EXIT
+          printf '%s\n' 'Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";' 'Dir::Etc::sourceparts "-";' | sudo tee "$apt_conf" >/dev/null
+          sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y gromacs libcairo2
           npm install --prefix "$RUNNER_TEMP/yuanhe-ui" --no-save playwright@1.62.1
           node "$RUNNER_TEMP/yuanhe-ui/node_modules/playwright/cli.js" install --with-deps chromium
