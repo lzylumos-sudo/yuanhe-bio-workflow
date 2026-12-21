@@ -1,0 +1,634 @@
+{
+  "schema": "yuanhe.blind-activity/1",
+  "panels": [
+    {
+      "name": "A2A_DEV",
+      "duplicates": 0,
+      "n": 29,
+      "actives": 10,
+      "prevalence": 0.3448275862068966,
+      "scaffold_groups": 8,
+      "methods": {
+        "vina": {
+          "k": 3,
+          "hits": 1,
+          "unscored_in_top": 0,
+          "hit_rate": 0.3333333333333333,
+          "ef10": 0.9666666666666667,
+          "ap": 0.4834278711484594,
+          "roc_auc": 0.6789473684210526,
+          "ranking": [
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "BCA6979F615CE9483",
+            "B2787EF3D3DA6DFDF",
+            "B508E0E6406C746E3",
+            "BE63DCDC1B7FF73FB",
+            "B56C6647403E041BC",
+            "BCDEF4095C5099872",
+            "BD6E49D1C610BE076",
+            "BA1C78B37053EE197",
+            "B2974D071F7775C3B",
+            "B0811479E6FE0F5CE",
+            "BDE929CD7557A42E6",
+            "BDCA8456ACA00E76E",
+            "B4766CE48ECEF15F5",
+            "BE152F92A5AB0D6CB",
+            "B8EC15D6A087D05CD",
+            "B4422DEAE23314925",
+            "BFCB7FB49AE21C3EE",
+            "BDE3EAB38DD07D0BF",
+            "BF0712028BD3BD812",
+            "BC587712FD6AE381B",
+            "B378EAF84E58A85E5",
+            "B5FDD59A0CE343778",
+            "BE6E7289FCEB5E15E",
+            "B10F57AB442038603",
+            "B6A4E1B69C6272494",
+            "B49AEEE185FF1B0F4",
+            "B06D2238511FEC238"
+          ],
+          "scored": 29,
+          "unscored": 0,
+          "top_ids": [
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "BCA6979F615CE9483"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.7348111658456487,
+          "random_tail_at_selected_size": 0.7348111658456487
+        },
+        "vina_efficiency": {
+          "k": 3,
+          "hits": 1,
+          "unscored_in_top": 0,
+          "hit_rate": 0.3333333333333333,
+          "ef10": 0.9666666666666667,
+          "ap": 0.35199414715719063,
+          "roc_auc": 0.45263157894736844,
+          "ranking": [
+            "B49AEEE185FF1B0F4",
+            "B6A4E1B69C6272494",
+            "B0811479E6FE0F5CE",
+            "BEA85336757BC8AED",
+            "B4766CE48ECEF15F5",
+            "BCA6979F615CE9483",
+            "BE6E7289FCEB5E15E",
+            "B10F57AB442038603",
+            "BE63DCDC1B7FF73FB",
+            "B56C6647403E041BC",
+            "BD6E49D1C610BE076",
+            "B2974D071F7775C3B",
+            "BDE929CD7557A42E6",
+            "B4422DEAE23314925",
+            "BE152F92A5AB0D6CB",
+            "B8EC15D6A087D05CD",
+            "BFCB7FB49AE21C3EE",
+            "BF0712028BD3BD812",
+            "BC587712FD6AE381B",
+            "B378EAF84E58A85E5",
+            "B2787EF3D3DA6DFDF",
+            "B5FDD59A0CE343778",
+            "BDE3EAB38DD07D0BF",
+            "BCDEF4095C5099872",
+            "BE9E2EC9358077170",
+            "BA1C78B37053EE197",
+            "B508E0E6406C746E3",
+            "BDCA8456ACA00E76E",
+            "B06D2238511FEC238"
+          ],
+          "scored": 29,
+          "unscored": 0,
+          "top_ids": [
+            "B49AEEE185FF1B0F4",
+            "B6A4E1B69C6272494",
+            "B0811479E6FE0F5CE"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.7348111658456487,
+          "random_tail_at_selected_size": 0.7348111658456487
+        },
+        "reference_similarity": {
+          "k": 3,
+          "hits": 1,
+          "unscored_in_top": 0,
+          "hit_rate": 0.3333333333333333,
+          "ef10": 0.9666666666666667,
+          "ap": 0.617390289449113,
+          "roc_auc": 0.7763157894736842,
+          "ranking": [
+            "BE63DCDC1B7FF73FB",
+            "B6A4E1B69C6272494",
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "B56C6647403E041BC",
+            "B0811479E6FE0F5CE",
+            "B2787EF3D3DA6DFDF",
+            "B8EC15D6A087D05CD",
+            "BDE3EAB38DD07D0BF",
+            "B4422DEAE23314925",
+            "B2974D071F7775C3B",
+            "BCDEF4095C5099872",
+            "B508E0E6406C746E3",
+            "BCA6979F615CE9483",
+            "BDCA8456ACA00E76E",
+            "BE152F92A5AB0D6CB",
+            "BF0712028BD3BD812",
+            "BA1C78B37053EE197",
+            "BDE929CD7557A42E6",
+            "BE6E7289FCEB5E15E",
+            "B06D2238511FEC238",
+            "B49AEEE185FF1B0F4",
+            "BC587712FD6AE381B",
+            "B4766CE48ECEF15F5",
+            "BD6E49D1C610BE076",
+            "B5FDD59A0CE343778",
+            "B378EAF84E58A85E5",
+            "BFCB7FB49AE21C3EE",
+            "B10F57AB442038603"
+          ],
+          "scored": 29,
+          "unscored": 0,
+          "top_ids": [
+            "BE63DCDC1B7FF73FB",
+            "B6A4E1B69C6272494",
+            "BE9E2EC9358077170"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.7348111658456487,
+          "random_tail_at_selected_size": 0.7348111658456487
+        },
+        "zvss": {
+          "k": 3,
+          "hits": 1,
+          "unscored_in_top": 0,
+          "hit_rate": 0.3333333333333333,
+          "ef10": 0.9666666666666667,
+          "ap": 0.5016883116883116,
+          "roc_auc": 0.7157894736842105,
+          "ranking": [
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "BCA6979F615CE9483",
+            "B508E0E6406C746E3",
+            "B2787EF3D3DA6DFDF",
+            "BCDEF4095C5099872",
+            "B0811479E6FE0F5CE",
+            "BD6E49D1C610BE076",
+            "BDCA8456ACA00E76E",
+            "BE63DCDC1B7FF73FB",
+            "BA1C78B37053EE197",
+            "B2974D071F7775C3B",
+            "B4766CE48ECEF15F5",
+            "B8EC15D6A087D05CD",
+            "BDE929CD7557A42E6",
+            "BE152F92A5AB0D6CB",
+            "B4422DEAE23314925",
+            "BDE3EAB38DD07D0BF",
+            "BFCB7FB49AE21C3EE",
+            "BF0712028BD3BD812",
+            "B56C6647403E041BC",
+            "B378EAF84E58A85E5",
+            "B49AEEE185FF1B0F4",
+            "BC587712FD6AE381B",
+            "B5FDD59A0CE343778",
+            "BE6E7289FCEB5E15E",
+            "B10F57AB442038603",
+            "B6A4E1B69C6272494",
+            "B06D2238511FEC238"
+          ],
+          "scored": 29,
+          "unscored": 0,
+          "top_ids": [
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "BCA6979F615CE9483"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.7348111658456487,
+          "random_tail_at_selected_size": 0.7348111658456487
+        }
+      },
+      "native_shortlists": {
+        "primary": {
+          "selected": 0,
+          "hits": 0,
+          "ids": [],
+          "hit_rate": null,
+          "vina_hits_at_same_size": 0
+        },
+        "preliminary": {
+          "selected": 2,
+          "hits": 0,
+          "ids": [
+            "BCA6979F615CE9483",
+            "BE9E2EC9358077170"
+          ],
+          "hit_rate": 0.0,
+          "vina_hits_at_same_size": 1
+        },
+        "exploratory": {
+          "selected": 1,
+          "hits": 1,
+          "ids": [
+            "BEA85336757BC8AED"
+          ],
+          "hit_rate": 1.0,
+          "vina_hits_at_same_size": 0
+        }
+      },
+      "shortlisted_measurements": {
+        "B0811479E6FE0F5CE": {
+          "active": "1",
+          "chembl_id": "CHEMBL4080925",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "10",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059293\",\"chembl_id\":\"CHEMBL4080925\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"10\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381857889\",\"pubchem_cids\":\"137645728\",\"pubchem_result_tag\":\"26\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "B49AEEE185FF1B0F4": {
+          "active": "0",
+          "chembl_id": "CHEMBL4080233",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": ">",
+          "standard_value": "30000",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059268\",\"chembl_id\":\"CHEMBL4080233\",\"standard_type\":\"Ki\",\"standard_relation\":\">\",\"standard_value\":\"30000\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381859917\",\"pubchem_cids\":\"137647102\",\"pubchem_result_tag\":\"28\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "B6A4E1B69C6272494": {
+          "active": "0",
+          "chembl_id": "CHEMBL4097464",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "1319",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059288\",\"chembl_id\":\"CHEMBL4097464\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"1319\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381883301\",\"pubchem_cids\":\"137659204\",\"pubchem_result_tag\":\"38\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "BCA6979F615CE9483": {
+          "active": "0",
+          "chembl_id": "CHEMBL4059695",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "4066",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059255\",\"chembl_id\":\"CHEMBL4059695\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"4066\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381843934\",\"pubchem_cids\":\"137636323\",\"pubchem_result_tag\":\"10\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "BE63DCDC1B7FF73FB": {
+          "active": "1",
+          "chembl_id": "CHEMBL4081800",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "45",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059280\",\"chembl_id\":\"CHEMBL4081800\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"45\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381861403\",\"pubchem_cids\":\"137648111\",\"pubchem_result_tag\":\"29\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "BE9E2EC9358077170": {
+          "active": "0",
+          "chembl_id": "CHEMBL4098310",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": ">",
+          "standard_value": "30000",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059277\",\"chembl_id\":\"CHEMBL4098310\",\"standard_type\":\"Ki\",\"standard_relation\":\">\",\"standard_value\":\"30000\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381887152\",\"pubchem_cids\":\"137661811\",\"pubchem_result_tag\":\"42\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "BEA85336757BC8AED": {
+          "active": "1",
+          "chembl_id": "CHEMBL4068548",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "3.5",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059281\",\"chembl_id\":\"CHEMBL4068548\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"3.5\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381838822\",\"pubchem_cids\":\"137632925\",\"pubchem_result_tag\":\"5\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        }
+      }
+    }
+  ],
+  "macro": {
+    "reference_similarity": {
+      "ef10": 0.9666666666666667,
+      "ap": 0.617390289449113,
+      "roc_auc": 0.7763157894736842,
+      "delta_ap_vs_vina": 0.13396241830065359,
+      "ef10_ci95": null,
+      "delta_ap_vs_vina_ci95": null,
+      "paired": {
+        "vina": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.13396241830065359,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.09736842105263155,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "vina_efficiency": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.2653961422919224,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.32368421052631574,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "zvss": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.11570197776080138,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.06052631578947365,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        }
+      },
+      "ap_ci95": null,
+      "roc_auc_ci95": null,
+      "hit_rate": 0.3333333333333333,
+      "hit_rate_ci95": null
+    },
+    "vina": {
+      "ef10": 0.9666666666666667,
+      "ap": 0.4834278711484594,
+      "roc_auc": 0.6789473684210526,
+      "delta_ap_vs_vina": 0.0,
+      "ef10_ci95": null,
+      "delta_ap_vs_vina_ci95": null,
+      "paired": {
+        "reference_similarity": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.13396241830065359,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.09736842105263155,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "vina_efficiency": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.1314337239912688,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.2263157894736842,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "zvss": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.018260440539852207,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.0368421052631579,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        }
+      },
+      "ap_ci95": null,
+      "roc_auc_ci95": null,
+      "hit_rate": 0.3333333333333333,
+      "hit_rate_ci95": null
+    },
+    "vina_efficiency": {
+      "ef10": 0.9666666666666667,
+      "ap": 0.35199414715719063,
+      "roc_auc": 0.45263157894736844,
+      "delta_ap_vs_vina": -0.1314337239912688,
+      "ef10_ci95": null,
+      "delta_ap_vs_vina_ci95": null,
+      "paired": {
+        "reference_similarity": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.2653961422919224,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.32368421052631574,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "vina": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.1314337239912688,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.2263157894736842,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "zvss": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.149694164531121,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.2631578947368421,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        }
+      },
+      "ap_ci95": null,
+      "roc_auc_ci95": null,
+      "hit_rate": 0.3333333333333333,
+      "hit_rate_ci95": null
+    },
+    "zvss": {
+      "ef10": 0.9666666666666667,
+      "ap": 0.5016883116883116,
+      "roc_auc": 0.7157894736842105,
+      "delta_ap_vs_vina": 0.018260440539852207,
+      "ef10_ci95": null,
+      "delta_ap_vs_vina_ci95": null,
+      "paired": {
+        "reference_similarity": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.11570197776080138,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.06052631578947365,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "vina": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.018260440539852207,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.0368421052631579,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "vina_efficiency": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.149694164531121,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.2631578947368421,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        }
+      },
+      "ap_ci95": null,
+      "roc_auc_ci95": null,
+      "hit_rate": 0.3333333333333333,
+      "hit_rate_ci95": null
+    }
+  },
+  "bootstrap": {
+    "unit": "scaffold within assay; equal assay weights",
+    "requested": 2000,
+    "seed": 20261203,
+    "valid": 1295,
+    "intervals_available": false
+  },
+  "decision": {
+    "phase": "development",
+    "method": "zvss",
+    "enrichment_supported": false,
+    "increment_over_vina_supported": false,
+    "use_revision_for_confirmation": true
+  },
+  "versions": {
+    "zvss_evaluator": "0.11.0-dev.4",
+    "vina": "1.2.7",
+    "zvss_scoring": "0.11.0-dev.4"
+  },
+  "ranking_sha256": "7f421f5a5249e0b94335c9ad391c5d31495e375667c469a9a75a00a35c6db446",
+  "input_locks": {
+    "phase": "development",
+    "panels": [
+      {
+        "name": "A2A_DEV",
+        "scores": "parents.csv",
+        "scores_sha256": "d2a5f75a41ea068fc8d4cc5275c4cb37cf7590f3e61e9e83bf6385d63f7fa791",
+        "labels": "../repo/00_workbench/public_blind/sealed/DEV.csv",
+        "labels_sha256": "8ccd07c32242104196d74339e69b7d20e95e841a163866ab3d8b5ece0a90639c",
+        "require_parent": true
+      }
+    ],
+    "vina_version": "1.2.7",
+    "zvss_version": "0.11.0-dev.4",
+    "frozen_sha256": "61207629414b92c4c15761884a47e012e7685c64107ebbdbb505b70e25f6f1fc"
+  },
+  "manifest_sha256": "3966cf0ad5b49f26eea6ce7e10e59630a09d63998c01b178ca99e1b05b8997c6",
+  "evaluator_sha256": "14ef0c3d7738902e46b3baafc719eea7c763279594d023cf31609f698be2756b"
+}

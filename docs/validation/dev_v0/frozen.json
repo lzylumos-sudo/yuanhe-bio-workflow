@@ -1,0 +1,34 @@
+{
+  "preregistration": {
+    "source": {
+      "worker_sha256": "e19931a537833de7eef8dc7949c082efb3f5143bf798881a5b2d80107f475e2e",
+      "protocol_sha256": "c5f2f88398cd66af9c163d00b497443c26b3d15c1ffae617a50ac3f5ab478a30",
+      "commit": "43325ce2d89aa518cb8ee112a63e6bff3d21d4f3"
+    },
+    "strategy": "stock",
+    "study": "Development only",
+    "catalog_sha256": "c6f83f21d03ea0675aac13b6fad54dd35d7a891776226bb83d957901387b7127",
+    "protocol": "6e782e31b641d8e96c1a5bfd52e4c42c6daf2aff3d0d03db98efe6e9e16d2775"
+  },
+  "protocol_sha256": "c5f2f88398cd66af9c163d00b497443c26b3d15c1ffae617a50ac3f5ab478a30",
+  "runner_sha256": "e19931a537833de7eef8dc7949c082efb3f5143bf798881a5b2d80107f475e2e",
+  "commit": "43325ce2d89aa518cb8ee112a63e6bff3d21d4f3",
+  "vina_binary_sha256": "f31f774f723bba7bbe6e9d1c47577020eea9a8da16424284c043d22593570644",
+  "rdkit": "2024.09.6",
+  "rows": 29,
+  "workers": 8,
+  "input_sha256": {
+    "ligands.csv": "9fa45744a2172d8e6e36c11d0dbd31378d45aa741989ea7c84969c5f1c0ce17d",
+    "target.json": "18e7e1380e1ee54798332309abe7b89c4f917659fee4d0d47bf7d0340f9e72e6",
+    "reference.sdf": "abf9a6b95c5f407e1aca02977dd5fdc920652302acf63cb0237d1d3e6d14bf78",
+    "receptor.pdb": "5e4b2fd814abb70a9de05edf5afb6999ce29f835af8f890f51672eb991177435",
+    "opm_reference.pdb": "3318c50a4115e7ef10b3fbfd00a450a2180e873a9d7fc5ff8c56418c45d9549f",
+    "prepared_receptor.pdb": "8e15065d5367ce019c8263cd85088be1c8d1bf699f14380ab52b2e37b46aa31c",
+    "prepared_receptor.pdbqt": "1a33607f2557a836154ff7a3c2341bfadafa0c903d0f98418b4eb8b6486ab95a",
+    "receptor_preparation.json": "e2d8d550a1ec19440241a6a728026105f7a33b316f0736ab99609834305a9a9e",
+    "P29274.fasta": "fa327e00c2245b9aa5aa65816f078bdd5664de1531fb8404c2b5f60d8e96f239",
+    "4eiy_updated.cif": "0bcc4974186b2bdbc16d5b79f18430803c5c28aca1f8f390d7ed5258a25a350b",
+    "sequence_reference.json": "7c775c6bbe228666e61981e97cdf04799e8f91bac06ff9539eec5d519afaffc1"
+  },
+  "used_receptor_pdbqt_sha256": "1a33607f2557a836154ff7a3c2341bfadafa0c903d0f98418b4eb8b6486ab95a"
+}

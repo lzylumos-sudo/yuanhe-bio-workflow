@@ -1,0 +1,82 @@
+{
+  "2RH1.cif": {
+    "url": "https://www.ebi.ac.uk/pdbe/entry-files/download/2rh1.cif",
+    "sha256": "d6ea480f35d461bccda41a1410b9bc0718444e6de5af58405a580071b606b171"
+  },
+  "3HS4.cif": {
+    "url": "https://www.ebi.ac.uk/pdbe/entry-files/download/3hs4.cif",
+    "sha256": "84e006ac301979de150f351fdc235a97ba73bffec8514dfe6c96447517da91d6"
+  },
+  "assay3100637.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/assay/CHEMBL3100637.json",
+    "sha256": "8cd716b58e2f730fe558d6c94e4f758b074948df7556190eafe74f0a33ec740d"
+  },
+  "assay3269990.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/assay/CHEMBL3269990.json",
+    "sha256": "8e816d0c014fe3bc73e0624e22259bb3da059c95ae31839c0632294c14196843"
+  },
+  "assay5104289.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/assay/CHEMBL5104289.json",
+    "sha256": "cdf6663c35e6d34ba029869804f775642eff5963cea11bf2ac9af562351429f4"
+  },
+  "CHEMBL2050.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=0",
+    "sha256": "46704ee6deeb2618c871061a49ae83b341138305ae47bbe6ae45c2a81f111820"
+  },
+  "CHEMBL2051.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=1000",
+    "sha256": "7e3cb1faa27a433cdc136c81c04cea608e1bbd084a1f5dee589dd1bc7980e46a"
+  },
+  "CHEMBL20510.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=10000",
+    "sha256": "66c147d0b0ff2f384219041c6ad0b512126b6048118c48ad7723c971c8028f4a"
+  },
+  "CHEMBL20511.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=11000",
+    "sha256": "c2dec3bc8de4cd70565b7b6eb776888592827855403141e3b87082f5deaf3589"
+  },
+  "CHEMBL2052.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=2000",
+    "sha256": "e17938d1680850b4e65fa4aee74fc2c46ad3a41c192c2b06a8186c7ffa1a5d7c"
+  },
+  "CHEMBL2053.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=3000",
+    "sha256": "b62256518d664e9a0a181e0f71d793d2df9fc3acc8feb81ece89ec507121305c"
+  },
+  "CHEMBL2054.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=4000",
+    "sha256": "f3b4db508a9fdc17f06cbf85049ce77904dbf3aa06f539fb1486e5212dd74076"
+  },
+  "CHEMBL2055.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=5000",
+    "sha256": "f20277338d4c1301f3bd18ae04c2a8aefcf226ecaaa81d3e0ade42616d0c02ba"
+  },
+  "CHEMBL2056.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=6000",
+    "sha256": "784fceaac33a3e26c87e9e459af29ccb92310644964666491dee3772bd50e0cd"
+  },
+  "CHEMBL2057.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=7000",
+    "sha256": "2ef2f8221aa2e796ccc967fb0b364c119067f7424bd18e2e440622cb5dbb86bc"
+  },
+  "CHEMBL2058.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=8000",
+    "sha256": "5b06092b873098b4c64ef04e435033b15aa9f7bc1a7787adb87f3ef56eb9b490"
+  },
+  "CHEMBL2059.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL205&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=9000",
+    "sha256": "54687f972cf3a8c7d5ce70d627190ec1f34400cd246bd60121aaa461a2e74995"
+  },
+  "CHEMBL2100.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL210&standard_type=Ki&assay_type=B&standard_units=nM&standard_relation=%3D&limit=1000&only=activity_id,assay_chembl_id,canonical_smiles,standard_value,document_chembl_id,data_validity_comment,molecule_chembl_id&offset=0",
+    "sha256": "775b8ce3d99a68818aaea4246d5e0f3e749f51e453afb308c02187717ce0ee47"
+  },
+  "P00918.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/target.json?target_components__accession=P00918&target_type=SINGLE%20PROTEIN",
+    "sha256": "de46ac5544ae102d3f7c0a639c373842e823c27ab89f5b82c8c72914fd0e7f85"
+  },
+  "P07550.json": {
+    "url": "https://www.ebi.ac.uk/chembl/api/data/target.json?target_components__accession=P07550&target_type=SINGLE%20PROTEIN",
+    "sha256": "c94cf92f969981838cef15ab0d6a8962aa5f8fcb60a7c4a7634d9ce1c7fa9885"
+  }
+}
