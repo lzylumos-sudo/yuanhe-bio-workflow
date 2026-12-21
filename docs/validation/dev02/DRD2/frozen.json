@@ -1,0 +1,33 @@
+{
+  "preregistration": {
+    "source": {
+      "worker_sha256": "e19931a537833de7eef8dc7949c082efb3f5143bf798881a5b2d80107f475e2e",
+      "protocol_sha256": "c5f2f88398cd66af9c163d00b497443c26b3d15c1ffae617a50ac3f5ab478a30",
+      "commit": "1e119c5b9605797ade990f1c1c03b01cb1551bbe"
+    },
+    "strategy": "stock",
+    "study": "development",
+    "freeze": "71d03372437741d9681e8bdcc207bba3fc86464af5aa40f8e59d1909d1092bd4"
+  },
+  "protocol_sha256": "c5f2f88398cd66af9c163d00b497443c26b3d15c1ffae617a50ac3f5ab478a30",
+  "runner_sha256": "e19931a537833de7eef8dc7949c082efb3f5143bf798881a5b2d80107f475e2e",
+  "commit": "1e119c5b9605797ade990f1c1c03b01cb1551bbe",
+  "vina_binary_sha256": "f31f774f723bba7bbe6e9d1c47577020eea9a8da16424284c043d22593570644",
+  "rdkit": "2026.03.1",
+  "rows": 23,
+  "workers": 8,
+  "input_sha256": {
+    "ligands.csv": "e89b98312675a551c0d7e8860bbbe9125996c75ae5445259c65cddbb15eb103c",
+    "target.json": "64f4c451fbe1fc9ed7d15719eb8daf77ffa2201b6695bdc0814e108cf892b785",
+    "reference.sdf": "585e0f13938f6e19b8e8288922488a91ce96a0573d10438e765a8ae2b0221bb8",
+    "receptor.pdb": "5525bebe891c2c6fa2b5998d4eca988a48156fba8ef95714ab0351eec21f4921",
+    "opm_reference.pdb": "7a6574faef7c339cf1aaa3dae83fa23678399cc65ef99be23441945c7c3625d4",
+    "prepared_receptor.pdb": "6df18b3cc9af5f2714ee18be7461c934fdb3ef41f5b81e3aaf13182049774dac",
+    "prepared_receptor.pdbqt": "c60d7bc494726f89ab5a712f3003df50b40424192d7349be512a567efffd9c6d",
+    "receptor_preparation.json": "ccc1ae7557543176d40b18c5016b7d68a30db7f0dd43bdace593e20a0e333bc6",
+    "P14416.fasta": "5d546728e397004cb697ca1a718164eb458fa8a3b5b145ab56e3afe8b9b96eff",
+    "7jvr_updated.cif": "2dc5f652be5789889935107f9a133fbcc07fa86f5ed3fb7482966c4ee3e1b16f",
+    "sequence_reference.json": "02ac97f4635341b6a3ebd4eda104baefa1a3e41e67543ba125d4b82adec1b670"
+  },
+  "used_receptor_pdbqt_sha256": "c60d7bc494726f89ab5a712f3003df50b40424192d7349be512a567efffd9c6d"
+}

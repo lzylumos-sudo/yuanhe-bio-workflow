@@ -1,0 +1,32 @@
+{
+  "phase": "development",
+  "panels": [
+    {
+      "name": "A2A_DEV",
+      "scores": "a2a.csv",
+      "scores_sha256": "d2a5f75a41ea068fc8d4cc5275c4cb37cf7590f3e61e9e83bf6385d63f7fa791",
+      "labels": "a2a_truth.csv",
+      "labels_sha256": "8ccd07c32242104196d74339e69b7d20e95e841a163866ab3d8b5ece0a90639c",
+      "require_parent": true
+    },
+    {
+      "name": "DRD3",
+      "scores": "DRD3/parents.csv",
+      "scores_sha256": "9347c09353285d35333f3dd07c681309e1b5cdb36c0222500d2f2c1c7f0a7473",
+      "labels": "DRD3/truth.csv",
+      "labels_sha256": "f32a061d752135a2f27f1c897577a654ac514f9cb3f8358fd5ebc63752717208",
+      "require_parent": true
+    },
+    {
+      "name": "DRD2",
+      "scores": "DRD2/parents.csv",
+      "scores_sha256": "565fafd273da4d53517fd55298de7f7562af39ea1bfccb05dfa267d29df821c4",
+      "labels": "DRD2/truth.csv",
+      "labels_sha256": "ad758bc947506350b3c216a3a92652bc24b3213ba390e194e45d0a06e992157d",
+      "require_parent": true
+    }
+  ],
+  "vina_version": "1.2.7",
+  "zvss_version": "0.11.0-dev.4",
+  "frozen_sha256": "71d03372437741d9681e8bdcc207bba3fc86464af5aa40f8e59d1909d1092bd4"
+}

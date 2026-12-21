@@ -157,7 +157,12 @@ def _decision(method, vina, usable, phase, name):
     verdict = {"phase": phase, "method": name, "enrichment_supported": enrichment,
                "increment_over_vina_supported": increment}
     if phase == "development":
-        verdict["use_revision_for_confirmation"] = not (enrichment and increment)
+        # The preregistered development stop uses point estimates only.
+        # Confirmation support above still requires both confidence bounds.
+        stop = bool(method["ef10"] > 1 and method["ef10"] >= vina["ef10"]
+                    and method["delta_ap_vs_vina"] > 0)
+        verdict["development_target_met"] = stop
+        verdict["use_revision_for_confirmation"] = not stop
     return verdict
 
 

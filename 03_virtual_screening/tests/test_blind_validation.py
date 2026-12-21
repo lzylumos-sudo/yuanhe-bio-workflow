@@ -99,3 +99,13 @@ def test_parent_collapse_and_paired_intervals(tmp_path):
     assert row["methods"]["zvss"]["k"] == 2
     assert row["methods"]["vina"]["ef10"] == 1
     assert report["macro"]["vina"]["paired"]["reference_similarity"]["ap"]["ci95"] == [0,0]
+
+
+def test_development_stop_is_distinct_from_confirmation_support():
+    metric = {"ef10": 1.1, "delta_ap_vs_vina": 0.01}
+    result = _decision(metric, {"ef10": 1.1}, False, "development", "zvss")
+    assert result["development_target_met"] and not result["use_revision_for_confirmation"]
+    assert not result["enrichment_supported"] and not result["increment_over_vina_supported"]
+    for ef, gain, baseline in [(1, 0.1, 1), (1.1, 0, 1), (1.1, 0.1, 1.2)]:
+        row = {"ef10": ef, "delta_ap_vs_vina": gain}
+        assert not _decision(row, {"ef10": baseline}, False, "development", "zvss")["development_target_met"]

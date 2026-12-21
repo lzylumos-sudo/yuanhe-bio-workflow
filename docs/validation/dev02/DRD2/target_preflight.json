@@ -1,0 +1,26 @@
+{
+  "native_accession": "P14416",
+  "native_sequence_length": 443,
+  "fasta_sha256": "5d546728e397004cb697ca1a718164eb458fa8a3b5b145ab56e3afe8b9b96eff",
+  "sequence_sha256": "8c2b6e1477ff21093d6bdee1a4482a36b1024aaebbd4e968c54262742cefd3e0",
+  "sifts_mmcif_sha256": "2dc5f652be5789889935107f9a133fbcc07fa86f5ed3fb7482966c4ee3e1b16f",
+  "prepared_receptor_sha256": "6df18b3cc9af5f2714ee18be7461c934fdb3ef41f5b81e3aaf13182049774dac",
+  "mapped_observed_residues": 269,
+  "coordinate_matched_heavy_atoms": 2166,
+  "mapping_source": "sifts_pdbx_sifts_xref_db",
+  "mapping_summary": {
+    "pdb_id": "7JVR",
+    "chain": "R",
+    "source": "sifts_pdbx_sifts_xref_db",
+    "mapped_residues": 443,
+    "construct_residues": 588,
+    "mutations": 42,
+    "mismatches": 0,
+    "missing_native": 0,
+    "native_range": [
+      1,
+      443
+    ]
+  },
+  "allow_reference_network": false
+}

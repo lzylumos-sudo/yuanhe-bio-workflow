@@ -1,0 +1,26 @@
+{
+  "native_accession": "P35462",
+  "native_sequence_length": 400,
+  "fasta_sha256": "2b37abea6010a1f29b18114b019e543e194bf0b1283704aef3c7ddcf7d032c22",
+  "sequence_sha256": "0c28b2bbcd26288e922995658ec906ad6b2d7c80ca8acd4f6764079f94edb811",
+  "sifts_mmcif_sha256": "5d70ae55f2121cf956410e2facf560d8a7dd2345d4d0a2ad461b42fc4bb37d99",
+  "prepared_receptor_sha256": "5afe8bdc9ad09ae04ca5f1f3fd4c3b860da2a330dfc98bd61866198e6ab0c636",
+  "mapped_observed_residues": 272,
+  "coordinate_matched_heavy_atoms": 2129,
+  "mapping_source": "sifts_pdbx_sifts_xref_db",
+  "mapping_summary": {
+    "pdb_id": "7CMV",
+    "chain": "R",
+    "source": "sifts_pdbx_sifts_xref_db",
+    "mapped_residues": 400,
+    "construct_residues": 545,
+    "mutations": 42,
+    "mismatches": 1,
+    "missing_native": 0,
+    "native_range": [
+      1,
+      400
+    ]
+  },
+  "allow_reference_network": false
+}

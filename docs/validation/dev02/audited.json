@@ -1,0 +1,1215 @@
+{
+  "schema": "yuanhe.blind-activity/1",
+  "panels": [
+    {
+      "name": "A2A_DEV",
+      "duplicates": 0,
+      "n": 29,
+      "actives": 10,
+      "prevalence": 0.3448275862068966,
+      "scaffold_groups": 8,
+      "methods": {
+        "vina": {
+          "k": 3,
+          "hits": 1,
+          "unscored_in_top": 0,
+          "hit_rate": 0.3333333333333333,
+          "ef10": 0.9666666666666667,
+          "ap": 0.4834278711484594,
+          "roc_auc": 0.6789473684210526,
+          "ranking": [
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "BCA6979F615CE9483",
+            "B2787EF3D3DA6DFDF",
+            "B508E0E6406C746E3",
+            "BE63DCDC1B7FF73FB",
+            "B56C6647403E041BC",
+            "BCDEF4095C5099872",
+            "BD6E49D1C610BE076",
+            "BA1C78B37053EE197",
+            "B2974D071F7775C3B",
+            "B0811479E6FE0F5CE",
+            "BDE929CD7557A42E6",
+            "BDCA8456ACA00E76E",
+            "B4766CE48ECEF15F5",
+            "BE152F92A5AB0D6CB",
+            "B8EC15D6A087D05CD",
+            "B4422DEAE23314925",
+            "BFCB7FB49AE21C3EE",
+            "BDE3EAB38DD07D0BF",
+            "BF0712028BD3BD812",
+            "BC587712FD6AE381B",
+            "B378EAF84E58A85E5",
+            "B5FDD59A0CE343778",
+            "BE6E7289FCEB5E15E",
+            "B10F57AB442038603",
+            "B6A4E1B69C6272494",
+            "B49AEEE185FF1B0F4",
+            "B06D2238511FEC238"
+          ],
+          "scored": 29,
+          "unscored": 0,
+          "top_ids": [
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "BCA6979F615CE9483"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.7348111658456487,
+          "random_tail_at_selected_size": 0.7348111658456487
+        },
+        "vina_efficiency": {
+          "k": 3,
+          "hits": 1,
+          "unscored_in_top": 0,
+          "hit_rate": 0.3333333333333333,
+          "ef10": 0.9666666666666667,
+          "ap": 0.35199414715719063,
+          "roc_auc": 0.45263157894736844,
+          "ranking": [
+            "B49AEEE185FF1B0F4",
+            "B6A4E1B69C6272494",
+            "B0811479E6FE0F5CE",
+            "BEA85336757BC8AED",
+            "B4766CE48ECEF15F5",
+            "BCA6979F615CE9483",
+            "BE6E7289FCEB5E15E",
+            "B10F57AB442038603",
+            "BE63DCDC1B7FF73FB",
+            "B56C6647403E041BC",
+            "BD6E49D1C610BE076",
+            "B2974D071F7775C3B",
+            "BDE929CD7557A42E6",
+            "B4422DEAE23314925",
+            "BE152F92A5AB0D6CB",
+            "B8EC15D6A087D05CD",
+            "BFCB7FB49AE21C3EE",
+            "BF0712028BD3BD812",
+            "BC587712FD6AE381B",
+            "B378EAF84E58A85E5",
+            "B2787EF3D3DA6DFDF",
+            "B5FDD59A0CE343778",
+            "BDE3EAB38DD07D0BF",
+            "BCDEF4095C5099872",
+            "BE9E2EC9358077170",
+            "BA1C78B37053EE197",
+            "B508E0E6406C746E3",
+            "BDCA8456ACA00E76E",
+            "B06D2238511FEC238"
+          ],
+          "scored": 29,
+          "unscored": 0,
+          "top_ids": [
+            "B49AEEE185FF1B0F4",
+            "B6A4E1B69C6272494",
+            "B0811479E6FE0F5CE"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.7348111658456487,
+          "random_tail_at_selected_size": 0.7348111658456487
+        },
+        "reference_similarity": {
+          "k": 3,
+          "hits": 1,
+          "unscored_in_top": 0,
+          "hit_rate": 0.3333333333333333,
+          "ef10": 0.9666666666666667,
+          "ap": 0.617390289449113,
+          "roc_auc": 0.7763157894736842,
+          "ranking": [
+            "BE63DCDC1B7FF73FB",
+            "B6A4E1B69C6272494",
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "B56C6647403E041BC",
+            "B0811479E6FE0F5CE",
+            "B2787EF3D3DA6DFDF",
+            "B8EC15D6A087D05CD",
+            "BDE3EAB38DD07D0BF",
+            "B4422DEAE23314925",
+            "B2974D071F7775C3B",
+            "BCDEF4095C5099872",
+            "B508E0E6406C746E3",
+            "BCA6979F615CE9483",
+            "BDCA8456ACA00E76E",
+            "BE152F92A5AB0D6CB",
+            "BF0712028BD3BD812",
+            "BA1C78B37053EE197",
+            "BDE929CD7557A42E6",
+            "BE6E7289FCEB5E15E",
+            "B06D2238511FEC238",
+            "B49AEEE185FF1B0F4",
+            "BC587712FD6AE381B",
+            "B4766CE48ECEF15F5",
+            "BD6E49D1C610BE076",
+            "B5FDD59A0CE343778",
+            "B378EAF84E58A85E5",
+            "BFCB7FB49AE21C3EE",
+            "B10F57AB442038603"
+          ],
+          "scored": 29,
+          "unscored": 0,
+          "top_ids": [
+            "BE63DCDC1B7FF73FB",
+            "B6A4E1B69C6272494",
+            "BE9E2EC9358077170"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.7348111658456487,
+          "random_tail_at_selected_size": 0.7348111658456487
+        },
+        "zvss": {
+          "k": 3,
+          "hits": 1,
+          "unscored_in_top": 0,
+          "hit_rate": 0.3333333333333333,
+          "ef10": 0.9666666666666667,
+          "ap": 0.5016883116883116,
+          "roc_auc": 0.7157894736842105,
+          "ranking": [
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "BCA6979F615CE9483",
+            "B508E0E6406C746E3",
+            "B2787EF3D3DA6DFDF",
+            "BCDEF4095C5099872",
+            "B0811479E6FE0F5CE",
+            "BD6E49D1C610BE076",
+            "BDCA8456ACA00E76E",
+            "BE63DCDC1B7FF73FB",
+            "BA1C78B37053EE197",
+            "B2974D071F7775C3B",
+            "B4766CE48ECEF15F5",
+            "B8EC15D6A087D05CD",
+            "BDE929CD7557A42E6",
+            "BE152F92A5AB0D6CB",
+            "B4422DEAE23314925",
+            "BDE3EAB38DD07D0BF",
+            "BFCB7FB49AE21C3EE",
+            "BF0712028BD3BD812",
+            "B56C6647403E041BC",
+            "B378EAF84E58A85E5",
+            "B49AEEE185FF1B0F4",
+            "BC587712FD6AE381B",
+            "B5FDD59A0CE343778",
+            "BE6E7289FCEB5E15E",
+            "B10F57AB442038603",
+            "B6A4E1B69C6272494",
+            "B06D2238511FEC238"
+          ],
+          "scored": 29,
+          "unscored": 0,
+          "top_ids": [
+            "BE9E2EC9358077170",
+            "BEA85336757BC8AED",
+            "BCA6979F615CE9483"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.7348111658456487,
+          "random_tail_at_selected_size": 0.7348111658456487
+        }
+      },
+      "native_shortlists": {
+        "primary": {
+          "selected": 0,
+          "hits": 0,
+          "ids": [],
+          "hit_rate": null,
+          "vina_hits_at_same_size": 0
+        },
+        "preliminary": {
+          "selected": 2,
+          "hits": 0,
+          "ids": [
+            "BCA6979F615CE9483",
+            "BE9E2EC9358077170"
+          ],
+          "hit_rate": 0.0,
+          "vina_hits_at_same_size": 1
+        },
+        "exploratory": {
+          "selected": 1,
+          "hits": 1,
+          "ids": [
+            "BEA85336757BC8AED"
+          ],
+          "hit_rate": 1.0,
+          "vina_hits_at_same_size": 0
+        }
+      },
+      "shortlisted_measurements": {
+        "B0811479E6FE0F5CE": {
+          "active": "1",
+          "chembl_id": "CHEMBL4080925",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "10",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059293\",\"chembl_id\":\"CHEMBL4080925\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"10\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381857889\",\"pubchem_cids\":\"137645728\",\"pubchem_result_tag\":\"26\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "B49AEEE185FF1B0F4": {
+          "active": "0",
+          "chembl_id": "CHEMBL4080233",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": ">",
+          "standard_value": "30000",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059268\",\"chembl_id\":\"CHEMBL4080233\",\"standard_type\":\"Ki\",\"standard_relation\":\">\",\"standard_value\":\"30000\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381859917\",\"pubchem_cids\":\"137647102\",\"pubchem_result_tag\":\"28\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "B6A4E1B69C6272494": {
+          "active": "0",
+          "chembl_id": "CHEMBL4097464",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "1319",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059288\",\"chembl_id\":\"CHEMBL4097464\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"1319\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381883301\",\"pubchem_cids\":\"137659204\",\"pubchem_result_tag\":\"38\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "BCA6979F615CE9483": {
+          "active": "0",
+          "chembl_id": "CHEMBL4059695",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "4066",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059255\",\"chembl_id\":\"CHEMBL4059695\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"4066\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381843934\",\"pubchem_cids\":\"137636323\",\"pubchem_result_tag\":\"10\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "BE63DCDC1B7FF73FB": {
+          "active": "1",
+          "chembl_id": "CHEMBL4081800",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "45",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059280\",\"chembl_id\":\"CHEMBL4081800\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"45\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381861403\",\"pubchem_cids\":\"137648111\",\"pubchem_result_tag\":\"29\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "BE9E2EC9358077170": {
+          "active": "0",
+          "chembl_id": "CHEMBL4098310",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": ">",
+          "standard_value": "30000",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059277\",\"chembl_id\":\"CHEMBL4098310\",\"standard_type\":\"Ki\",\"standard_relation\":\">\",\"standard_value\":\"30000\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381887152\",\"pubchem_cids\":\"137661811\",\"pubchem_result_tag\":\"42\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        },
+        "BEA85336757BC8AED": {
+          "active": "1",
+          "chembl_id": "CHEMBL4068548",
+          "assay_id": "CHEMBL4012872",
+          "doi": "10.1021/acs.jmedchem.7b00457",
+          "standard_type": "Ki",
+          "standard_relation": "=",
+          "standard_value": "3.5",
+          "standard_units": "nM",
+          "measurements": "[{\"activity_id\":\"18059281\",\"chembl_id\":\"CHEMBL4068548\",\"standard_type\":\"Ki\",\"standard_relation\":\"=\",\"standard_value\":\"3.5\",\"standard_units\":\"nM\",\"pubchem_aid\":\"1445185\",\"pubchem_sids\":\"381838822\",\"pubchem_cids\":\"137632925\",\"pubchem_result_tag\":\"5\",\"pubmed_id\":\"28590753\",\"doi\":\"10.1021/acs.jmedchem.7b00457\"}]"
+        }
+      }
+    },
+    {
+      "name": "DRD3",
+      "duplicates": 0,
+      "n": 40,
+      "actives": 20,
+      "prevalence": 0.5,
+      "scaffold_groups": 13,
+      "methods": {
+        "vina": {
+          "k": 4,
+          "hits": 3,
+          "unscored_in_top": 0,
+          "hit_rate": 0.75,
+          "ef10": 1.5,
+          "ap": 0.6760629308523824,
+          "roc_auc": 0.655,
+          "ranking": [
+            "af76cb3dfb21d850",
+            "0f8b8bd9783df8e2",
+            "00939680b3cd70c4",
+            "b484219a5f168909",
+            "1cf9408ce8f13c29",
+            "227c5d6e773dff86",
+            "d2672307f9498fb9",
+            "7624f6a96bd10861",
+            "4504953f9dfb7540",
+            "5f5b5e4c731d982a",
+            "bd787fa0c0dcef2c",
+            "0a772f2730e654d8",
+            "971ce15317fc6e22",
+            "6fe04cfb1bfaca29",
+            "460f8ff26bd0a1ad",
+            "c655156cc55dcf39",
+            "1157d9f74f5ca28c",
+            "78aab51bf85540d2",
+            "397330524fff92a9",
+            "0f417b5503ae59f6",
+            "bb9e4a2a8238ae39",
+            "3d3949476f0875b5",
+            "7eb8e7eabc7f8c64",
+            "3ef580ff1da03564",
+            "c62cc662dab69d17",
+            "d26adbf80551898c",
+            "5184496ec158f1d4",
+            "d249e7f14e0d28a8",
+            "a24e3980fd5ac37f",
+            "79a5cce646ab461a",
+            "10eac7acf59fcb45",
+            "1fcec7acddde4e62",
+            "f1c41b184d989088",
+            "471c58e7ee3f4843",
+            "7221ceb221e1a090",
+            "f76ee2237db5656c",
+            "4e1eb06eb9278c9f",
+            "404284d0aefdc8fc",
+            "4a10e3e1a519bcb0",
+            "b49762c15172f21c"
+          ],
+          "scored": 40,
+          "unscored": 0,
+          "top_ids": [
+            "af76cb3dfb21d850",
+            "0f8b8bd9783df8e2",
+            "00939680b3cd70c4",
+            "b484219a5f168909"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.30249480249480254,
+          "random_tail_at_selected_size": 0.30249480249480254
+        },
+        "vina_efficiency": {
+          "k": 4,
+          "hits": 4,
+          "unscored_in_top": 0,
+          "hit_rate": 1.0,
+          "ef10": 2.0,
+          "ap": 0.7840082600781131,
+          "roc_auc": 0.715,
+          "ranking": [
+            "bd787fa0c0dcef2c",
+            "af76cb3dfb21d850",
+            "78aab51bf85540d2",
+            "4e1eb06eb9278c9f",
+            "7624f6a96bd10861",
+            "971ce15317fc6e22",
+            "460f8ff26bd0a1ad",
+            "404284d0aefdc8fc",
+            "79a5cce646ab461a",
+            "7eb8e7eabc7f8c64",
+            "c655156cc55dcf39",
+            "1157d9f74f5ca28c",
+            "3ef580ff1da03564",
+            "c62cc662dab69d17",
+            "d249e7f14e0d28a8",
+            "397330524fff92a9",
+            "00939680b3cd70c4",
+            "0f417b5503ae59f6",
+            "bb9e4a2a8238ae39",
+            "10eac7acf59fcb45",
+            "1fcec7acddde4e62",
+            "7221ceb221e1a090",
+            "d26adbf80551898c",
+            "f76ee2237db5656c",
+            "227c5d6e773dff86",
+            "4a10e3e1a519bcb0",
+            "5184496ec158f1d4",
+            "4504953f9dfb7540",
+            "5f5b5e4c731d982a",
+            "0a772f2730e654d8",
+            "6fe04cfb1bfaca29",
+            "0f8b8bd9783df8e2",
+            "f1c41b184d989088",
+            "3d3949476f0875b5",
+            "b484219a5f168909",
+            "1cf9408ce8f13c29",
+            "d2672307f9498fb9",
+            "a24e3980fd5ac37f",
+            "b49762c15172f21c",
+            "471c58e7ee3f4843"
+          ],
+          "scored": 40,
+          "unscored": 0,
+          "top_ids": [
+            "bd787fa0c0dcef2c",
+            "af76cb3dfb21d850",
+            "78aab51bf85540d2",
+            "4e1eb06eb9278c9f"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.053014553014553024,
+          "random_tail_at_selected_size": 0.053014553014553024
+        },
+        "reference_similarity": {
+          "k": 4,
+          "hits": 4,
+          "unscored_in_top": 0,
+          "hit_rate": 1.0,
+          "ef10": 2.0,
+          "ap": 0.6282299206641312,
+          "roc_auc": 0.465,
+          "ranking": [
+            "7624f6a96bd10861",
+            "bd787fa0c0dcef2c",
+            "78aab51bf85540d2",
+            "460f8ff26bd0a1ad",
+            "971ce15317fc6e22",
+            "00939680b3cd70c4",
+            "404284d0aefdc8fc",
+            "1cf9408ce8f13c29",
+            "227c5d6e773dff86",
+            "6fe04cfb1bfaca29",
+            "b484219a5f168909",
+            "10eac7acf59fcb45",
+            "4a10e3e1a519bcb0",
+            "7221ceb221e1a090",
+            "0a772f2730e654d8",
+            "1157d9f74f5ca28c",
+            "4504953f9dfb7540",
+            "bb9e4a2a8238ae39",
+            "0f417b5503ae59f6",
+            "397330524fff92a9",
+            "c655156cc55dcf39",
+            "d26adbf80551898c",
+            "79a5cce646ab461a",
+            "a24e3980fd5ac37f",
+            "3d3949476f0875b5",
+            "471c58e7ee3f4843",
+            "5f5b5e4c731d982a",
+            "5184496ec158f1d4",
+            "7eb8e7eabc7f8c64",
+            "b49762c15172f21c",
+            "d249e7f14e0d28a8",
+            "f1c41b184d989088",
+            "f76ee2237db5656c",
+            "1fcec7acddde4e62",
+            "3ef580ff1da03564",
+            "c62cc662dab69d17",
+            "0f8b8bd9783df8e2",
+            "d2672307f9498fb9",
+            "af76cb3dfb21d850",
+            "4e1eb06eb9278c9f"
+          ],
+          "scored": 40,
+          "unscored": 0,
+          "top_ids": [
+            "7624f6a96bd10861",
+            "bd787fa0c0dcef2c",
+            "78aab51bf85540d2",
+            "460f8ff26bd0a1ad"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.053014553014553024,
+          "random_tail_at_selected_size": 0.053014553014553024
+        },
+        "zvss": {
+          "k": 4,
+          "hits": 3,
+          "unscored_in_top": 0,
+          "hit_rate": 0.75,
+          "ef10": 1.5,
+          "ap": 0.6471516708580917,
+          "roc_auc": 0.6175,
+          "ranking": [
+            "d2672307f9498fb9",
+            "af76cb3dfb21d850",
+            "bd787fa0c0dcef2c",
+            "b484219a5f168909",
+            "5f5b5e4c731d982a",
+            "0f8b8bd9783df8e2",
+            "1cf9408ce8f13c29",
+            "0a772f2730e654d8",
+            "227c5d6e773dff86",
+            "00939680b3cd70c4",
+            "4504953f9dfb7540",
+            "1157d9f74f5ca28c",
+            "7624f6a96bd10861",
+            "397330524fff92a9",
+            "6fe04cfb1bfaca29",
+            "bb9e4a2a8238ae39",
+            "78aab51bf85540d2",
+            "c655156cc55dcf39",
+            "0f417b5503ae59f6",
+            "3ef580ff1da03564",
+            "7eb8e7eabc7f8c64",
+            "3d3949476f0875b5",
+            "971ce15317fc6e22",
+            "d26adbf80551898c",
+            "460f8ff26bd0a1ad",
+            "d249e7f14e0d28a8",
+            "5184496ec158f1d4",
+            "4e1eb06eb9278c9f",
+            "1fcec7acddde4e62",
+            "10eac7acf59fcb45",
+            "7221ceb221e1a090",
+            "4a10e3e1a519bcb0",
+            "a24e3980fd5ac37f",
+            "f76ee2237db5656c",
+            "f1c41b184d989088",
+            "471c58e7ee3f4843",
+            "c62cc662dab69d17",
+            "79a5cce646ab461a",
+            "404284d0aefdc8fc",
+            "b49762c15172f21c"
+          ],
+          "scored": 40,
+          "unscored": 0,
+          "top_ids": [
+            "d2672307f9498fb9",
+            "af76cb3dfb21d850",
+            "bd787fa0c0dcef2c",
+            "b484219a5f168909"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.30249480249480254,
+          "random_tail_at_selected_size": 0.30249480249480254
+        }
+      },
+      "native_shortlists": {
+        "primary": {
+          "selected": 0,
+          "hits": 0,
+          "ids": [],
+          "hit_rate": null,
+          "vina_hits_at_same_size": 0
+        },
+        "preliminary": {
+          "selected": 2,
+          "hits": 2,
+          "ids": [
+            "af76cb3dfb21d850",
+            "d2672307f9498fb9"
+          ],
+          "hit_rate": 1.0,
+          "vina_hits_at_same_size": 2
+        },
+        "exploratory": {
+          "selected": 1,
+          "hits": 1,
+          "ids": [
+            "bd787fa0c0dcef2c"
+          ],
+          "hit_rate": 1.0,
+          "vina_hits_at_same_size": 1
+        }
+      },
+      "shortlisted_measurements": {
+        "00939680b3cd70c4": {
+          "active": "1"
+        },
+        "0f8b8bd9783df8e2": {
+          "active": "1"
+        },
+        "460f8ff26bd0a1ad": {
+          "active": "1"
+        },
+        "4e1eb06eb9278c9f": {
+          "active": "1"
+        },
+        "7624f6a96bd10861": {
+          "active": "1"
+        },
+        "78aab51bf85540d2": {
+          "active": "1"
+        },
+        "af76cb3dfb21d850": {
+          "active": "1"
+        },
+        "b484219a5f168909": {
+          "active": "0"
+        },
+        "bd787fa0c0dcef2c": {
+          "active": "1"
+        },
+        "d2672307f9498fb9": {
+          "active": "1"
+        }
+      }
+    },
+    {
+      "name": "DRD2",
+      "duplicates": 0,
+      "n": 23,
+      "actives": 13,
+      "prevalence": 0.5652173913043478,
+      "scaffold_groups": 10,
+      "methods": {
+        "vina": {
+          "k": 3,
+          "hits": 1,
+          "unscored_in_top": 0,
+          "hit_rate": 0.3333333333333333,
+          "ef10": 0.5897435897435898,
+          "ap": 0.6424735008713338,
+          "roc_auc": 0.6192307692307693,
+          "ranking": [
+            "a24f74fcb9f2c83a",
+            "2e8ca8b544854ad6",
+            "e4805d428c2cdb23",
+            "db6e04aae0f69093",
+            "5fa7b2f150d4b88d",
+            "1df63eac41ac14f4",
+            "f098e3747f680810",
+            "ca7c07530a6bf59f",
+            "2f7f4deaf0048c3d",
+            "b547967f4419bd87",
+            "b95be958e67b6f52",
+            "09c208e440fd870d",
+            "fbbd9215e4f2531f",
+            "a8b43cb7aa767ed6",
+            "7257ab057513b3ea",
+            "fe3f2a1ce0b2f143",
+            "e72b720c24b21e73",
+            "82820ca950ac3519",
+            "db4342d98f5c757f",
+            "0939fc3eabc8a951",
+            "ff56b4e67fb805c2",
+            "2be949827e17fbfd",
+            "64eace46bb40ae21"
+          ],
+          "scored": 23,
+          "unscored": 0,
+          "top_ids": [
+            "a24f74fcb9f2c83a",
+            "2e8ca8b544854ad6",
+            "e4805d428c2cdb23"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.9322416713721061,
+          "random_tail_at_selected_size": 0.9322416713721061
+        },
+        "vina_efficiency": {
+          "k": 3,
+          "hits": 0,
+          "unscored_in_top": 0,
+          "hit_rate": 0.0,
+          "ef10": 0.0,
+          "ap": 0.387478357251181,
+          "roc_auc": 0.05,
+          "ranking": [
+            "ff56b4e67fb805c2",
+            "2be949827e17fbfd",
+            "64eace46bb40ae21",
+            "a8b43cb7aa767ed6",
+            "09c208e440fd870d",
+            "a24f74fcb9f2c83a",
+            "7257ab057513b3ea",
+            "fe3f2a1ce0b2f143",
+            "e4805d428c2cdb23",
+            "fbbd9215e4f2531f",
+            "5fa7b2f150d4b88d",
+            "db4342d98f5c757f",
+            "1df63eac41ac14f4",
+            "b95be958e67b6f52",
+            "b547967f4419bd87",
+            "e72b720c24b21e73",
+            "2e8ca8b544854ad6",
+            "db6e04aae0f69093",
+            "2f7f4deaf0048c3d",
+            "0939fc3eabc8a951",
+            "ca7c07530a6bf59f",
+            "82820ca950ac3519",
+            "f098e3747f680810"
+          ],
+          "scored": 23,
+          "unscored": 0,
+          "top_ids": [
+            "ff56b4e67fb805c2",
+            "2be949827e17fbfd",
+            "64eace46bb40ae21"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 1.0,
+          "random_tail_at_selected_size": 1.0
+        },
+        "reference_similarity": {
+          "k": 3,
+          "hits": 0,
+          "unscored_in_top": 0,
+          "hit_rate": 0.0,
+          "ef10": 0.0,
+          "ap": 0.5304226861889401,
+          "roc_auc": 0.4653846153846154,
+          "ranking": [
+            "a8b43cb7aa767ed6",
+            "fe3f2a1ce0b2f143",
+            "09c208e440fd870d",
+            "fbbd9215e4f2531f",
+            "0939fc3eabc8a951",
+            "2e8ca8b544854ad6",
+            "7257ab057513b3ea",
+            "db4342d98f5c757f",
+            "82820ca950ac3519",
+            "e72b720c24b21e73",
+            "5fa7b2f150d4b88d",
+            "b95be958e67b6f52",
+            "e4805d428c2cdb23",
+            "a24f74fcb9f2c83a",
+            "b547967f4419bd87",
+            "2f7f4deaf0048c3d",
+            "1df63eac41ac14f4",
+            "ca7c07530a6bf59f",
+            "db6e04aae0f69093",
+            "f098e3747f680810",
+            "64eace46bb40ae21",
+            "2be949827e17fbfd",
+            "ff56b4e67fb805c2"
+          ],
+          "scored": 23,
+          "unscored": 0,
+          "top_ids": [
+            "a8b43cb7aa767ed6",
+            "fe3f2a1ce0b2f143",
+            "09c208e440fd870d"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 1.0,
+          "random_tail_at_selected_size": 1.0
+        },
+        "zvss": {
+          "k": 3,
+          "hits": 2,
+          "unscored_in_top": 0,
+          "hit_rate": 0.6666666666666666,
+          "ef10": 1.1794871794871795,
+          "ap": 0.6823994632818162,
+          "roc_auc": 0.6230769230769231,
+          "ranking": [
+            "2e8ca8b544854ad6",
+            "a24f74fcb9f2c83a",
+            "db6e04aae0f69093",
+            "e4805d428c2cdb23",
+            "b547967f4419bd87",
+            "2f7f4deaf0048c3d",
+            "5fa7b2f150d4b88d",
+            "b95be958e67b6f52",
+            "f098e3747f680810",
+            "1df63eac41ac14f4",
+            "ca7c07530a6bf59f",
+            "fbbd9215e4f2531f",
+            "a8b43cb7aa767ed6",
+            "09c208e440fd870d",
+            "82820ca950ac3519",
+            "7257ab057513b3ea",
+            "e72b720c24b21e73",
+            "db4342d98f5c757f",
+            "fe3f2a1ce0b2f143",
+            "ff56b4e67fb805c2",
+            "64eace46bb40ae21",
+            "0939fc3eabc8a951",
+            "2be949827e17fbfd"
+          ],
+          "scored": 23,
+          "unscored": 0,
+          "top_ids": [
+            "2e8ca8b544854ad6",
+            "a24f74fcb9f2c83a",
+            "db6e04aae0f69093"
+          ],
+          "unfilled_budget": 0,
+          "random_tail": 0.6019198193111237,
+          "random_tail_at_selected_size": 0.6019198193111237
+        }
+      },
+      "native_shortlists": {
+        "primary": {
+          "selected": 0,
+          "hits": 0,
+          "ids": [],
+          "hit_rate": null,
+          "vina_hits_at_same_size": 0
+        },
+        "preliminary": {
+          "selected": 2,
+          "hits": 1,
+          "ids": [
+            "a24f74fcb9f2c83a",
+            "db6e04aae0f69093"
+          ],
+          "hit_rate": 0.5,
+          "vina_hits_at_same_size": 1
+        },
+        "exploratory": {
+          "selected": 1,
+          "hits": 0,
+          "ids": [
+            "e4805d428c2cdb23"
+          ],
+          "hit_rate": 0.0,
+          "vina_hits_at_same_size": 0
+        }
+      },
+      "shortlisted_measurements": {
+        "09c208e440fd870d": {
+          "active": "0"
+        },
+        "2be949827e17fbfd": {
+          "active": "0"
+        },
+        "2e8ca8b544854ad6": {
+          "active": "1"
+        },
+        "64eace46bb40ae21": {
+          "active": "0"
+        },
+        "a24f74fcb9f2c83a": {
+          "active": "0"
+        },
+        "a8b43cb7aa767ed6": {
+          "active": "0"
+        },
+        "db6e04aae0f69093": {
+          "active": "1"
+        },
+        "e4805d428c2cdb23": {
+          "active": "0"
+        },
+        "fe3f2a1ce0b2f143": {
+          "active": "0"
+        },
+        "ff56b4e67fb805c2": {
+          "active": "0"
+        }
+      }
+    }
+  ],
+  "macro": {
+    "reference_similarity": {
+      "ef10": 0.9888888888888889,
+      "ap": 0.5920142987673948,
+      "roc_auc": 0.5689001349527665,
+      "delta_ap_vs_vina": -0.008640468856663808,
+      "ef10_ci95": null,
+      "delta_ap_vs_vina_ci95": null,
+      "paired": {
+        "vina": {
+          "ef10": {
+            "delta": -0.02991452991453003,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.008640468856663808,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.08215924426450749,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": -0.027777777777777735,
+            "ci95": null
+          }
+        },
+        "vina_efficiency": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.08418737727189984,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.16302294197031036,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "zvss": {
+          "ef10": {
+            "delta": -0.22649572649572658,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.01839884984201179,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.08322199730094482,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": -0.13888888888888895,
+            "ci95": null
+          }
+        }
+      },
+      "ap_ci95": null,
+      "roc_auc_ci95": null,
+      "hit_rate": 0.4444444444444444,
+      "hit_rate_ci95": null
+    },
+    "vina": {
+      "ef10": 1.018803418803419,
+      "ap": 0.6006547676240586,
+      "roc_auc": 0.651059379217274,
+      "delta_ap_vs_vina": 0.0,
+      "ef10_ci95": null,
+      "delta_ap_vs_vina_ci95": null,
+      "paired": {
+        "reference_similarity": {
+          "ef10": {
+            "delta": 0.02991452991453003,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.008640468856663808,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.08215924426450749,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.027777777777777735,
+            "ci95": null
+          }
+        },
+        "vina_efficiency": {
+          "ef10": {
+            "delta": 0.02991452991453003,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.09282784612856365,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.24518218623481786,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.027777777777777735,
+            "ci95": null
+          }
+        },
+        "zvss": {
+          "ef10": {
+            "delta": -0.19658119658119655,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.00975838098534798,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.001062753036437325,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": -0.11111111111111122,
+            "ci95": null
+          }
+        }
+      },
+      "ap_ci95": null,
+      "roc_auc_ci95": null,
+      "hit_rate": 0.47222222222222215,
+      "hit_rate_ci95": null
+    },
+    "vina_efficiency": {
+      "ef10": 0.9888888888888889,
+      "ap": 0.5078269214954949,
+      "roc_auc": 0.4058771929824561,
+      "delta_ap_vs_vina": -0.09282784612856365,
+      "ef10_ci95": null,
+      "delta_ap_vs_vina_ci95": null,
+      "paired": {
+        "reference_similarity": {
+          "ef10": {
+            "delta": 0.0,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.08418737727189984,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.16302294197031036,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.0,
+            "ci95": null
+          }
+        },
+        "vina": {
+          "ef10": {
+            "delta": -0.02991452991453003,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.09282784612856365,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.24518218623481786,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": -0.027777777777777735,
+            "ci95": null
+          }
+        },
+        "zvss": {
+          "ef10": {
+            "delta": -0.22649572649572658,
+            "ci95": null
+          },
+          "ap": {
+            "delta": -0.10258622711391163,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": -0.24624493927125518,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": -0.13888888888888895,
+            "ci95": null
+          }
+        }
+      },
+      "ap_ci95": null,
+      "roc_auc_ci95": null,
+      "hit_rate": 0.4444444444444444,
+      "hit_rate_ci95": null
+    },
+    "zvss": {
+      "ef10": 1.2153846153846155,
+      "ap": 0.6104131486094065,
+      "roc_auc": 0.6521221322537113,
+      "delta_ap_vs_vina": 0.00975838098534798,
+      "ef10_ci95": null,
+      "delta_ap_vs_vina_ci95": null,
+      "paired": {
+        "reference_similarity": {
+          "ef10": {
+            "delta": 0.22649572649572658,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.01839884984201179,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.08322199730094482,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.13888888888888895,
+            "ci95": null
+          }
+        },
+        "vina": {
+          "ef10": {
+            "delta": 0.19658119658119655,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.00975838098534798,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.001062753036437325,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.11111111111111122,
+            "ci95": null
+          }
+        },
+        "vina_efficiency": {
+          "ef10": {
+            "delta": 0.22649572649572658,
+            "ci95": null
+          },
+          "ap": {
+            "delta": 0.10258622711391163,
+            "ci95": null
+          },
+          "roc_auc": {
+            "delta": 0.24624493927125518,
+            "ci95": null
+          },
+          "hit_rate": {
+            "delta": 0.13888888888888895,
+            "ci95": null
+          }
+        }
+      },
+      "ap_ci95": null,
+      "roc_auc_ci95": null,
+      "hit_rate": 0.5833333333333334,
+      "hit_rate_ci95": null
+    }
+  },
+  "bootstrap": {
+    "unit": "scaffold within assay; equal assay weights",
+    "requested": 2000,
+    "seed": 20261203,
+    "valid": 1289,
+    "intervals_available": false
+  },
+  "decision": {
+    "phase": "development",
+    "method": "zvss",
+    "enrichment_supported": false,
+    "increment_over_vina_supported": false,
+    "development_target_met": true,
+    "use_revision_for_confirmation": false
+  },
+  "versions": {
+    "zvss_evaluator": "0.11.0-dev.4",
+    "vina": "1.2.7",
+    "zvss_scoring": "0.11.0-dev.4"
+  },
+  "ranking_sha256": "2eb2b6eb210e6521c90b6be55253960261dcb67a1b222e75c1b7dc2404010d05",
+  "input_locks": {
+    "phase": "development",
+    "panels": [
+      {
+        "name": "A2A_DEV",
+        "scores": "a2a.csv",
+        "scores_sha256": "d2a5f75a41ea068fc8d4cc5275c4cb37cf7590f3e61e9e83bf6385d63f7fa791",
+        "labels": "a2a_truth.csv",
+        "labels_sha256": "8ccd07c32242104196d74339e69b7d20e95e841a163866ab3d8b5ece0a90639c",
+        "require_parent": true
+      },
+      {
+        "name": "DRD3",
+        "scores": "DRD3/parents.csv",
+        "scores_sha256": "9347c09353285d35333f3dd07c681309e1b5cdb36c0222500d2f2c1c7f0a7473",
+        "labels": "DRD3/truth.csv",
+        "labels_sha256": "f32a061d752135a2f27f1c897577a654ac514f9cb3f8358fd5ebc63752717208",
+        "require_parent": true
+      },
+      {
+        "name": "DRD2",
+        "scores": "DRD2/parents.csv",
+        "scores_sha256": "565fafd273da4d53517fd55298de7f7562af39ea1bfccb05dfa267d29df821c4",
+        "labels": "DRD2/truth.csv",
+        "labels_sha256": "ad758bc947506350b3c216a3a92652bc24b3213ba390e194e45d0a06e992157d",
+        "require_parent": true
+      }
+    ],
+    "vina_version": "1.2.7",
+    "zvss_version": "0.11.0-dev.4",
+    "frozen_sha256": "71d03372437741d9681e8bdcc207bba3fc86464af5aa40f8e59d1909d1092bd4"
+  },
+  "manifest_sha256": "5c388b64cb92ace1ec34416f70a3c063fe7161d17d6e62e0499923790662b811",
+  "evaluator_sha256": "4723c0af24a566b24977260837b562171ce8e7854fb15e34cdc8e00608222842"
+}

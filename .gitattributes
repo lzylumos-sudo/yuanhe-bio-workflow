@@ -22,3 +22,5 @@ archive/** text=auto eol=lf
 docs/protocols/snapshots/** text=auto eol=lf
 00_workbench/webui/static/js/** text=auto eol=lf
 docs/validation/dev_v0/*.csv -text
+docs/validation/dev02/**/*.csv -text
+docs/validation/dev02/**/*.json -text
