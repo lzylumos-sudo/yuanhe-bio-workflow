@@ -1,0 +1,568 @@
+{
+  "3PBL": {
+    "A": {
+      "observed": 272,
+      "mutations": [
+        [
+          "L119W",
+          9.458
+        ]
+      ],
+      "contacts": [
+        86,
+        106,
+        107,
+        110,
+        111,
+        114,
+        115,
+        183,
+        189,
+        192,
+        193,
+        196,
+        342,
+        345,
+        346,
+        349,
+        350,
+        365,
+        369,
+        373
+      ],
+      "unmapped_contacts": [],
+      "ligand_atoms": 23
+    },
+    "B": {
+      "observed": 263,
+      "mutations": [
+        [
+          "L119W",
+          9.643
+        ]
+      ],
+      "contacts": [
+        86,
+        106,
+        107,
+        110,
+        111,
+        114,
+        115,
+        181,
+        182,
+        183,
+        189,
+        192,
+        193,
+        196,
+        342,
+        345,
+        346,
+        349,
+        350,
+        365,
+        369,
+        373
+      ],
+      "unmapped_contacts": [],
+      "ligand_atoms": 23
+    }
+  },
+  "6CM4": {
+    "A": {
+      "observed": 263,
+      "mutations": [
+        [
+          "I122A",
+          3.306
+        ],
+        [
+          "L375A",
+          13.875
+        ],
+        [
+          "L379A",
+          9.632
+        ]
+      ],
+      "contacts": [
+        91,
+        94,
+        100,
+        110,
+        114,
+        115,
+        118,
+        119,
+        122,
+        184,
+        189,
+        193,
+        197,
+        198,
+        382,
+        386,
+        389,
+        390,
+        393,
+        408,
+        409,
+        412,
+        416
+      ],
+      "unmapped_contacts": [],
+      "ligand_atoms": 30
+    }
+  },
+  "6A93": {
+    "A": {
+      "observed": 283,
+      "mutations": [
+        [
+          "S162K",
+          5.861
+        ],
+        [
+          "M164W",
+          6.139
+        ]
+      ],
+      "contacts": [
+        131,
+        139,
+        151,
+        155,
+        156,
+        159,
+        160,
+        163,
+        228,
+        242,
+        243,
+        332,
+        336,
+        339,
+        340,
+        359,
+        362,
+        363,
+        366,
+        370
+      ],
+      "unmapped_contacts": [],
+      "ligand_atoms": 30
+    },
+    "B": {
+      "observed": 276,
+      "mutations": [
+        [
+          "S162K",
+          5.646
+        ],
+        [
+          "M164W",
+          6.074
+        ]
+      ],
+      "contacts": [
+        131,
+        139,
+        151,
+        155,
+        156,
+        159,
+        160,
+        163,
+        228,
+        242,
+        243,
+        332,
+        336,
+        339,
+        340,
+        359,
+        362,
+        363,
+        366,
+        370
+      ],
+      "unmapped_contacts": [],
+      "ligand_atoms": 30
+    }
+  },
+  "4DJH": {
+    "A": {
+      "observed": 287,
+      "mutations": [
+        [
+          "I135L",
+          3.8
+        ]
+      ],
+      "contacts": [
+        108,
+        111,
+        115,
+        118,
+        124,
+        134,
+        135,
+        138,
+        139,
+        141,
+        142,
+        210,
+        226,
+        227,
+        230,
+        287,
+        290,
+        291,
+        294,
+        312,
+        316,
+        319,
+        320
+      ],
+      "unmapped_contacts": [],
+      "ligand_atoms": 34
+    },
+    "B": {
+      "observed": 288,
+      "mutations": [
+        [
+          "I135L",
+          3.681
+        ]
+      ],
+      "contacts": [
+        108,
+        111,
+        115,
+        118,
+        124,
+        134,
+        135,
+        138,
+        139,
+        141,
+        142,
+        210,
+        226,
+        227,
+        230,
+        287,
+        290,
+        291,
+        294,
+        312,
+        316,
+        319,
+        320
+      ],
+      "unmapped_contacts": [],
+      "ligand_atoms": 34
+    }
+  },
+  "pairs": {
+    "DEV/HOLDOUT1": {
+      "exact": 0,
+      "maximum": 0.26666666666666666,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DEV/HOLDOUT2": {
+      "exact": 0,
+      "maximum": 0.24390243902439024,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DEV/DRD3": {
+      "exact": 0,
+      "maximum": 0.18072289156626506,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DEV/DRD2": {
+      "exact": 0,
+      "maximum": 0.2545454545454545,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DEV/DRD2_alt": {
+      "exact": 0,
+      "maximum": 0.3269230769230769,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DEV/HTR2A": {
+      "exact": 0,
+      "maximum": 0.3493975903614458,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DEV/OPRK1": {
+      "exact": 0,
+      "maximum": 0.25316455696202533,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT1/HOLDOUT2": {
+      "exact": 0,
+      "maximum": 0.28865979381443296,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT1/DRD3": {
+      "exact": 0,
+      "maximum": 0.27631578947368424,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT1/DRD2": {
+      "exact": 0,
+      "maximum": 0.26262626262626265,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT1/DRD2_alt": {
+      "exact": 0,
+      "maximum": 0.23148148148148148,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT1/HTR2A": {
+      "exact": 0,
+      "maximum": 0.2647058823529412,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT1/OPRK1": {
+      "exact": 0,
+      "maximum": 0.22340425531914893,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT2/DRD3": {
+      "exact": 0,
+      "maximum": 0.22580645161290322,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT2/DRD2": {
+      "exact": 0,
+      "maximum": 0.3118279569892473,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT2/DRD2_alt": {
+      "exact": 0,
+      "maximum": 0.2631578947368421,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT2/HTR2A": {
+      "exact": 0,
+      "maximum": 0.3,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HOLDOUT2/OPRK1": {
+      "exact": 0,
+      "maximum": 0.22105263157894736,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DRD3/DRD2": {
+      "exact": 0,
+      "maximum": 0.23728813559322035,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DRD3/DRD2_alt": {
+      "exact": 0,
+      "maximum": 0.2,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DRD3/HTR2A": {
+      "exact": 0,
+      "maximum": 0.336734693877551,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DRD3/OPRK1": {
+      "exact": 0,
+      "maximum": 0.22535211267605634,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DRD2/DRD2_alt": {
+      "exact": 0,
+      "maximum": 0.6129032258064516,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 97,
+      "affected": [
+        23,
+        14
+      ]
+    },
+    "DRD2/HTR2A": {
+      "exact": 0,
+      "maximum": 0.4342105263157895,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DRD2/OPRK1": {
+      "exact": 0,
+      "maximum": 0.2857142857142857,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DRD2_alt/HTR2A": {
+      "exact": 0,
+      "maximum": 0.48484848484848486,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "DRD2_alt/OPRK1": {
+      "exact": 0,
+      "maximum": 0.2727272727272727,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 0,
+      "affected": [
+        0,
+        0
+      ]
+    },
+    "HTR2A/OPRK1": {
+      "exact": 0,
+      "maximum": 0.5254237288135594,
+      "shared_scaffold_pairs": 0,
+      "similar_pairs": 1,
+      "affected": [
+        1,
+        1
+      ]
+    }
+  },
+  "hashes": {
+    "DEV": "9fa45744a2172d8e6e36c11d0dbd31378d45aa741989ea7c84969c5f1c0ce17d",
+    "HOLDOUT1": "39005228f588d4d08e3471e232e7f51924436ab1d3b642488d362a9e8d0ece7d",
+    "HOLDOUT2": "473d8682a8d8b817c3b3a0923796df87283fb14a3c2372ca1a2049d88f6df85c",
+    "CHEMBL840215.dev": "cce23ed684f0f8b765cf0a1c6fdfe18e62b25dfce066dfe56631ba12d8faf69d",
+    "CHEMBL913685.dev": "62f1b128b692e25b3286e4d5f82bf615839e8e657ecb4e5c8751c74bb02898ec",
+    "CHEMBL3300162.dev": "ad7b62c323ce05671cea834867f87b9caed483718ae5f5ae283f52dfc2eb1976",
+    "CHEMBL5442205.dev": "c6e3962c2a13caacac919147fe2e9ab54e02c8c5a81f2c06e957984b699da970",
+    "CHEMBL1030624.dev": "f1bb474b571bb0a31ddfab477c895fb5ba7ce1f5c335ad5f545401d4074c57ad",
+    "3PBL.cif": "1b41a751610112de0c404a4a62e140e92ad9097e75e9c6eb50db6e1091bb45d0",
+    "P35462.fasta": "2b37abea6010a1f29b18114b019e543e194bf0b1283704aef3c7ddcf7d032c22",
+    "6CM4.cif": "7db4e5f162464d7e91122350718cb0e7c34b33705e4b1801ef3acb57544404c0",
+    "P14416.fasta": "5d546728e397004cb697ca1a718164eb458fa8a3b5b145ab56e3afe8b9b96eff",
+    "6A93.cif": "876f16a84341d2d205817496cd9930e4dccab523f0769f78e09bdb4ca20c7410",
+    "P28223.fasta": "847248bd90dbb3266b79113b88da8dac5de22c25a286bf3fa2b00bc1b06095bb",
+    "4DJH.cif": "90bac779e56d6a10c5092f65fefc4e1ccbaa23206bab20f949426568609ca9c8",
+    "P41145.fasta": "62c7ffcc2058447e4c16392291d926dcfb1cc9eeec30ccf77fa322b3ab2a0b44"
+  }
+}
