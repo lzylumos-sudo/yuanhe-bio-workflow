@@ -194,6 +194,17 @@ def stage_availability(d,cfg,out):
  require(d,'risk')
  return availability_stage(read(d/'risk/records.json',[]),cfg['predocking'],out)
 
+def best_scored_pose(poses):
+ """Reject malformed successful jobs before sorting or serializing them."""
+ import math
+ if not isinstance(poses,list) or not poses:
+  raise ValueError('No docking poses')
+ for pose in poses:
+  score=pose.get('vina_affinity_kcal_mol') if isinstance(pose,dict) else None
+  if type(score) not in (int,float) or not math.isfinite(score):
+   raise ValueError('Invalid or missing Vina affinity')
+ return min(poses,key=lambda pose:pose['vina_affinity_kcal_mol'])
+
 def vina_version(exe):
  import re
  version=subprocess.check_output([exe,'--version'],stderr=subprocess.STDOUT,text=True,timeout=10)
@@ -247,8 +258,9 @@ def stage_docking(d,cfg,out):
   row,seed=task;job_id=row['id']+'_seed'+str(seed)
   result=run_vina_job(exe,receptor,d/row['sdf'],box,proto,seed,out/'jobs'/job_id,cpu=int(cfg['docking_cpu']),timeout=cfg['timeout_seconds'],qualification_evidence=row['qualification_evidence'],meta={'predocking':{k:row.get(k) for k in ('compound_id','state_id','source_core','generation_batch','labels','qualification_sha256','qualification_evidence')}})
   entry={**row,'job_id':job_id,'seed':seed,'status':result['status'],'engine':'vina','engine_version':version,'error':result.get('error')}
-  if result['status']=='ok' and not result.get('poses'):entry.update(status='failed',error='No docking poses')
-  elif result['status']=='ok':entry.update(min(result['poses'],key=lambda x:x['vina_affinity_kcal_mol']))
+  if result['status']=='ok':
+   try:entry.update(best_scored_pose(result.get('poses')))
+   except ValueError as exc:entry.update(status='failed',error=str(exc))
   return entry
  with ThreadPoolExecutor(max_workers=int(cfg['docking_workers'])) as pool:
   for future in as_completed([pool.submit(dock,task) for task in tasks]):
