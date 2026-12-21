@@ -252,8 +252,9 @@ def build_mapping(
     # construct residues in label order for the requested chain
     construct: list[dict[str, Any]] = []
     for row in scheme:
-        asym = row.get("asym_id") or row.get("pdb_strand_id") or ""
-        if asym != chain:
+        # Select by author chain, then join SIFTS by label asym ID.
+        asym = _val(row, "asym_id", "pdb_strand_id")
+        if _val(row, "pdb_strand_id", "asym_id") != chain:
             continue
         construct.append(
             {
