@@ -72,3 +72,21 @@ def test_lipid_rounding_preserves_coulomb_exception_scaling():
  q1=force.getParticleParameters(0)[0].value_in_unit(unit.elementary_charge);q2=force.getParticleParameters(2)[0].value_in_unit(unit.elementary_charge)
  product=force.getExceptionParameters(0)[2].value_in_unit(unit.elementary_charge**2)
  assert product/(q1*q2)==pytest.approx(1/1.2)
+
+def test_external_receipt_binds_qualification_and_schema(tmp_path):
+ import hashlib
+ source=tmp_path/'fixture.txt'
+ source.write_text('fixture')
+ candidate=dict(molecule_id='m',compound_id='c',pose_id='p',smiles='CCO',qualification='preliminary')
+ bundle=export_bundle(tmp_path/'bundle',candidate,source,source,{'exploratory_ack':True},{},{})
+ metadata=bundle/'handoff.json'
+ receipt=hashlib.sha256(metadata.read_bytes()).hexdigest()
+ record=validate(bundle,receipt)
+ record['candidate']['qualification']='formal'
+ metadata.write_text(json.dumps(record))
+ with pytest.raises(ValueError,match='metadata checksum'):
+  validate(bundle,receipt)
+ record['schema']='unknown'
+ metadata.write_text(json.dumps(record))
+ with pytest.raises(ValueError,match='schema'):
+  validate(bundle)

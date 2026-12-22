@@ -4,13 +4,17 @@ Copy the scientific package and a handoff bundle into another workflow. The
 same engine is used by Research Studio; a web server is not required.
 """
 from pathlib import Path
-import argparse,json,shutil,sys,os,fcntl,time
+import argparse,hashlib,json,shutil,sys,os,fcntl,time
 from . import artifacts as a
 SCHEMA='yuanhe.md-input/1'
 
-def validate(root):
- root=Path(root).resolve();m=a.read(root/'handoff.json')
- if not m or m.get('schema')!=SCHEMA:raise ValueError('Unsupported MD input schema')
+def validate(root, expected_sha256=None):
+ root=Path(root).resolve()
+ raw=a.within(root,'handoff.json').read_bytes()
+ if expected_sha256 is not None and hashlib.sha256(raw).hexdigest()!=expected_sha256:
+  raise ValueError('Handoff metadata checksum mismatch')
+ m=json.loads(raw)
+ if not isinstance(m,dict) or m.get('schema')!=SCHEMA:raise ValueError('Unsupported MD input schema')
  for key in ('receptor','ligand'):
   row=m['artifacts'][key];p=a.within(root,row['path'])
   if a.digest(p)!=row['sha256']:raise ValueError('Input checksum mismatch: '+key)
@@ -37,7 +41,8 @@ def main():
  parser.add_argument('--runtime',type=Path,help='Use the destination host runtime.json execution settings')
  parser.add_argument('--md-timeout-seconds',type=int,help='Explicit MD wall-clock limit')
  parser.add_argument('--cluster-pdb',type=Path);parser.add_argument('--ligand-itp',type=Path)
- args=parser.parse_args();root=args.bundle.resolve();m=validate(root)
+ parser.add_argument('--expected-metadata-sha256',help='SHA-256 of handoff.json from the trusted upstream receipt')
+ args=parser.parse_args();root=args.bundle.resolve();m=validate(root) if args.expected_metadata_sha256 is None else validate(root,args.expected_metadata_sha256)
  if args.cluster_pdb or args.ligand_itp:
   if not (args.cluster_pdb and args.ligand_itp):parser.error('Supply both --cluster-pdb and --ligand-itp')
   from .ligand_identity import cluster_atom_order
