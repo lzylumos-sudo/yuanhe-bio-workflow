@@ -67,3 +67,20 @@ failed side-chain reconstruction checks at ILE75 and TRP120. M3 8EA0
 and 8E9Z failed excess-bond checks. No labels were accessed. The public
 repository had no independent review environment at inspection.
 No release candidate was issued.
+
+## Follow-up structural preflight
+
+Under amendment 9bc8628 the native worker also accepted the structural
+inputs for MT1 7VGY, A1 7LD3 and D1 7JVP. See confirmation_structure_review.json.
+The first three provisional structures in order are 3UON, 8EFO and 7VGY.
+These are not three admitted assay panels. Prior exposure, assay eligibility,
+parent and series independence, and independent custody must be verified
+before any confirmation run. No confirmation labels or predictions have
+been accessed. The policy remains frozen.
+
+The separate classroom case has 200 measured frames, trajectory summary
+and evidence hashes in classroom_evidence.json. Local regression on
+1b74a90 completed with 670 passed, one historical fixture skipped and
+14 subtests passed. Desktop Edge exercised the eight-section report,
+including both trajectories. Neither the demonstration nor these tests
+close the remaining release gates.

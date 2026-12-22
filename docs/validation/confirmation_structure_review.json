@@ -1,0 +1,110 @@
+{
+  "scope": "Structural preflight only. No activity access or confirmation.",
+  "targets": {
+    "M2": {
+      "pdb": "3UON",
+      "accession": "P08172",
+      "chain": "A",
+      "ligand": "QNB",
+      "observed": 278,
+      "source": "sifts_pdbx_sifts_xref_db",
+      "preflight_sha256": "7d74a79102290b32ec12d250270e4a5b77d8e968e3a2364ae2a11a8b5e81191d",
+      "inputs": {
+        "3uon_updated.cif": "a9fb3ebb0e66ef852261dc6d45bc2bc06f068c3c391045b1b5da820c7fcb2776",
+        "P08172.fasta": "a4d941eeb4a36b0436f3ea20836ae10dd003c41a25c239226c38dfa08bb7e5b0",
+        "opm_reference.pdb": "d5f58b77b5d00c22f982bca52ed34c4fc98b5224532fa222e06c9c2bd0a2a5e6",
+        "prepared_receptor.pdb": "ddea6b053d619a773345ae2148cfbe49a5f426a733a06902ba6701d91afcdaac",
+        "prepared_receptor.pdbqt": "1becaed6dfb7d9b8b11e18681fadb7af67a2351dc1da91d867572eefb22d0cb8",
+        "receptor.pdb": "a2eb8f7b720adc1cb9f3f4c299dc9f50ddabc395c3e75922d031b8306f0f1feb",
+        "receptor_preparation.json": "77801d788286eb1eecd75efd0d6c12c826877bc2bfea71ab792cad1016371333",
+        "reference.sdf": "1319f60a753c23e86e7b5ea8d3ad775911906a09b632ce16fbbebe94f13d8289",
+        "sequence_reference.json": "eb3c8247d45f67f521185d98ef03145e8289a6cb387c9602b7e35542a7fb517c",
+        "target.json": "ad30d37b6d65b77e2add75c00ad23093252807d90713be383cb737357877a953"
+      }
+    },
+    "MOR": {
+      "pdb": "8EFO",
+      "accession": "P35372",
+      "chain": "M",
+      "ligand": "8QY",
+      "observed": 287,
+      "source": "sifts_pdbx_sifts_xref_db",
+      "preflight_sha256": "6b332e03063988659cddf8fd8c1c204f662c182dfb695013da4bee9bafa95ad5",
+      "inputs": {
+        "8efo_updated.cif": "5dab7356a7911af7fb159bb813d5c69e4f4a9af98171dbc0670aa25ee1303f07",
+        "P35372.fasta": "47472c7211b65a94b880ac6248d54e42887e444d05e6eef71e92ac3d26cae865",
+        "opm_reference.pdb": "de16ee0f237a7dde14f7a49aa0fbf62de17ecda122d0305ee0cb6a55650fa258",
+        "prepared_receptor.pdb": "b1e9c3cab38298120578ddb75bf69b3f8d52ec19926fe6787d9270122cad8ecc",
+        "prepared_receptor.pdbqt": "2530244651954937128d52d511ab6780b9ab6a281666df18ab45e8661ca61bb0",
+        "receptor.pdb": "7acb0a3dc05ab88d13351d37afc1cb0baecb5c2458230df64967be892348e27e",
+        "receptor_preparation.json": "d20304d033858c3148173db6ce6cb3b5f09cb0bc564ba462002f65ad6c7410ce",
+        "reference.sdf": "21b7d114e6826269d47a19850c8dc1d8d271abc3ba385562ef1ed57b9f5667c8",
+        "sequence_reference.json": "ec1cc4ab8e22b76a5a67e4ebcf21ce8732f0143b7d8193f54b288e8da377e189",
+        "target.json": "cf7bd79a7e1b304712e05ffb150b5cd8f1f6ab28f7e9a4c607e2e6fb3a374ead"
+      }
+    },
+    "MT1": {
+      "pdb": "7VGY",
+      "accession": "P48039",
+      "chain": "A",
+      "ligand": "ML2",
+      "observed": 281,
+      "source": "sifts_pdbx_sifts_xref_db",
+      "preflight_sha256": "fa86932a0c6990d764c710efa56e0c9971f12d1d55feb1c5591e250f7e772b9f",
+      "inputs": {
+        "7vgy_updated.cif": "40105195600705bbe2d1b198ca44469b026195184dcf8f22110e4f1947f87e16",
+        "P48039.fasta": "adb7040a79305c61e37e0828e1bba9b8c48110dffebc5f050d4bd3d920e6916a",
+        "opm_reference.pdb": "9accdabbc85891fa45d963d0827553c0861009a17eeb1e9077378b59a76b9891",
+        "prepared_receptor.pdb": "32dbd4a70cfe8dccae8cf946097f6d4c9dbb9567cf359df42f5bcdad95704341",
+        "prepared_receptor.pdbqt": "ec37c22f28387b3d71c82a694c693e21aa2d06384fc4b946c52b0ce6ddb61c2c",
+        "receptor.pdb": "e73d4c42de30f193570be70ba3b8776d1179e84ec341350b150491c28a1bfc2d",
+        "receptor_preparation.json": "4656221a5c72bd0bd0fdb0e9049676032d95b580c3394b40b0435a3cb3ed3363",
+        "reference.sdf": "91ef19873a3c316cc22795e7cbfd13faae1b7598f5179fa3791a65059d49e5e9",
+        "sequence_reference.json": "f7ebb53c6965e118d8bf7b806908a14d7f8970e5610ea07165f77ebe27869e08",
+        "target.json": "5ca0b074243b71408a5555b0aebe85c9617485685cecd82c099fd580329d6721"
+      }
+    },
+    "A1": {
+      "pdb": "7LD3",
+      "accession": "P30542",
+      "chain": "R",
+      "ligand": "ADN",
+      "observed": 288,
+      "source": "sifts_pdbx_sifts_xref_db",
+      "preflight_sha256": "8bd165eb3573eac7dc5ec094902c9c9d637a1ae306c04eb54e24020949b6038b",
+      "inputs": {
+        "7ld3_updated.cif": "eb2e5e6ff1cf50e7dc817dfc91489db2e60098957f0eae0bb41d0e16711cf54b",
+        "P30542.fasta": "b737a73f9d6c134d0df89ce558deb1e72b84309df0967db13675b7205dfc2c89",
+        "opm_reference.pdb": "58efcc6cb78f2089a1b39da59666a68e791cc99b20488db0fa56071103d7b896",
+        "prepared_receptor.pdb": "5a296dc70ce0ecbf6d3698d0fbc0192f6189f5e129861b917d9077fdd8b42768",
+        "prepared_receptor.pdbqt": "60c254d0a001816a304556b4f0ce55a7d0f104e3d573780ea6e97f04b68dd924",
+        "receptor.pdb": "3ba3a78491c2cdd110641827b567eb8d6ba3a9d41b9cd8df87071b33f11c1cc0",
+        "receptor_preparation.json": "11467ca3fd01585b9741cda55dc833eef25686d48dabca19b4c71aafd239e9e4",
+        "reference.sdf": "9ca7b18251fb29a877785d7e9980dd1e68a1811c9651ef39f64a7d201dc34c75",
+        "sequence_reference.json": "ca48a6d105e0e9787be85f605724a2ae999f3278569b404b184da46444b77d4d",
+        "target.json": "f7bec3389bdfcdf4f2668e4cb3f970d862a28fb7824cd17d2317bb5553f6d0d1"
+      }
+    },
+    "D1": {
+      "pdb": "7JVP",
+      "accession": "P21728",
+      "chain": "R",
+      "ligand": "SK9",
+      "observed": 280,
+      "source": "sifts_pdbx_sifts_xref_db",
+      "preflight_sha256": "be9552922cadbaa4af7f07e791df052edb9cf4bd331e10c55d08a55553e9a23c",
+      "inputs": {
+        "7jvp_updated.cif": "08bc84956806e14b41aa4fad6ee61948dd3e9637efaaf9af8f186e84a3fa7dcb",
+        "P21728.fasta": "42b9124707745f69433d29114a2298d8fa3dbda0dc1a95e304fa696a65abef26",
+        "opm_reference.pdb": "a8a3415b6d10b79074902fe98f765def20c5a9250fbdda3b94581037ea07b7e0",
+        "prepared_receptor.pdb": "f9f5adf6116034033ee2fb8893318981ef7239bc29bbd1f94ff0e86246dae3e9",
+        "prepared_receptor.pdbqt": "a78a763d3eab9ebfdd9a0b59553f7c3e6811cc1d514357a1567abcccf3db27e6",
+        "receptor.pdb": "e49e247bdeab41a4d7fc2ddf41fede151d895ee98a0233a044e42489930179c0",
+        "receptor_preparation.json": "f9c8028e6a849820b9dacf13602d77b275e5cfc2de88e1ff04c5d259593d3fed",
+        "reference.sdf": "2404dbf1a120a88afe6c6b61b2968846b6707c2dc991ee6cb72c2a3672ab10f5",
+        "sequence_reference.json": "334d64877f1ebaed520a4aa02557135aad1946b9e50652f8c1b5f14156f2f577",
+        "target.json": "6dd5cb1ff1e3e7d6a33c986f70c52d497e751bff21f232c6408012ff098d3735"
+      }
+    }
+  }
+}
