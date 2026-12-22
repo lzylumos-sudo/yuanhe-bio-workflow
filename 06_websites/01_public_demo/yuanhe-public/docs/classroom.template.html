@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>元核 · 从蛋白结构到分子筛选</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ed;color:#142e32;font-family:system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1280px,92%);margin:auto}header,footer,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{height:82px;border-bottom:1px solid #bbc9c5}b{font-weight:650}
+.logo{font-size:20px;letter-spacing:2px}.logo i{color:#007966}
+small,.tag,footer{font:13px ui-monospace,Consolas,monospace;letter-spacing:1px}
+nav{justify-content:start;padding:24px 0;overflow:auto}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none;padding:10px 14px;border-radius:5px;white-space:nowrap}
+button:hover{background:#d8e7e0}button[aria-current=true]{background:#16393b;color:white}
+section{display:grid;grid-template-columns:42% 58%;min-height:525px}
+article{padding:44px 8% 35px 0}h1{font-size:clamp(32px,3.6vw,56px);line-height:1.18;letter-spacing:-1px;margin:24px 0}p{line-height:1.8;font-size:17px;color:#486163}
+.tag{color:#08715e;font-weight:700}.num{font-size:clamp(36px,4vw,65px);font-weight:550;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+aside{background:#103335;color:#eaf6ee;position:relative;padding:26px;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+canvas{width:100%;height:408px;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}aside button{border:1px solid #668682}aside button:hover{background:#295654}
+.legend{display:flex;gap:20px;align-items:center;font-size:14px}.green{color:#73dfbc}.gold{color:#ffc573}
+.line{border-top:1px solid #b7c7bf;padding:20px 0;margin-top:32px}footer{border-top:1px solid #b7c7bf;padding:18px 0;margin:26px 0;letter-spacing:0}footer button{border:1px solid #b7c7bf}
+.track{height:12px;background:#34575a;margin:12px 0 18px;border-radius:3px}.bar{height:100%;background:#73dfbc;border-radius:3px}.goldbar{background:#ffc573}
+aside h2{font-size:26px;margin:10px 0 28px}aside .row{font-variant-numeric:tabular-nums}
+select{padding:7px;border-radius:4px;background:#f5f5ed;color:#142e32;font:inherit}
+.note{color:#b7d3cc;font-size:14px;line-height:1.65}
+@media(max-width:800px){section{display:block}article{padding:12px 0}header small{display:none}nav{gap:4px;font-size:14px}canvas{height:300px}footer{flex-wrap:wrap}aside{padding:18px}}
+</style>
+<main><header><div class="logo"><i>◈</i> 元核　<span style="font-weight:300">BIO</span></div><small>COMPUTATIONAL DRUG DESIGN　 /　 COURSE PROJECT</small><b>实验记录回放</b></header>
+<nav id="nav"></nav><section><article id="copy" aria-live="polite"></article><aside id="viz"></aside></section>
+<footer><span>公开数据 · 本地离线展示　/　← → 切换章节</span><div><button id="prev">上一页</button> <button id="next">下一页 →</button></div></footer></main>
+<script>
+const D=__PAYLOAD__;
+const nav=document.querySelector('#nav'),copy=document.querySelector('#copy'),viz=document.querySelector('#viz');
+let page=0;
+const chapters=['结构输入','MurJ 生成','对接对照','衍生物筛选','动力学','轨迹回放','开发集','结论'];
+const panels=D.study.panels;
+const fmt=x=>x.toFixed(3);
+function title(k,t,desc,num,unit){copy.innerHTML='<div class="tag">0'+(page+1)+' / 08　 ·　'+k+'</div><h1>'+t+'</h1><p>'+desc+'</p><div class="line"><div class="num">'+num+'</div>'+unit+'</div>'}
+function bar(label,value,max,text,gold=false){return '<div class="row"><b>'+label+'</b><span>'+text+'</span></div><div class="track"><div class="bar '+(gold?'goldbar':'')+'" style="width:'+Math.max(0,Math.min(100,100*value/max))+'%"></div></div>'}
+function structure(){
+viz.innerHTML='<div class="row"><small>9NU4　 /　 Cα TRACE</small><button id="reset">重置视角</button></div><canvas aria-label="MurJ 与参考肽的实验结构，可拖动旋转" tabindex="0"></canvas><div class="legend"><span class="green">● MurJ 受体</span><span class="gold">● 参考肽</span>拖动旋转</div>';
+let c=viz.querySelector('canvas'),ctx=c.getContext('2d'),a=.48,b=-.28,last=null;
+let raw=D.traces.flat(),ctr=[0,1,2].map(i=>raw.reduce((s,p)=>s+p[i],0)/raw.length);
+let radius=Math.max(...raw.map(p=>Math.hypot(...ctr.map((v,i)=>p[i]-v))));
+function draw(){if(!c.isConnected)return;let w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2,s=.49*Math.min(w,h)/radius;
+let links=[];
+D.traces.forEach((path,j)=>{let back;for(let p of path){let [x,y,z]=ctr.map((v,i)=>p[i]-v),u=x*Math.cos(a)+z*Math.sin(a),v=z*Math.cos(a)-x*Math.sin(a),q=[w/2+s*u,h/2+s*(y*Math.cos(b)-v*Math.sin(b)),v*Math.cos(b)+y*Math.sin(b)];
+if(back&&Math.hypot(...back.p.map((v,i)=>p[i]-v))<4.6)links.push([back.q,q,j]);back={q,p}}});
+for(let [u,v,j] of links.sort((l,r)=>l[1][2]-r[1][2])){ctx.strokeStyle=j?'#ffc573':'#73dfbc';ctx.globalAlpha=j?1:.65+.35*v[2]/radius;ctx.lineWidth=j?12:6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...u.slice(0,2));ctx.lineTo(...v.slice(0,2));ctx.stroke()}}
+c.onpointerdown=e=>{last=e;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(last){a+=(e.clientX-last.clientX)*.015;b+=(e.clientY-last.clientY)*.015;last=e;draw()}};c.onpointerup=c.onpointercancel=()=>last=null;
+viz.querySelector('button').onclick=()=>{a=.48;b=-.28;draw()};window.onresize=draw;draw()}
+function render(i){page=(i+8)%8;window.onresize=null;
+nav.innerHTML=chapters.map((s,j)=>'<button aria-current="'+(page===j)+'">0'+(j+1)+'　'+s+'</button>').join('');
+[...nav.children].forEach((el,j)=>el.onclick=()=>render(j));
+if(!page){title('STRUCTURE','从蛋白结构<br>到候选分子','以公开结构 9NU4 为起点，图中是 MurJ 受体和参考肽的实验坐标。生成模型只使用提取出的局部口袋。',D.traces[0].length,'个受体 Cα 坐标 · 链 A');structure()}
+if(page===1){let g=D.generation;title('GENERATION','模型能生成多少<br>有效结构？','Peptide2Mol 以 MurJ 为输入。两组随机种子各分配 20 次尝试。重建失败也计入分母，结构有效性不等于药物活性。',g.reduce((a,b)=>a+b.valid,0)+' / '+g.reduce((a,b)=>a+b.completed,0),'有效结构数 / 已完成尝试数');
+viz.innerHTML='<small>PEPTIDE2MOL　 /　 9NU4</small><h2>两次独立采样</h2>'+g.map(t=>bar('种子 '+t.seed,t.valid,20,t.valid+' 个有效 · '+t.completed+' 次已完成')).join('')+'<div class="note">'+(D.preview?'预览模式 · 仅统计已完成的整组采样，未完成组暂不计数。':'两组采样均已结束。有效结构总数按尝试统计，未跨组去重。')+'</div>'}
+if(page===2){let r=D.control;title('CONTROL','能否找回<br>实验结合姿势？','用另一组已知复合物 1DRF 做独立对照。重新对接叶酸后，比较首位预测姿势与晶体姿势的重原子 RMSD。数值越低越好。',r.filter(x=>x.top1_rmsd_A<=2).length+' / 3','首位姿势在 2 Å 以内的次数');
+viz.innerHTML='<small>1DRF　 /　 VINA</small><h2>与实验姿势的偏差</h2>'+r.map(t=>bar('种子 '+t.seed,t.top1_rmsd_A,2,fmt(t.top1_rmsd_A)+' Å',t.top1_rmsd_A>2)).join('')+'<div class="note">横条右端为 2 Å 阈值。该对照独立于 MurJ 生成实验，不表示新分子获得验证。</div>'}
+if(page===3){
+let x=D.linked;title('1DRF　 /　 LIBINVENT','从叶酸骨架<br>生成衍生物','保留叶酸的部分骨架，用 REINVENT4 生成新结构。去重后按理化性质过滤，再由 Vina 搜索结合姿势。按预先写好的规则选择 '+x.name+' 进入模拟。',x.score.toFixed(3),'kcal/mol · Vina 预测打分，不能换算成实测活性');
+viz.innerHTML='<div class="row"><b>'+x.name+'</b><small>1DRF · 结构示意图</small></div><img style="width:100%;max-height:250px;object-fit:contain;background:white;margin:15px 0;border-radius:5px" alt="选中衍生物的二维化学结构" src="data:image/png;base64,'+x.image+'"><div class="row"><span>生成 '+x.report.completed+'</span><span>去重 '+x.report.unique+'</span><span>对接 '+x.docked+'</span><span>通过 '+x.passed+'</span></div><p class="note">最佳姿势附近 4.5 Å 内有 '+x.contacts+' 个受体残基。分子从生成、对接到建模保持同一化学身份。</p>'}
+if(page===4){
+let x=D.linked.md;title('CLASS011　 /　 OPENMM CUDA','同一姿势，<br>两次独立模拟','以同一复合物为起点，改变初速度。每隔 10 ps 保存一帧，在 500 ps 读取检查点后继续。曲线显示按蛋白 Cα 对齐后，配体重原子相对初始姿势的偏移。','2 × 1 ns','每条 100 帧 · 短时接触不等于稳定结合');
+let runs=Object.values(x.replicas),max=Math.ceil(Math.max(...runs.flatMap(r=>r.frames.map(f=>f.rmsd_A))))||1;
+let line=(r,j)=>'<polyline fill="none" stroke="'+(j?'#ffc573':'#73dfbc')+'" stroke-width="2.6" points="'+r.frames.map(f=>(30+f.ps*.5)+','+(203-180*f.rmsd_A/max)).join(' ')+'"/>';
+viz.innerHTML='<h2>配体 RMSD · Å</h2><svg viewBox="0 0 560 240" style="width:100%"><path stroke="#69918a" fill="none" d="M30 23V203H530 M280 23V203" stroke-dasharray="4 4"/><g fill="white" font-size="14"><text x="4" y="27">'+max+'</text><text x="8" y="206">0</text><text x="27" y="227">0</text><text x="248" y="227">500 ps</text><text x="494" y="227">1 ns</text></g>'+runs.map(line).join('')+'</svg>'+runs.map((r,j)=>'<p class="'+(j?'gold':'green')+'">种子 '+(j?41:17)+'　平均 '+fmt(r.mean_rmsd_A)+' Å　接触帧 '+Math.round(r.contact_fraction*100)+'%　'+r.mean_temperature_K.toFixed(1)+' K</p>').join('')+'<div class="note">接触门槛 4.5 Å · 两次平均偏移的样本标准差 '+fmt(x.between_run_sample_sd_A)+' Å</div>'}
+if(page===5){
+title('TRAJECTORY　 /　 CLASS011','分子在哪里<br>改变了姿势？','拖动时间轴，比较配体与初始对接姿势。坐标已按受体对齐，灰色线为起点。种子 17 在后半段出现明显偏移，种子 41 的变化较小。','200','个真实采样帧 · 每帧相隔 10 ps');
+let g=D.linked.geometry, runs=D.linked.md.replicas;
+viz.innerHTML='<div class="row"><select aria-label="轨迹种子"><option value="17">种子 17</option><option value="41">种子 41</option></select><span id="caption"></span></div><canvas style="height:315px" aria-label="配体重原子轨迹，拖动可旋转"></canvas><div class="row"><button id="play">播放</button><input style="width:80%;accent-color:#73dfbc" aria-label="时间" type="range" min="0" max="99" value="99"></div><div class="note">灰色为初始姿势，彩色为当前帧。拖动分子可旋转视角。</div>';
+let canvas=viz.querySelector('canvas'),c=canvas.getContext('2d'),slider=viz.querySelector('input'),seed=viz.querySelector('select'),play=viz.querySelector('button'),last,theta=.4,phi=.7;
+let ctr=[0,1,2].map(i=>g.initial.reduce((s,p)=>s+p[i],0)/g.initial.length);
+let rad=Math.max(...Object.values(g.coords).flat().map(p=>Math.hypot(...p.map((x,i)=>x-ctr[i]))));
+function redraw(){
+let w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2,scale=.47*Math.min(w,h)/rad;
+let index=+slider.value,f=runs[seed.value].frames[index];
+viz.querySelector('#caption').textContent=f.ps+' ps　RMSD '+fmt(f.rmsd_A)+' Å';
+for(let [id,atoms] of [g.initial,g.coords[seed.value][index]].entries()){
+let pts=atoms.map(p=>{let [x,y,z]=p.map((x,i)=>x-ctr[i]),u=x*Math.cos(theta)+z*Math.sin(theta),v=z*Math.cos(theta)-x*Math.sin(theta);return [w/2+u*scale,h/2+scale*(y*Math.cos(phi)-v*Math.sin(phi)),v*Math.cos(phi)+y*Math.sin(phi)]});
+c.lineCap='round';c.lineWidth=id?7:4;c.strokeStyle=id?'#a9e2da':'#758887';
+for(let [i,j] of g.bonds){c.beginPath();c.moveTo(pts[i][0],pts[i][1]);c.lineTo(pts[j][0],pts[j][1]);c.stroke()}
+if(id)pts.map((p,i)=>[p,i]).sort((a,b)=>a[0][2]-b[0][2]).forEach(([[x,y],i])=>{c.fillStyle=({O:'#ff8877',N:'#83bfff',S:'#ffd177',C:'#73dfbc'})[g.elements[i]]||'#eee';c.beginPath();c.arc(x,y,10,0,Math.PI*2);c.fill()})
+}}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);last=e};canvas.onpointermove=e=>{if(last){theta+=(e.clientX-last.clientX)*.015;phi+=(e.clientY-last.clientY)*.015;last=e;redraw()}};canvas.onpointerup=canvas.onpointercancel=()=>last=null;
+let tid;function stop(){clearInterval(tid);tid=null;play.textContent='播放'}
+play.onclick=()=>{if(tid)return stop();if(+slider.value===99)slider.value=0;redraw();play.textContent='暂停';tid=setInterval(()=>{if(!canvas.isConnected||+slider.value===99)return stop();slider.value=+slider.value+1;redraw()},95)};
+seed.onchange=slider.oninput=()=>{stop();redraw()};window.onresize=redraw;redraw()}
+if(page===6){title('BENCHMARK','前 10% 中能找到<br>更多强结合物吗？','用另一组独立任务中三个开发靶点的公开实测数据比较排名。EF10 等于前 10% 的命中率除以全集命中率，1 代表随机水平。',fmt(D.study.macro.zvss.ef10),'ZVSS 平均 EF10 · 三个靶点等权');
+viz.innerHTML='<div class="row"><small>DEVELOPMENT　 /　 N = 92</small><select aria-label="选择靶点"><option>三个靶点平均</option><option>A2A</option><option>DRD3</option><option>DRD2</option></select></div><h2>富集倍数与平均精确率</h2><div id="bars"></div><div class="note">横条为 EF10，右侧同时列出 AP。比较包含所有基线及表现下降的靶点。</div>';
+let sel=viz.querySelector('select');sel.onchange=()=>{let m=sel.selectedIndex?panels[sel.selectedIndex-1].methods:D.study.macro;viz.querySelector('#bars').innerHTML=Object.entries({zvss:'ZVSS',vina:'Vina',vina_efficiency:'配体效率',reference_similarity:'参考配体相似度'}).map(([k,l])=>bar(l,m[k].ef10,2,fmt(m[k].ef10)+'　/　AP '+fmt(m[k].ap),k!=='zvss')).join('')};sel.onchange()}
+if(page===7){title('DECISION','排名提高之后，<br>还要过质量门槛','1DRF 已跑完生成到短程模拟。另一个三靶点开发集没有正式候选。开发集平均 AP 相对 Vina 提高 0.00976，但有效重采样次数低于门槛，无法据此声称优于基线。','0 / 92','正式入选 · 三靶点开发集与 1DRF 教学线分开统计');
+viz.innerHTML='<small>SELECTION　 /　 DEVELOPMENT</small><h2>候选去向</h2>'+[['正式入选',0],['初选',6],['探索',3],['弃选',83]].map(([k,v])=>bar(k,v,92,v+' 个',v===83)).join('')+'<div class="note">有效重采样 1,289 / 2,000，要求至少 1,600。独立确认尚未执行。<br>来源　PDB 9NU4、1DRF · ChEMBL 37（CC BY-SA 3.0）</div>'}}
+document.querySelector('#prev').onclick=()=>render(page-1);document.querySelector('#next').onclick=()=>render(page+1);
+window.onkeydown=e=>{if(!['SELECT','INPUT'].includes(e.target.tagName)&&['ArrowLeft','ArrowRight'].includes(e.key))render(page+(e.key==='ArrowLeft'?-1:1))};render(0);
+</script></html>

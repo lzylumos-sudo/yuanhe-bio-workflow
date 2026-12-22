@@ -55,3 +55,15 @@ No development substitution or threshold change was made. No new confirmation la
 Next step is a prospectively registered replacement for the ineligible development target,
 followed by full structural review, target-held-out evaluation and independent sealing.
 The existing three A2A panels remain development-only. No v* or RC tag.
+
+## Later evidence through the classroom run
+
+The preceding historical checkpoint is superseded for development admission.
+See [three development panels](dev02/README.md), [the frozen policy](../../03_virtual_screening/benchmarks/FROZEN_STOCK_VSTAR.md)
+and [the classroom run](CLASSROOM.md). The development stop was met by
+stock with no revisions. Confirmation support is untested. M2 3UON and
+OPRM1 8EFO passed structural preparation only. HTR2C 8DPF and 8DPG
+failed side-chain reconstruction checks at ILE75 and TRP120. M3 8EA0
+and 8E9Z failed excess-bond checks. No labels were accessed. The public
+repository had no independent review environment at inspection.
+No release candidate was issued.
