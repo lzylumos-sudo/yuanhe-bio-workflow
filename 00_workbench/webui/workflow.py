@@ -212,6 +212,9 @@ def validate_config(config):
  cfg.update(budget=cfg['research']['peptide_attempts'],docking_cpu=cfg['research']['vina_cpu'],docking_workers=cfg['research']['vina_workers'],docking_total_threads=cfg['research']['vina_thread_budget'],exhaustiveness=cfg['research']['initial']['exhaustiveness'],num_modes=cfg['research']['initial']['num_modes'])
  validate_docking_settings(cfg);source=(ROOT/cfg['structure']).resolve()
  if not source.is_relative_to(ROOT.resolve()) or not source.is_file() or source.suffix.lower()!='.pdb':raise ValueError('Structure must be a project-local PDB')
+ if cfg.get('target_profile')=='a2a_public':
+  from scientific.a2a_case import verify
+  verify(ROOT,cfg,source)
  if cfg['receptor_chain']==cfg['peptide_chain']:raise ValueError('Receptor and peptide chains must differ')
  for k in ('receptor_chain','peptide_chain'):
   if not isinstance(cfg[k],str) or len(cfg[k])!=1:raise ValueError('PDB Chain identifiers must contain one character')
@@ -220,7 +223,7 @@ def validate_config(config):
  rr=cfg['receptor_range']
  if not isinstance(rr,list) or len(rr)!=2 or not all(isinstance(x,int) for x in rr) or rr[0]>rr[1]:raise ValueError('Invalid receptor residue range')
  if cfg['docking_engine']!='vina':raise ValueError('New tasks require official Vina; historical GNINA results remain read-only')
- if not isinstance(cfg['target_profile'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]+',cfg['target_profile']) or not (ROOT/'03_virtual_screening/configs/targets'/(cfg['target_profile']+'.yaml')).is_file():raise ValueError('Invalid target configuration')
+ if not isinstance(cfg['target_profile'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]+',cfg['target_profile']) or cfg['target_profile']!='a2a_public' and not (ROOT/'03_virtual_screening/configs/targets'/(cfg['target_profile']+'.yaml')).is_file():raise ValueError('Invalid target configuration')
  return cfg,assets,source
 
 def create(config,*,staging_root=None):
@@ -321,7 +324,7 @@ def inventory():
  legacy=[{**x,'present':(ROOT/x['path']).is_file()} for x in registry['legacy_inventory']]
  return {'version':identity(),'backends':registry['backends'],'registered_modules':modules,'modules':legacy,'structures':[str(p.relative_to(ROOT)) for p in sorted(list((ROOT/'data/structures').glob('*.pdb'))+list((ROOT/'inputs').glob('*.pdb')))],
  'runs':[p.name for p in sorted(RUNS.glob('*'),reverse=True) if (p/'run.json').is_file()],
- 'defaults':defaults(),'target_profiles':sorted(p.stem for p in (ROOT/'03_virtual_screening/configs/targets').glob('*.yaml')),
+ 'defaults':defaults(),'target_profiles':['a2a_public']+sorted(p.stem for p in (ROOT/'03_virtual_screening/configs/targets').glob('*.yaml')),
  'research_schema':__import__('research.config',fromlist=['defaults']).defaults(),'platform':sys.platform,'target_platform':'Windows + WSL2 + NVIDIA',
  'notice':'Code and model availability do not establish real computational acceptance. Historical scaffolds are not counted as model outputs.'}
 

@@ -94,11 +94,30 @@ function basicForm(cfg){
    const label=el('label','Screening target profile'), profile=el('select');
    const profiles=inventory.target_profiles||[cfg.target_profile||'generic'];
    const profileNames={
+     a2a_public:'A2A / 4EIY — crystallographic ZMA pocket',
      generic:'Generic — use the uploaded receptor',
      ecmurj:'EcMurJ — bundled 9NU4 structure and P0AF16 sequence'
    };
    for(const value of profiles)profile.append(new Option(profileNames[value]||value,value));
    profile.dataset.key='target_profile';profile.value=cfg.target_profile;label.append(profile);parent.append(label);
+   const info=el('p','4EIY uses the bound ZMA ligand to define the pocket. No peptide chain is used.');
+   const box=k=>parent.querySelector('[data-key="'+k+'"]');
+   const initial={};
+   const preset={structure:'00_workbench/public_blind/scoring/DEV/receptor.pdb',receptor_chain:'A',peptide_chain:'B',range_start:2,range_end:307};
+   for(const key in preset)initial[key]=box(key).value;
+   function updateReference(){
+     const active=profile.value==='a2a_public';
+     info.hidden=!active;
+     for(const key in preset){
+       const input=box(key);
+       if(active){initial[key]=input.value;input.value=preset[key]}
+       else if(input.readOnly)input.value=initial[key];
+       input.readOnly=active;
+     }
+     box('peptide_chain').closest('label').hidden=active;
+   }
+   profile.addEventListener('change',updateReference);
+   parent.append(info);updateReference();
    researchControls(parent,cfg,el,field);
  }else field(parent,'budget','Historical sampling budget',cfg.budget,'number');
  field(parent,'seed','Random seed',cfg.seed,'number');

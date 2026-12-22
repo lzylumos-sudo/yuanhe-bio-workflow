@@ -30,6 +30,9 @@ def stage_prepare(d,cfg,out):
  require_ready(cfg,ROOT,d/'deployment_readiness.json')
  from src.structure import prepare_structure
  if digest(d/'input.pdb')!=cfg['input_sha256']:raise RuntimeError('Input structure hash mismatch')
+ if cfg.get('target_profile')=='a2a_public':
+  from scientific.a2a_case import prepare
+  return prepare(ROOT,cfg,d/'input.pdb',out)
  result=prepare_structure(d/'input.pdb',out,structure_id=Path(cfg['structure']).stem,
  receptor_chain=cfg['receptor_chain'],peptide_chain=cfg['peptide_chain'],receptor_start=cfg['receptor_range'][0],
  receptor_end=cfg['receptor_range'][1],crop_distance_A=float(cfg['pocket_radius']),source_url='local project input')
@@ -302,7 +305,10 @@ def stage_screening(d,cfg,out):
  version=vina_version(executable(cfg['vina'],'AutoDock Vina'))
  host={'defaults':{'allow_reference_network':False},'paths':{'structures_dir':str(ROOT)},'tools':{'vina':[executable(cfg['vina'],'AutoDock Vina')], 'vina_settings':{'engine_version':version,'exhaustiveness':cfg['exhaustiveness'],'num_modes':cfg['num_modes'],'cpu':cfg['docking_cpu'],'energy_range':cfg['energy_range']}},
  'executors':{'md_openmm_linux':{'mode':'disabled','note':'GROMACS used separately; membrane system not auto-prepared'}}}
- if cfg['target_profile']=='generic':
+ if cfg['target_profile']=='a2a_public':
+  from scientific.a2a_case import bind
+  bind(ROOT,cfg,d/'input.pdb',workspace,host,screen_receptor)
+ elif cfg['target_profile']=='generic':
   from scientific.target_profile import bind_generic
   host['paths']['structures_dir']=str(bind_generic(workspace,d,cfg))
  elif cfg['target_profile']=='ecmurj':
