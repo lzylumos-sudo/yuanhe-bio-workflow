@@ -39,3 +39,15 @@ def test_a2a_rejects_wrong_screening_frame(tmp_path):
     with pytest.raises(ValueError,match="frozen prepared"):
         case.bind(ROOT,config(),ROOT/case.INPUT,tmp_path,{},ROOT/case.INPUT)
 
+
+def test_frozen_docking_inputs():
+    folder = (ROOT / case.INPUT).parent
+    prepared = folder / "prepared_receptor.pdb"
+    target = json.loads((folder / "target.json").read_bytes())
+    cfg = dict(config(), docking_box={k: target[k] for k in ("center", "size")})
+    case.check_docking(ROOT, cfg, prepared)
+    with pytest.raises(ValueError, match="prepared receptor"):
+        case.check_docking(ROOT, cfg, ROOT / case.INPUT)
+    cfg["docking_box"]["center"][0] += 0.001
+    with pytest.raises(ValueError, match="frozen docking box"):
+        case.check_docking(ROOT, cfg, prepared)

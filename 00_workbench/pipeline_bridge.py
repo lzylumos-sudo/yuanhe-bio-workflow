@@ -237,6 +237,9 @@ def stage_docking(d,cfg,out):
  rec=Path(cfg.get('docking_receptor') or '')
  if not rec.is_absolute():rec=d/rec
  if not cfg.get('docking_receptor') or not rec.is_file():raise Blocked('Configure a protonated,/residue-reviewed full receptor docking_receptor; The local model pocket is not used directly for docking')
+ if cfg.get('target_profile')=='a2a_public':
+  from scientific.a2a_case import check_docking
+  check_docking(ROOT,cfg,rec)
  review=cfg.get('receptor_review',{})
  if review and (not review.get('reviewed') or digest(rec)!=review.get('sha256')):raise ValueError('Receptor differs from the reviewed file; prepare and review it again')
  expected=read(d/'prepare/preparation.json')['receptor']['range_atom_count']

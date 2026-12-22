@@ -78,3 +78,14 @@ def bind(root, config, receptor, workspace, host, docked):
     (workspace/"configs/targets/a2a_public.yaml").write_text(yaml.safe_dump(profile))
     host["paths"].update(structures_dir=str(ref),reference_structure=str(ref/"4EIY.pdb"))
     host["defaults"]["reference_structure_sha256"] = LOCKS["prepared_receptor.pdb"]
+
+
+def check_docking(root, config, prepared):
+    folder = verify(root, config, root / INPUT)
+    if hashlib.sha256(prepared.read_bytes()).hexdigest() != LOCKS["prepared_receptor.pdb"]:
+        raise ValueError("A2A requires the frozen prepared receptor")
+    target = json.loads((folder / "target.json").read_bytes())
+    box = config.get("docking_box") or {}
+    if (box.get("units", "angstrom") not in ("angstrom", "A", "Å")
+            or any(box.get(key) != target[key] for key in ("center", "size"))):
+        raise ValueError("A2A requires the frozen docking box")

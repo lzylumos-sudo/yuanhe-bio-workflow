@@ -42,6 +42,9 @@ def run(root,d,cfg,out,executable):
         path=Path(item.get('path',''))
         if not path.is_absolute():path=d/path
         if not item.get('reviewed') or not path.is_file() or digest(path)!=item.get('sha256'):raise ValueError('Reviewed receptor and matching hash required')
+        if cfg.get('target_profile')=='a2a_public':
+            from scientific.a2a_case import check_docking
+            check_docking(root,cfg,path)
         if item['sha256'] not in {r['sha256'] for r in receptors}:receptors.append({**item,'path':path})
     if not receptors:raise ValueError('No genuine reviewed receptor conformations')
     b=cfg.get('docking_box') or {};box=Box(tuple(b.get('center',[])),tuple(b.get('size',[])),'manual')
