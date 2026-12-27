@@ -132,8 +132,8 @@ def test_mixed_reinvent_environment_rejected_before_worker(isolated, monkeypatch
 def test_reference_contract_is_not_candidate_evidence(tmp_path):
     from scientific.reference_docking import reference_inputs
     from yuanhe_preflight.gate import validate_evidence, QualificationError
-    receptor = ROOT/'02_docking/data/prepared/demo_1drf/receptor_prepared.pdb'
-    ligand = ROOT/'02_docking/data/reference/FOL_crystal.sdf'
+    receptor = ROOT/'02_docking/tests/v2/fixtures/demo_1drf/receptor_prepared.pdb'
+    ligand = ROOT/'02_docking/tests/v2/fixtures/FOL_crystal.sdf'
     proof = reference_inputs(receptor, ligand)
     assert proof['candidate_qualified'] is False
     assert proof['schema'] == 'yuanhe.reference-control/1'

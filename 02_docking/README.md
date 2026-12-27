@@ -1,15 +1,17 @@
-# Official AutoDock Vina docking module
+# Docking and pre-docking filters
 
-Current production engine: Vina 1.2.7, CPU, exhaustiveness 32, explicit seeds/box/thread budget. CNN fields are N/A. Historical GNINA results remain archived. See [migration and commands](../docs/15_VINA_RESP_RESEARCH.md). This source revision has no retained runtime acceptance results.
+This module provides the docking adapter and the pre-docking safety/availability rules used by the workbench.
 
-This module contains the main docking implementation, preparation/review utilities, protocol records and standalone classroom/research interface. The unified project starts from the root `start_windows.cmd`; standalone module entry points and old WSL runtime scripts have their own environment requirements.
+- `src/sbvs2/` — official AutoDock Vina 1.2.7 protocol, receptor/ligand preparation, PDBQT/SDF mapping, box/seed handling and job records.
+- `src/yuanhe_preflight/` — substructure-risk rules, SA/SCScore/retro-synthesis availability checks, gate and evidence contracts.
+- `scripts/install_vendor.py` — downloads and verifies the recorded Vina executable for the target platform.
+- `tests/v2/fixtures/` — the pinned 1DRF/folate reference pair (`1DRF.pdb`, `FOL_crystal.sdf`) and the prepared receptor/box under `tests/v2/fixtures/demo_1drf/` used by the reference control.
+- `tests/v2/` — Vina/sbvs2 contracts; `tests/preflight/` — pre-docking rule and gate contracts.
 
-Read `docs/USER_GUIDE.md`, `docs/RESEARCH_GUIDE.md`, `docs/TROUBLESHOOTING.md` and `docs/MIGRATION.md`. Model binaries, installed environments, VHDX images and generated runs are excluded from GitHub. Restore and validate them separately.
+```bash
+PYTHONPATH=src python -m pytest tests/v2 tests/preflight -q
+```
 
-Historical acceptance records in `PROGRESS.md` and `docs/ACCEPTANCE_REPORT.md` identify the tested hosts and inputs. Current MurJ, RTX 5070 and second-machine acceptance are tracked separately. Scores, poses, failures and provenance must come from actual execution.
+The module is used through the workbench and the independent docking module. `deployment/validate_reference_control.py` runs the real 1DRF/FOL reference docking check against the configured Vina executable using the fixture under `tests/v2/fixtures/`.
 
-Portable tests: `PYTHONPATH=src python -m pytest tests -q` from this module. The legacy runtime stop-guard check is an explicit tool, `python scripts/validate_stop_guard.py`; it requires the dedicated `/opt/sbvs` runtime and `SBVS_PROJECT_ROOT`.
-
-## Yuanhe Bio integration
-
-See the [project code map](../docs/product/CODE_AND_CONTENT_MAP.md) for current module boundaries and the [product value assessment](../docs/product/PRODUCT_VALUE_ZH.md) for intended users. Existing technical instructions and historical acceptance records above retain their original scope; this documentation refresh does not revalidate execution.
+Vina affinity is a docking score, not an experimental affinity. Historical GNINA fields and scores are not mixed into the new Vina ranking.

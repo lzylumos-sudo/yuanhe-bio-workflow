@@ -1,12 +1,5 @@
 [
   {
-    "file": "11xy.pdb",
-    "pdb_id": "11XY",
-    "source": "https://www.rcsb.org/structure/11XY",
-    "sha256": "7dd464e2afb4f6a42e5d43c7a630973fa336d43e16ff297229bb1c707d4cc4fd",
-    "note": "Copied from supplied project; not fetched anew in this release."
-  },
-  {
     "file": "9nu4.pdb",
     "pdb_id": "9NU4",
     "source": "https://www.rcsb.org/structure/9NU4",

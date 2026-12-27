@@ -662,7 +662,7 @@ Execute minimization,NVT, two restrained NPT stages and unrestrained production 
 Includes inputs, frozen parameters, reviews, logs and analysis. Large trajectories are excluded unless requested. Active runs cannot be exported.|包含输入、冻结参数、复核、日志及分析。除非明确勾选，否则不含大型轨迹；运行中的任务不能导出。
 The standard workflow uses one trajectory from steps ④–⑥. These controls and additional independent trajectories support further analysis; assess activity experimentally and convergence with trajectory diagnostics.|标准流程使用步骤 ④–⑥ 的一条轨迹。对照及额外独立轨迹用于进一步分析；活性需要实验评估，收敛需要轨迹诊断。
 After installation, select executable paths and save. New runs use these settings; existing runs remain frozen. Diagnostics do not run the target experiment.|安装后选择可执行文件路径并保存；新任务使用这些设置，已有任务仍保持冻结。环境诊断不会运行目标实验。
-Dependency installation and service restarts are managed by the administrator. Use deployment/WORKBENCH_DEPLOYMENT.md for the complete installation.|依赖安装与服务重启由管理员处理，完整安装说明见 deployment/WORKBENCH_DEPLOYMENT.md。
+Dependency installation and service restarts are managed by the administrator. Use DEPLOY.md for the complete installation.|依赖安装与服务重启由管理员处理，完整安装说明见 DEPLOY.md。
 Save path edits before checking. This checks dependencies, model hashes, configured supply evidence and GPU runtime availability; it does not validate scientific results.|检查前请保存路径修改。本检查覆盖依赖、模型哈希、配置的供应证据及 GPU 运行环境，不验证科研结果。
 Code and model availability do not establish real computational acceptance. Historical scaffolds are not counted as model outputs.|代码及模型可用不等于实际计算验收通过；历史核心不会计入模型输出。
 `.trim().split('\n').map(line => { const split=line.indexOf('|');return [line.slice(0,split),line.slice(split+1)]; }));

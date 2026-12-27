@@ -1,0 +1,79 @@
+[
+  {
+    "time_ns": 0.0,
+    "backbone_rmsd_A": 2.1796331566292793e-06,
+    "ligand_rmsd_A": 1.1501745120767737e-06,
+    "minimum_contact_A": 2.6751826333292117,
+    "membrane_thickness_proxy_A": 42.095001220703125
+  },
+  {
+    "time_ns": 0.01,
+    "backbone_rmsd_A": 0.6938698887825012,
+    "ligand_rmsd_A": 0.7140787839889526,
+    "minimum_contact_A": 2.671513139701186,
+    "membrane_thickness_proxy_A": 41.775001525878906
+  },
+  {
+    "time_ns": 0.02,
+    "backbone_rmsd_A": 0.7144873142242432,
+    "ligand_rmsd_A": 2.9009885787963867,
+    "minimum_contact_A": 2.6618218119271737,
+    "membrane_thickness_proxy_A": 41.47000503540039
+  },
+  {
+    "time_ns": 0.03,
+    "backbone_rmsd_A": 0.8430449962615967,
+    "ligand_rmsd_A": 4.072081089019775,
+    "minimum_contact_A": 2.9494599001972515,
+    "membrane_thickness_proxy_A": 41.660003662109375
+  },
+  {
+    "time_ns": 0.04,
+    "backbone_rmsd_A": 0.8198681473731995,
+    "ligand_rmsd_A": 3.1353085041046143,
+    "minimum_contact_A": 3.0833405753853653,
+    "membrane_thickness_proxy_A": 42.06000518798828
+  },
+  {
+    "time_ns": 0.05,
+    "backbone_rmsd_A": 0.9597485065460205,
+    "ligand_rmsd_A": 2.611757278442383,
+    "minimum_contact_A": 2.517656355262216,
+    "membrane_thickness_proxy_A": 41.595001220703125
+  },
+  {
+    "time_ns": 0.06,
+    "backbone_rmsd_A": 0.8852114677429199,
+    "ligand_rmsd_A": 2.946573257446289,
+    "minimum_contact_A": 2.7708480911426134,
+    "membrane_thickness_proxy_A": 41.570003509521484
+  },
+  {
+    "time_ns": 0.07,
+    "backbone_rmsd_A": 1.02980375289917,
+    "ligand_rmsd_A": 3.031562328338623,
+    "minimum_contact_A": 2.7265773060580685,
+    "membrane_thickness_proxy_A": 41.855003356933594
+  },
+  {
+    "time_ns": 0.08,
+    "backbone_rmsd_A": 1.135689377784729,
+    "ligand_rmsd_A": 2.011652708053589,
+    "minimum_contact_A": 2.5866970145335877,
+    "membrane_thickness_proxy_A": 41.63500213623047
+  },
+  {
+    "time_ns": 0.09,
+    "backbone_rmsd_A": 1.0430265665054321,
+    "ligand_rmsd_A": 2.139172315597534,
+    "minimum_contact_A": 2.7037384105888975,
+    "membrane_thickness_proxy_A": 41.400001525878906
+  },
+  {
+    "time_ns": 0.1,
+    "backbone_rmsd_A": 1.1405521631240845,
+    "ligand_rmsd_A": 3.067873239517212,
+    "minimum_contact_A": 2.6135458612494684,
+    "membrane_thickness_proxy_A": 41.290000915527344
+  }
+]

@@ -214,8 +214,7 @@ def finish(png=True):
         cmd.png(os.path.join(HERE, "binding_site_main.png"), width=CFG["png_width"], height=CFG["png_height"], dpi=300, ray=1)
 
 
-if __name__ in ("__main__", "pymol", "builtins") or True:
-    load_scene()
-    draw_events()
-    finish(png=os.environ.get("ZLIS_NO_PNG") != "1")
-    print("ZLIS scene rebuilt:", os.path.join(HERE, "scene.pse"))
+load_scene()
+draw_events()
+finish(png=os.environ.get("ZLIS_NO_PNG") != "1")
+print("ZLIS scene rebuilt:", os.path.join(HERE, "scene.pse"))

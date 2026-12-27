@@ -1,0 +1,31 @@
+{
+  "scope": "Independent computation; no automatic admission to the qualified research pipeline",
+  "candidate_qualified": false,
+  "result": {
+    "ligands": [
+      {
+        "ligand": "L:LIG1",
+        "n_events": 67,
+        "chemistry": "ok",
+        "files": {
+          "csv": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interactions.csv",
+          "xlsx": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interactions.xlsx",
+          "publication_svg": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interaction_2d_publication.svg",
+          "publication_png": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interaction_2d_publication.png",
+          "publication_pdf": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interaction_2d_publication.pdf",
+          "detailed_svg": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interaction_2d_detailed.svg",
+          "detailed_png": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interaction_2d_detailed.png",
+          "detailed_pdf": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interaction_2d_detailed.pdf",
+          "audit_svg": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interaction_2d_audit.svg",
+          "editor_html": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interaction_2d_editor.html",
+          "audit_html": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/interaction_2d_audit.html",
+          "pdb": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/complex_analysis.pdb",
+          "sdf": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/ligand.sdf",
+          "pse": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/scene.pse",
+          "png": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-a0ca83bfc3fd47b3ae4622859c17c4c2/operations/1798275542895935626/analysis/complex__L_LIG1/binding_site_main.png"
+        }
+      }
+    ],
+    "scope": "Static interactions; no affinity or activity inference"
+  }
+}

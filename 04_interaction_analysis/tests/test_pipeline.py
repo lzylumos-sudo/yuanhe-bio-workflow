@@ -25,6 +25,16 @@ def r3ptb(tmp_path_factory):
     return analyze(DATA / "3PTB.pdb", out, allow_network=False)[0]
 
 
+def _pymol_available():
+    try:
+        from zlis.pymol_scene import pymol_python
+        return subprocess.run([pymol_python(), '-c', 'import pymol'], capture_output=True, timeout=30).returncode == 0
+    except Exception:
+        return False
+
+PYMOL = pytest.mark.skipif(not _pymol_available(), reason='PyMOL renderer is not installed in this environment')
+
+
 def hb(res):
     return [e for e in res["events"] if e["type"] == "hydrogen_bond"]
 
@@ -225,6 +235,7 @@ def test_multichain_same_resseq_distinguished(tmp_path):
 
 
 # --- CLI / launcher: moved project directory, spaces and Chinese in the path ------------------
+@PYMOL
 def test_moved_project_dir_with_spaces_and_chinese(tmp_path):
     dst = tmp_path / "Relocated \u7814\u7a76 ZLIS Contents"
     shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns("__pycache__", "results", ".pytest_cache", "._*"))
@@ -241,6 +252,7 @@ def test_moved_project_dir_with_spaces_and_chinese(tmp_path):
 
 
 # --- PyMOL: scene reopens with objects --------------------------------------------------------
+@PYMOL
 def test_pse_reopens_with_objects_and_arrows(r3ptb, tmp_path):
     from zlis.pymol_scene import build_scene, write_scene_files, pymol_python
     write_scene_files(r3ptb, tmp_path)

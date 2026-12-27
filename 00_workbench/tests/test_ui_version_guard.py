@@ -103,7 +103,6 @@ def test_page_that_was_compatible_is_blocked_after_service_upgrade(http_service,
 @pytest.mark.parametrize('path', [
     '/api/modules/jobs/MOD-' + 'a'*32 + '/cancel',
     '/api/project/run/example/cancel',
-    '/api/jobs/abc123/cancel',
     '/api/studio/run/example/cancel-operation',
 ])
 @pytest.mark.parametrize('version', [None, 'test-release-old'])

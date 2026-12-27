@@ -1,0 +1,15 @@
+{
+  "scope": "Independent computation; no automatic admission to the qualified research pipeline",
+  "candidate_qualified": false,
+  "result": {
+    "report": {
+      "requested": 1,
+      "completed": 1,
+      "sdf_outputs": 1,
+      "valid": 1,
+      "unique": 1,
+      "failure_reasons": {}
+    },
+    "scope": "Real pretrained sampling; candidates remain unqualified"
+  }
+}

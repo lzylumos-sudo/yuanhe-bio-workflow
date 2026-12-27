@@ -58,7 +58,7 @@
       "display_name": "Molecular Docking",
       "description": "Molecular Docking in Yuanhe Bio Platform",
       "implementation_path": "02_docking",
-      "entrypoint": "02_docking/src/docking/__init__.py:run_vina_job",
+      "entrypoint": "02_docking/src/sbvs2/docking/vina_official.py:run_vina_job",
       "capabilities": [
         "ligand_preparation",
         "receptor_preparation",
@@ -233,7 +233,7 @@
       "display_name": "Research Workbench",
       "description": "Research Workbench in Yuanhe Bio Platform",
       "implementation_path": "00_workbench",
-      "entrypoint": "00_workbench/run_research.py:main",
+      "entrypoint": "00_workbench/run_webui.py:main",
       "capabilities": [
         "task_orchestration",
         "review",
@@ -285,7 +285,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     },
     {
       "backend_id": "reinvent4",
@@ -309,7 +310,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     },
     {
       "backend_id": "vina",
@@ -332,7 +334,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     },
     {
       "backend_id": "gnina_legacy",
@@ -351,7 +354,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     },
     {
       "backend_id": "zvss",
@@ -378,7 +382,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     },
     {
       "backend_id": "ymavs",
@@ -398,7 +403,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     },
     {
       "backend_id": "zlis",
@@ -423,7 +429,8 @@
       "optional_executables": [
         "pymol"
       ],
-      "optional_tools_note": "PyMOL is optional for rendering; analysis and scene export do not require it."
+      "optional_tools_note": "PyMOL is optional for rendering; analysis and scene export do not require it.",
+      "backend": []
     },
     {
       "backend_id": "openmm_soluble",
@@ -451,7 +458,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     },
     {
       "backend_id": "openmm_system_builder",
@@ -479,7 +487,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     },
     {
       "backend_id": "gromacs_membrane",
@@ -502,7 +511,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     },
     {
       "backend_id": "workbench",
@@ -519,41 +529,8 @@
       "verification": "unknown",
       "verification_evidence": [],
       "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
-    },
-    {
-      "backend_id": "pepwedge_legacy",
-      "module_id": "GEN",
-      "implementation_path": "00_workbench/pepwedge",
-      "entrypoint": "",
-      "dependencies": [],
-      "status": "deprecated",
-      "environment": "chem_python",
-      "required_files": [],
-      "executables": [],
-      "supported_protocols": [],
-      "parent": null,
-      "verification": "unknown",
-      "verification_evidence": [],
-      "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
-    },
-    {
-      "backend_id": "docking_prototype",
-      "module_id": "DOCK",
-      "implementation_path": "archive/docking_prototype",
-      "entrypoint": "",
-      "dependencies": [],
-      "status": "archived",
-      "environment": "chem_python",
-      "required_files": [],
-      "executables": [],
-      "supported_protocols": [],
-      "parent": null,
-      "verification": "unknown",
-      "verification_evidence": [],
-      "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1"
+      "output_schema": "yuanhe.stage-output/1",
+      "backend": []
     }
   ],
   "format": "JSON is a YAML 1.2 subset; stdlib runtime loader",

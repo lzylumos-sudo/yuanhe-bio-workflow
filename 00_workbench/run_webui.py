@@ -41,9 +41,9 @@ def main():
             raise ValueError('UI Python cannot import RDKit/NumPy/drawing dependencies: ' +
                              str(check.get('error') or check.get('output')))
     except (OSError, ValueError, TypeError) as exc:
-        print(str(exc) + '\nAdministrator: follow deployment/WORKBENCH_DEPLOYMENT.md. '
+        print(str(exc) + '\nAdministrator: follow DEPLOY.md. '
               'Configure chem_python and restart the service. For dependency reports run '
-              'python3 deployment/doctor.py --config deployment/runtime.json.', file=sys.stderr)
+              'python3 deployment/preflight_doctor.py --config deployment/runtime.json.', file=sys.stderr)
         return 2
     from webui.server import serve
     return serve(host=args.host, port=args.port,

@@ -82,10 +82,14 @@ def docking_control(d,c,p,out,root):
  """Export docking package and run its API in a separate interpreter, no UI imports."""
  source=root/'02_docking'
  if not source.exists():source=root/'01_GNINA_SBVS'
- for name in ('src/sbvs2','data/prepared/demo_1drf','data/reference/FOL_crystal.sdf'):
+ for name in ('src/sbvs2',):
   src=source/name;target=out/'standalone'/name;target.parent.mkdir(parents=True,exist_ok=True)
   if src.is_dir():shutil.copytree(src,target,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
   else:shutil.copy2(src,target)
+ fixtures=source/'tests/v2/fixtures'
+ shutil.copytree(fixtures/'demo_1drf',out/'standalone/data/prepared/demo_1drf',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+ (out/'standalone/data/reference').mkdir(parents=True,exist_ok=True)
+ shutil.copy2(fixtures/'FOL_crystal.sdf',out/'standalone/data/reference/FOL_crystal.sdf')
  a.atomic(out/'standalone/config.json',{'vina':c['vina'],'cpu':min(int(c.get('docking_cpu',4)),os.cpu_count() or 1),'seeds':[17,41,97],'scope':'1DRF folate crystallographic pose recovery; no activity claim','rmsd_threshold_A':2.0})
  shutil.copy2(Path(__file__).with_name('reference_docking.py'),out/'standalone/reference_docking.py')
  script=out/'standalone/run_control.py'

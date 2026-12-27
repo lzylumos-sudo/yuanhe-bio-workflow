@@ -1,50 +1,39 @@
 # Workbench web interface
 
-The current main page is static/index.html with studio.js and studio-tools.js. It connects run management, receptor/box review, core selection, screening budgets, membrane construction, GROMACS recovery, analysis and export. See the root USER_GUIDE.txt for daily operation.
+The main page is `static/index.html`, driven by `static/js/studio.js` and `studio-tools.js`. It connects run management, receptor/box review, core selection, pre-docking review, screening budgets, membrane construction, MD recovery, analysis and export.
 
-Start `python run_webui.py --no-browser` from 00_workbench, or use the root platform launcher. The server binds to loopback by default and advances to an available port when necessary. Do not expose this unauthenticated local service publicly. Host/origin checks, request limits, path containment and explicit compute ownership protect local operations; they are not a multi-user authentication system.
+`static/modules.html` + `static/js/module-jobs.js` expose the independent module launcher. `static/licensing.html` carries the license scope.
 
-The server uses the Python standard library; frontend modules use plain JavaScript and Canvas 2D with no build step. Scientific tasks and RDKit structure drawing require their configured environments. Check the configured scientific environments before submitting calculations.
+## Server
 
-## Current workflow implementation
+`server.py` uses only the Python standard library for HTTP transport. It binds to `127.0.0.1` by default, validates Host/Origin headers, limits body sizes, confines artifact paths and uses explicit compute leases. It is **not** a multi-user authentication system.
 
-- workflow.py: frozen configuration, source/input hashes, stage states, shared compute lock, process identity, cancellation and attempt archives.
-- studio.py / studio_worker.py: bounded preparation/review operations, isolated executors, diagnostics and archive generation.
-- pipeline_bridge.py: real model, docking, screening and MD stage adapters.
-- scientific/: membrane parameterization, staged GROMACS, checkpoint checks and analysis.
-- server.py: HTTP routing, static files and error handling.
+Start it from `00_workbench/`:
 
-Run-scoped logs and unique-molecule counts update during execution. A completed process is not automatically a completed or scientifically qualified stage. Failed operations preserve their diagnostics.
+```bash
+python run_webui.py --no-browser
+```
 
-## Historical analysis pages
+Scientific tasks and RDKit drawing require the configured service interpreter; the launcher checks RDKit/NumPy/drawing dependencies before serving.
 
-console.html and legacy.html retain earlier WEDGE-Design views: overview, scaffolds, hotspots, pharmacophores, pocket, 3D scene, evidence, jobs and documents. They read historical result files rather than fabricate them. Empty output directories are expected in a fresh GitHub checkout. The legacy enumeration launch is archived; it is not a replacement for the actual model pipeline.
+## API surface
 
-| View | Source artifacts |
+| Area | Endpoints |
 |---|---|
-| Overview | summary.json, figures and availability metadata |
-| Scaffolds | ranked CSV, structure filters and pose files |
-| Hotspots | interface_hotspots.csv and residue evidence |
-| Pharmacophores | pharmacophore.json and axes.json |
-| Pocket | pocket.json and cached coordinate-derived voxels |
-| Structure | centralized PDB inputs and optional ligand poses |
-| Evidence | report.md, prior checks, census, interfaces and anchors |
-| Documents | repository Markdown files |
+| Project/run | `GET /api/project`, `POST /api/project/runs`, `GET /api/project/run/<id>`, stage start/cancel/review/rows/log/pose/structure, pre-docking review |
+| Studio tools | `POST /api/studio/upload|environment|diagnostics`, `GET|POST /api/studio/run/<id>/<action>` |
+| Independent modules | `GET|POST /api/modules/jobs`, `GET /api/modules/jobs/<id>`, start/cancel |
+| Governance | `GET /api/v1/versions`, `/api/v1/modules`, `/api/v1/protocols`, `POST /api/v1/validate` |
+| Research lifecycle | `POST /api/research/preview`, `POST|GET /api/research/run/<id>/handoff`, `POST .../derive` |
+| Utilities | `GET /api/health`, `GET /api/mol2d` |
 
-Canvas controls: drag rotates, right/Shift-drag pans, wheel zooms, double-click resets, hover identifies atoms/features and click selects details. Shared receptor C-alpha alignment places peptide structures and historical poses in a common frame; switching references transforms the whole scene. Canvas depth sorting approximates occlusion and does not provide full cartoon/surface rendering.
-
-## Legacy read endpoints
-
-GET /api/health, /api/meta, /api/overview, /api/hotspots, /api/pharmacophore, /api/axes, /api/pocket, /api/scaffolds, /api/filters and /api/poses return structured data. /api/pocket/points may return 202 while computing. /api/scene accepts ref, ligand and radius. /api/evidence/report, priors, census and interface expose the corresponding evidence. /api/docs lists documents and /api/docs/<name> reads one. /api/jobs lists jobs; /api/jobs/<id>?since=N retrieves incremental logs. Allowed file downloads are confined to explicit project artifact directories. Missing static assets return 404 instead of HTML.
+Artifacts are served under `/artifacts/<run-id>/<relative-path>` and module outputs under `/module-artifacts/<job-id>/<relative-path>`; both are path-contained.
 
 ## Verification
 
 ```bash
-python -m pytest tests/test_workflow_regressions.py tests/test_studio_integration.py
-node webui/test_pages.mjs
+python -m pytest tests -q
 node --experimental-vm-modules webui/check_js.mjs
 ```
 
-Run commands from the workbench directory with appropriate interpreters. The Node tests use a local DOM/Canvas shim and labeled snapshots; they check rendering and routing logic, not pixels or real scientific execution. The historical test_api.py expects historical outputs and can optionally launch a real legacy smoke job; it is not a clean-checkout production acceptance command.
-
-Troubleshooting: inspect operation logs for blocked prerequisites; refresh after output changes; wait for initial cavity voxelization; use the actual displayed port; create a new run after source/input changes. Historical result caches are separate from immutable current-run records. Stop and confirm process exit before moving the disk.
+The browser-level Playwright checks live in `00_workbench/tests/run_evidence_ui.cjs` and `run_module_ui.cjs`.

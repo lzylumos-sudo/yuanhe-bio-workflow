@@ -9,15 +9,25 @@ def receptor_to_pdbqt(prepared_pdb: str | Path, out_stem: str | Path) -> Path:
     from meeko import PDBQTWriterLegacy  # noqa: F401  (import check)
     import subprocess, sys, shutil
     exe = shutil.which("mk_prepare_receptor.py") or str(Path(sys.executable).parent / "mk_prepare_receptor.py")
-    r = subprocess.run([sys.executable, exe, "--read_pdb", str(prepared_pdb), "-o", str(out_stem), "-p"],
-                       capture_output=True, text=True)
+    cmd = [sys.executable, exe, "--read_pdb", str(prepared_pdb), "-o", str(out_stem), "-p"]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    out = Path(str(out_stem) + ".pdbqt")
+    if r.returncode != 0 or not out.is_file() or out.stat().st_size == 0:
+        # LIT-PCBA/PDB structures can contain missing or non-template residues;
+        # Meeko's strict default aborts. Retry with explicit, logged deletions.
+        cmd2 = cmd + ["--allow_bad_res", "--default_altloc", "A", "--forgive_extra_bonds"]
+        r2 = subprocess.run(cmd2, capture_output=True, text=True)
+        stdout_log = Path(str(out_stem) + ".preparation.stdout.log")
+        stderr_log = Path(str(out_stem) + ".preparation.stderr.log")
+        stdout_log.write_text(r2.stdout + "\n--- first attempt ---\n" + r.stdout, encoding="utf-8")
+        stderr_log.write_text(r2.stderr + "\n--- first attempt ---\n" + r.stderr, encoding="utf-8")
+        if r2.returncode != 0 or not out.is_file() or out.stat().st_size == 0:
+            raise RuntimeError(f"RECEPTOR_PDBQT_FAILED: {(r2.stdout + r2.stderr)[-600:]} Full logs: {stdout_log}, {stderr_log}")
+        return out
     stdout_log = Path(str(out_stem) + ".preparation.stdout.log")
     stderr_log = Path(str(out_stem) + ".preparation.stderr.log")
     stdout_log.write_text(r.stdout, encoding="utf-8")
     stderr_log.write_text(r.stderr, encoding="utf-8")
-    out = Path(str(out_stem) + ".pdbqt")
-    if r.returncode != 0 or not out.is_file() or out.stat().st_size == 0:
-        raise RuntimeError(f"RECEPTOR_PDBQT_FAILED: {(r.stdout + r.stderr)[-600:]} Full logs: {stdout_log}, {stderr_log}")
     return out
 
 
@@ -25,7 +35,7 @@ def ligand_to_pdbqt(mol_h, conf_id: int, charges: list | None = None) -> tuple[s
     """Return PDBQT text for one conformer. Charges (Gasteiger) injected from the *reviewed* state so that the
     approved charge model is what is docked; atom count must match (plan §14: complete, finite, mapped)."""
     from meeko import MoleculePreparation, PDBQTWriterLegacy
-    m = Chem.Mol(mol_h, confId=conf_id) if False else Chem.Mol(mol_h)
+    m = Chem.Mol(mol_h)
     keep = Chem.Conformer(m.GetConformer(conf_id)); m.RemoveAllConformers(); m.AddConformer(keep, assignId=True)
     if charges is not None:
         if len(charges) != m.GetNumAtoms() or not all(math.isfinite(c) for c in charges):

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Mapping
 
 from .chemistry import (STANDARDIZATION_VERSION, calculate_properties, compound_id,
-                        state_id, pose_id, provenance_id, read_sdf, same_molecule, standardize_smiles)
+                        state_id, pose_id, read_sdf, same_molecule, standardize_smiles)
 
 LIBRARY_FILENAME = "murj_predocking_library.csv"
 

@@ -74,16 +74,3 @@ print(json.dumps(report))
 '''
     result=subprocess.run([python,'-B','-c',code,str(source),str(explicit_conect)],env={**os.environ,'CUDA_VISIBLE_DEVICES':'','PYTHONPATH':str(Path(__file__).resolve().parents[1])},capture_output=True,text=True,timeout=30)
     assert result.returncode==0,result.stdout+result.stderr
-
-
-def test_shared_helper_is_present_in_independent_md_export(tmp_path):
-    import zipfile
-    root=Path(__file__).resolve().parents[2];bundle=tmp_path/'md.zip'
-    result=subprocess.run([sys.executable,str(root/'deployment/package_md.py'),'--output',str(bundle)],capture_output=True,text=True,timeout=30)
-    assert result.returncode==0,result.stdout+result.stderr
-    with zipfile.ZipFile(bundle) as archive:
-        code=archive.read('scientific/artifacts.py').decode()
-        assert 'def peptide_geometry' in code and 'def peptide_topology_audit' in code
-        manifest=json.loads(archive.read('MANIFEST.json'))
-        import hashlib
-        assert manifest['files']['scientific/artifacts.py']==hashlib.sha256(archive.read('scientific/artifacts.py')).hexdigest()

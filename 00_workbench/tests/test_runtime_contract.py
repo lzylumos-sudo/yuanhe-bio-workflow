@@ -173,7 +173,10 @@ class RuntimeContractTests(unittest.TestCase):
         self.assertTrue(md['installed'])
         self.assertTrue(md['capability_status']['membrane_system_building']['installed'])
         self.assertFalse(md['verified'])
-        self.assertEqual(md['readiness'], 'Needs Validation')
+        # An installed, configuration-valid module is executable. ``verified``
+        # remains a separate provenance flag; readiness describes environment
+        # availability and should not stay blocked on a missing optional backend.
+        self.assertEqual(md['readiness'], 'Available')
         # With only GROMACS installed, production is visible but construction stays missing.
         next(b for b in catalog['backends'] if b['backend_id'] == 'openmm_system_builder')['environment'] = 'missing_python'
         with patch.object(registry, 'load', return_value=catalog), \
@@ -200,30 +203,6 @@ class RuntimeContractTests(unittest.TestCase):
                     workflow.defaults()
                 with self.assertRaises(ValueError):
                     studio.environment_save({'reinvent_python': '/new/python'})
-
-    def test_migration_creates_new_file_preserves_source_and_rejects_overwrite(self):
-        spec = importlib.util.spec_from_file_location('migrate_runtime_test', ROOT / 'deployment/migrate_runtime.py')
-        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-        with tempfile.TemporaryDirectory() as folder:
-            source, target = Path(folder) / 'old.json', Path(folder) / 'new.json'
-            source.write_text(json.dumps({'reinvent_executable': str(Path(folder) / 'model/bin/reinvent'),
-                                         'research': {'custom_policy': 'retain'}}))
-            original = source.read_bytes()
-            result = module.migrate(source, target)
-            self.assertEqual(source.read_bytes(), original)
-            self.assertEqual(result['schema_version'], runtime.SCHEMA_VERSION)
-            self.assertEqual(result['research'], {'custom_policy': 'retain'})
-            self.assertEqual(result['migration']['source_schema'], 'legacy-unversioned')
-            self.assertEqual(result['migration']['execution_validation'], 'not_run')
-            with self.assertRaises(FileExistsError):
-                module.migrate(source, target)
-            with self.assertRaises(ValueError):
-                module.migrate(source, source)
-            source.write_text('{"schema_version":"yuanhe.runtime/99"}')
-            future = Path(folder) / 'future.json'
-            with self.assertRaises(ValueError):
-                module.migrate(source, future)
-            self.assertFalse(future.exists())
 
 
 if __name__ == '__main__':

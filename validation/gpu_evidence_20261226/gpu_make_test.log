@@ -1,0 +1,32 @@
+cd 00_workbench && PYTHONPATH=. /home/star/yuanhe-workbench/envs/runtime/bin/python -m pytest tests -q
+.........................................................s.............. [ 15%]
+........................................................................ [ 30%]
+........................................................................ [ 46%]
+........................................................................ [ 61%]
+................ss.............................................. [ 75%]
+.....................................................s............ [ 89%]
+................................................                         [100%]
+462 passed, 4 skipped, 14 subtests passed in 14.12s
+cd 01_molecule_generation && PYTHONPATH=. /home/star/yuanhe-workbench/envs/runtime/bin/python -m pytest tests -q
+........................................................................ [ 93%]
+.....                                                                    [100%]
+77 passed in 0.49s
+cd 02_docking && PYTHONPATH=src /home/star/yuanhe-workbench/envs/runtime/bin/python -m pytest tests/v2 tests/preflight -q
+..............s......................................................... [ 69%]
+...............................                                          [100%]
+102 passed, 1 skipped in 21.50s
+cd 03_virtual_screening && PYTHONPATH=src /home/star/yuanhe-workbench/envs/runtime/bin/python -m pytest tests -m "not integration" -q
+........................................................................ [ 93%]
+.....                                                                    [100%]
+cd 04_interaction_analysis && PYTHONPATH=src /home/star/yuanhe-workbench/envs/runtime/bin/python -m pytest tests -q
+.....................ss...................                               [100%]
+=============================== warnings summary ===============================
+tests/test_diagram.py::test_labels_inside_canvas_and_not_overlapping[publication]
+  <frozen importlib._bootstrap>:241: RuntimeWarning: numpy.ndarray size changed, may indicate binary incompatibility. Expected 16 from C header, got 96 from PyObject
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+40 passed, 2 skipped, 1 warning in 13.24s
+cd 05_molecular_dynamics && /home/star/yuanhe-workbench/envs/runtime/bin/python -m pytest tests -q
+...                                                                      [100%]
+3 passed in 0.10s
+All module test suites passed.

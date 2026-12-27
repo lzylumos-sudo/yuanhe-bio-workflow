@@ -23,7 +23,6 @@ from ..util import (
     PdbAtom,
     PdbStructure,
     atomic_write_json,
-    centroid,
     parse_pdb_text,
     read_text,
     write_pdb,

@@ -1,0 +1,48 @@
+{
+  "pH": 7.4,
+  "input_sha256": "cca2584b514991029949c19941fdaa3bbb7a5e139a957a92e4623b52d9cf3e0f",
+  "missing_residues": "{}",
+  "nonstandard_residues": "[]",
+  "missing_heavy_atoms": {},
+  "missing_terminal_atoms": {
+    "500": [
+      "OXT"
+    ]
+  },
+  "mutations": "preserved",
+  "scientific_review_required": true,
+  "connectivity_input": {
+    "schema": "yuanhe.receptor-connectivity/1",
+    "source_sha256": "cca2584b514991029949c19941fdaa3bbb7a5e139a957a92e4623b52d9cf3e0f",
+    "max_peptide_cn_A": 2.0,
+    "residues": 498,
+    "segments": [
+      {
+        "segment": 0,
+        "residue_count": 498,
+        "first": {
+          "chain": "A",
+          "residue": "3",
+          "insertion_code": "",
+          "resname": "LEU",
+          "segment": 0
+        },
+        "last": {
+          "chain": "A",
+          "residue": "500",
+          "insertion_code": "",
+          "resname": "GLY",
+          "segment": 0
+        }
+      }
+    ],
+    "long_peptide_connections": [],
+    "missing_backbone_atoms": [],
+    "numbering_discontinuities": [],
+    "seqres_present": false,
+    "exploratory_fragment_marker": false,
+    "passed": true,
+    "scope": "Geometry/connectivity audit; numbering gaps do not determine missing sequence. No loop rebuilding or native-connectivity claim."
+  },
+  "fragmentation": null
+}

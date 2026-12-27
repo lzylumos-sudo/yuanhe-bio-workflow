@@ -3,7 +3,6 @@ from __future__ import annotations
 import csv, io
 from dataclasses import dataclass, field
 from rdkit import Chem, RDLogger
-from rdkit.Chem import rdMolHash
 from rdkit.Chem.MolStandardize import rdMolStandardize
 
 RDLogger.DisableLog("rdApp.*")

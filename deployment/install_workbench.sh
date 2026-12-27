@@ -53,7 +53,7 @@ renderer)
   ;;
 peptide)
   [[ -x "$UV" ]] || { echo 'Install runtime first.' >&2; exit 2; }
-  [[ -d "$GEN/vendor/Peptide2Mol" && -d "$GEN/vendor/REINVENT4" ]] || { echo 'Restore both pinned vendor sources and weights first; see WORKBENCH_DEPLOYMENT.md.' >&2; exit 2; }
+  [[ -d "$GEN/vendor/Peptide2Mol" && -d "$GEN/vendor/REINVENT4" ]] || { echo 'Restore both pinned vendor sources and weights first; see DEPLOY.md.' >&2; exit 2; }
   "$RUNTIME/bin/python" "$HERE/apply_vendor_patches.py"
   P="$PREFIX/envs/peptide2mol"
   [[ ! -e "$P" ]] || { echo 'Environment exists. Inspect the retained log; use a new prefix after a failed install.' >&2; exit 2; }

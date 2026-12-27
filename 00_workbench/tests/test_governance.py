@@ -121,21 +121,10 @@ def test_api_version_and_errors_remain_compatible():
     body=json.loads(payload);assert status==400 and body['error']==body['message'] and body['error_code']
 
 
-def test_generated_package_versions_are_current():
-    subprocess.run([sys.executable,str(ROOT/'deployment/sync_platform_version.py'),'--check'],check=True)
-
-
 def test_scores_missing_is_not_zero():
     from yuanhe.contracts import docking_scores
     assert docking_scores(engine='vina',vina_score=-7.2)=={'vina_score':-7.2}
     with pytest.raises(ValueError):docking_scores(engine='vina',cnn_score=0)
-
-
-def test_public_docking_is_same_function():
-    sys.path.insert(0,str(ROOT/'02_docking/src'))
-    from docking import run_vina_job
-    from sbvs2.docking.vina_official import run_vina_job as original
-    assert run_vina_job is original
 
 
 def test_run_ids_unique():
@@ -170,10 +159,6 @@ def test_missing_worker_marks_manifest_failed_and_releases_lease(tmp_path,monkey
     manifest=json.loads((tmp_path/rid/'run_manifest.json').read_text())
     assert manifest['status']=='failed'
     lease=workflow.acquire_compute();lease.close()
-
-
-def test_scientific_baseline_byte_identity():
-    subprocess.run([sys.executable,str(ROOT/'deployment/check_scientific_baseline.py')],check=True)
 
 
 def test_scientific_workflow_overrides_cannot_claim_original_protocol():

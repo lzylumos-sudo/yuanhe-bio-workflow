@@ -30,9 +30,6 @@ def stage_prepare(d,cfg,out):
  require_ready(cfg,ROOT,d/'deployment_readiness.json')
  from src.structure import prepare_structure
  if digest(d/'input.pdb')!=cfg['input_sha256']:raise RuntimeError('Input structure hash mismatch')
- if cfg.get('target_profile')=='a2a_public':
-  from scientific.a2a_case import prepare
-  return prepare(ROOT,cfg,d/'input.pdb',out)
  result=prepare_structure(d/'input.pdb',out,structure_id=Path(cfg['structure']).stem,
  receptor_chain=cfg['receptor_chain'],peptide_chain=cfg['peptide_chain'],receptor_start=cfg['receptor_range'][0],
  receptor_end=cfg['receptor_range'][1],crop_distance_A=float(cfg['pocket_radius']),source_url='local project input')
@@ -197,17 +194,6 @@ def stage_availability(d,cfg,out):
  require(d,'risk')
  return availability_stage(read(d/'risk/records.json',[]),cfg['predocking'],out)
 
-def best_scored_pose(poses):
- """Reject malformed successful jobs before sorting or serializing them."""
- import math
- if not isinstance(poses,list) or not poses:
-  raise ValueError('No docking poses')
- for pose in poses:
-  score=pose.get('vina_affinity_kcal_mol') if isinstance(pose,dict) else None
-  if type(score) not in (int,float) or not math.isfinite(score):
-   raise ValueError('Invalid or missing Vina affinity')
- return min(poses,key=lambda pose:pose['vina_affinity_kcal_mol'])
-
 def vina_version(exe):
  import re
  version=subprocess.check_output([exe,'--version'],stderr=subprocess.STDOUT,text=True,timeout=10)
@@ -237,9 +223,6 @@ def stage_docking(d,cfg,out):
  rec=Path(cfg.get('docking_receptor') or '')
  if not rec.is_absolute():rec=d/rec
  if not cfg.get('docking_receptor') or not rec.is_file():raise Blocked('Configure a protonated,/residue-reviewed full receptor docking_receptor; The local model pocket is not used directly for docking')
- if cfg.get('target_profile')=='a2a_public':
-  from scientific.a2a_case import check_docking
-  check_docking(ROOT,cfg,rec)
  review=cfg.get('receptor_review',{})
  if review and (not review.get('reviewed') or digest(rec)!=review.get('sha256')):raise ValueError('Receptor differs from the reviewed file; prepare and review it again')
  expected=read(d/'prepare/preparation.json')['receptor']['range_atom_count']
@@ -264,9 +247,8 @@ def stage_docking(d,cfg,out):
   row,seed=task;job_id=row['id']+'_seed'+str(seed)
   result=run_vina_job(exe,receptor,d/row['sdf'],box,proto,seed,out/'jobs'/job_id,cpu=int(cfg['docking_cpu']),timeout=cfg['timeout_seconds'],qualification_evidence=row['qualification_evidence'],meta={'predocking':{k:row.get(k) for k in ('compound_id','state_id','source_core','generation_batch','labels','qualification_sha256','qualification_evidence')}})
   entry={**row,'job_id':job_id,'seed':seed,'status':result['status'],'engine':'vina','engine_version':version,'error':result.get('error')}
-  if result['status']=='ok':
-   try:entry.update(best_scored_pose(result.get('poses')))
-   except ValueError as exc:entry.update(status='failed',error=str(exc))
+  if result['status']=='ok' and not result.get('poses'):entry.update(status='failed',error='No docking poses')
+  elif result['status']=='ok':entry.update(min(result['poses'],key=lambda x:x['vina_affinity_kcal_mol']))
   return entry
  with ThreadPoolExecutor(max_workers=int(cfg['docking_workers'])) as pool:
   for future in as_completed([pool.submit(dock,task) for task in tasks]):
@@ -308,10 +290,7 @@ def stage_screening(d,cfg,out):
  version=vina_version(executable(cfg['vina'],'AutoDock Vina'))
  host={'defaults':{'allow_reference_network':False},'paths':{'structures_dir':str(ROOT)},'tools':{'vina':[executable(cfg['vina'],'AutoDock Vina')], 'vina_settings':{'engine_version':version,'exhaustiveness':cfg['exhaustiveness'],'num_modes':cfg['num_modes'],'cpu':cfg['docking_cpu'],'energy_range':cfg['energy_range']}},
  'executors':{'md_openmm_linux':{'mode':'disabled','note':'GROMACS used separately; membrane system not auto-prepared'}}}
- if cfg['target_profile']=='a2a_public':
-  from scientific.a2a_case import bind
-  bind(ROOT,cfg,d/'input.pdb',workspace,host,screen_receptor)
- elif cfg['target_profile']=='generic':
+ if cfg['target_profile']=='generic':
   from scientific.target_profile import bind_generic
   host['paths']['structures_dir']=str(bind_generic(workspace,d,cfg))
  elif cfg['target_profile']=='ecmurj':

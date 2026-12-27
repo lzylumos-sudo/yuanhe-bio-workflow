@@ -27,7 +27,6 @@ STAGE_ORDER = [
     "membrane",
     "scoring",
     "selection",
-    "md",
     "report",
 ]
 
@@ -412,14 +411,6 @@ def stage_membrane(ctx) -> dict[str, Any]:
     return environment.run(ctx)
 
 
-def stage_md(ctx, selection: dict[str, Any]) -> dict[str, Any]:
-    from .md import adapters, package
-
-    summary = package.build(ctx, selection)
-    summary["adapters"] = adapters.build_adapters(ctx, summary)
-    return summary
-
-
 def stage_report(ctx, state: dict[str, Any]) -> dict[str, Any]:
     from .report import render
 
@@ -547,8 +538,6 @@ def run_all(
                 selection = payload
             elif stage == "membrane":
                 payload = stage_membrane(ctx)
-            elif stage == "md":
-                payload = stage_md(ctx, selection or {"primary": [], "exploratory": []})
             elif stage == "report":
                 state["stages"]["report"] = {}
                 payload = stage_report(ctx, state)

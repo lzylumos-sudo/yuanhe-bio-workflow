@@ -1,0 +1,14 @@
+{
+  "scope": "Independent computation; no automatic admission to the qualified research pipeline",
+  "candidate_qualified": false,
+  "result": {
+    "report": {
+      "requested": 20,
+      "completed": 20,
+      "valid": 11,
+      "unique": 10,
+      "rejected": 10
+    },
+    "scope": "Real pretrained sampling; candidates remain unqualified"
+  }
+}

@@ -49,9 +49,6 @@ class RunContext:
     def reports_dir(self) -> str:
         return ensure_dir(os.path.join(self.run_dir, "reports"))
 
-    def md_dir(self) -> str:
-        return ensure_dir(os.path.join(self.run_dir, "md_handoff"))
-
     def ref_dir(self) -> str:
         return ensure_dir(os.path.join(self.run_dir, "reference"))
 

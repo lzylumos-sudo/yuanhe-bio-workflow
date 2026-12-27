@@ -38,8 +38,3 @@ def test_second_run_reproduces_selection_and_candidates(workspace):
  selections=[read(workspace,r,'stages/selection/summary.json')['selection_version'] for r in ('e2e1','e2e2')]
  assert selections[0]==selections[1]
  assert (workspace/'runs/e2e1/reports/candidates.csv').read_bytes()==(workspace/'runs/e2e2/reports/candidates.csv').read_bytes()
-
-def test_zero_formal_does_not_silently_create_md_handoff(workspace):
- summary=read(workspace,'e2e1','stages/md/md_summary.json')
- assert summary['status']=='blocked_no_formally_qualified_candidates'
- assert summary['count']==0 and summary['packages']==[]

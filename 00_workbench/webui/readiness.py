@@ -185,7 +185,7 @@ def collect(cfg, root, ui_python=None, publish=None):
         from yuanhe_preflight.config import validate, absolute_paths
         validate(pc)
         pc = absolute_paths(pc, root)
-        add('predocking_config', {'ok': True}, 'Configure predocking according to docs/PREDOCKING_PREFLIGHT.md.')
+        add('predocking_config', {'ok': True}, 'Configure predocking according to DEPLOY.md.')
     except (ValueError, KeyError, TypeError) as exc:
         add('predocking_config', {'ok': False, 'error': str(exc)}, 'Correct the predocking configuration before creating the research task.')
 

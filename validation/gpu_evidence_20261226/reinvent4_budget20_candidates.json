@@ -1,0 +1,153 @@
+{
+  "candidates": [
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "78.45",
+      "SMILES": "Cc1cc(NC(=O)NCC(CNC(=O)C2CCCCC(=NNCc3nc(C)cs3)N(C(C)c3csc(Cc4ccccc4)n3)C2)NCc2cc3sc(C)nc3o2)nc(C#N)n1",
+      "canonical_smiles": "Cc1cc(NC(=O)NCC(CNC(=O)C2CCCCC(=NNCc3nc(C)cs3)N(C(C)c3csc(Cc4ccccc4)n3)C2)NCc2cc3sc(C)nc3o2)nc(C#N)n1",
+      "sample_index": 0
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "61.38",
+      "SMILES": "COc1ccc(Cc2cccc(Cl)c2CNc2ccccc2C(N)CNC(=O)CCN2CC(c3ccccc3)c3nnnn3-c3ccccc32)c(OC)c1C#N",
+      "canonical_smiles": "COc1ccc(Cc2cccc(Cl)c2CNc2ccccc2C(N)CNC(=O)CCN2CC(c3ccccc3)c3nnnn3-c3ccccc32)c(OC)c1C#N",
+      "sample_index": 2
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "15.52",
+      "SMILES": "CN(C)C(=O)c1ncncc1-c1ccccc1",
+      "canonical_smiles": "CN(C)C(=O)c1ncncc1-c1ccccc1",
+      "sample_index": 3
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "37.2",
+      "SMILES": "Cc1ccc2c(C)c(CNC(=O)NNC(=O)CNCCn3cc(-c4ccccc4)nn3)c(C)nc2n1",
+      "canonical_smiles": "Cc1ccc2c(C)c(CNC(=O)NNC(=O)CNCCn3cc(-c4ccccc4)nn3)c(C)nc2n1",
+      "sample_index": 6
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "35.02",
+      "SMILES": "NCCC(=O)NCc1cccc(CNC(=O)Nc2cc(NC(=O)Cc3ccccc3)ncn2)c1",
+      "canonical_smiles": "NCCC(=O)NCc1cccc(CNC(=O)Nc2cc(NC(=O)Cc3ccccc3)ncn2)c1",
+      "sample_index": 7
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "40.55",
+      "SMILES": "N#CN=C(NCCN)n1ncc2c(Nc3ccccc3)ncc(C(=O)Nc3cc(N)ccn3)c21",
+      "canonical_smiles": "N#CN=C(NCCN)n1ncc2c(Nc3ccccc3)ncc(C(=O)Nc3cc(N)ccn3)c21",
+      "sample_index": 10
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "36.96",
+      "SMILES": "CCCSc1ncnc(N)c1CSCCNc1nc(Nc2ccccc2[N+](=O)[O-])nc(-c2ccccc2)n1",
+      "canonical_smiles": "CCCSc1ncnc(N)c1CSCCNc1nc(Nc2ccccc2[N+](=O)[O-])nc(-c2ccccc2)n1",
+      "sample_index": 11
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "52.53",
+      "SMILES": "Cc1ccc(C#N)cc1C1(C(=O)NCC(CNCCNc2ncc(C#Cc3ccccc3)c(C)n2)NC(=O)C2(C)NC2=O)CCCCCC1",
+      "canonical_smiles": "Cc1ccc(C#N)cc1C1(C(=O)NCC(CNCCNc2ncc(C#Cc3ccccc3)c(C)n2)NC(=O)C2(C)NC2=O)CCCCCC1",
+      "sample_index": 12
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "6.99",
+      "SMILES": "FC(F)(F)c1ccccc1",
+      "canonical_smiles": "FC(F)(F)c1ccccc1",
+      "sample_index": 14
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "54.2",
+      "SMILES": "NNNNN=C(N)C(N)C(C(=O)NCCSSCc1nnn[nH]1)C(=Cn1c2nc(N)c1N=NC(Nc1ccccc1)=N2)C(=O)NCCCn1ccnc1",
+      "canonical_smiles": "NNNNN=C(N)C(N)C(C(=O)NCCSSCc1nnn[nH]1)C(=Cn1c2nc(N)c1N=NC(Nc1ccccc1)=N2)C(=O)NCCCn1ccnc1",
+      "sample_index": 19
+    }
+  ],
+  "rejected": [
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "58.25",
+      "SMILES": "c1(COC(N2C(C*)C(NCC(Nc3scc(C)[n+]4C)nnn3)=NCCCCn2)=S)ccco1",
+      "failure_reason": "invalid_smiles",
+      "sample_index": 1
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "111.31",
+      "SMILES": "c1c2n(Cc3c(C)c(*)nnc3-c3nc(NCCNCc4c(CN)nccc4)nc4nc(N)ncc**4)cnc--2ncc1CSCc1c(CNC(c2c(C)n(C)c3cnc(N4CCOCC4nnn4)nc--2nc(*)n2)=NCCCC2N)nc2ccccc21",
+      "failure_reason": "invalid_smiles",
+      "sample_index": 4
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "43.3",
+      "SMILES": "*c1ncnc(N2CCCCCCN(C(NC(c3ccccc3)CN=C(N)N)=O)CCN=C2=N)n1",
+      "failure_reason": "invalid_smiles",
+      "sample_index": 5
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "56.06",
+      "SMILES": "O(N=C(C*)N)c1ncc(CNCc2c(C(=O)NS(=O)(=O)Nc3cc(OCCCN(C)C)ncc3C#N)n(C)n2)ccc1",
+      "failure_reason": "invalid_smiles",
+      "sample_index": 8
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "88.92",
+      "SMILES": "N(C(=O)n1c2c(c(*)nn(-c3nc(NC(C#N)n4c(C)c(C)nc4C4N=NC=NN=C**)nnc4*)nc-2nc2)nc(NC(=O)N)c2c1C)CCN(C)C",
+      "failure_reason": "invalid_smiles",
+      "sample_index": 9
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "36.11",
+      "SMILES": "Cc1cnc(COc2nc(N*)ncnc2NCC(C(N)=O)(C)C)[nH]c1=O",
+      "failure_reason": "invalid_smiles",
+      "sample_index": 13
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "155.46",
+      "SMILES": "S(CC(=O)N[S+]([O-])c1c(*)ccc(CN(c2ccsc2CN(C(C(CN=C(N)CCCCN(C)C)C#N)c2ccc(N=C(n3c5nc(N=C(N)N)sc3C)ncc2C)CC)C)N)c1[N+](=O)[O-])(N)=NN=C(N)NCCc1c(CCNC(=O)N)cc(NC(c2ccccc2CN)=O)nn1",
+      "failure_reason": "invalid_smiles",
+      "sample_index": 15
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "5.46",
+      "SMILES": "FC(F)(F)c1ccccc1",
+      "failure_reason": "duplicate",
+      "sample_index": 16
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "94.17",
+      "SMILES": "n1c(-c2n(C*)c(=O)cc(NCn3c[n+](CC(NN=Cc4c(C(=O)NS(=O)(CCCc4nc(NC)c(CCNCCc5ccc(N)nc5N)nccc***)n4)=O)nn3)=N)cn2)n(C)cc1C(N)=O",
+      "failure_reason": "invalid_smiles",
+      "sample_index": 17
+    },
+    {
+      "Input_SMILES": "c1ccccc1[*]",
+      "NLL": "30.17",
+      "SMILES": "C(C(NC(=C#N)C*)=O)CNc1c([N+]([O-])=O)cc([N+](=O)[O-])cc1",
+      "failure_reason": "invalid_smiles",
+      "sample_index": 18
+    }
+  ],
+  "report": {
+    "completed": 20,
+    "rejected": 10,
+    "requested": 20,
+    "unique": 10,
+    "valid": 11
+  }
+}

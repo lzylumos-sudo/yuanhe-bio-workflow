@@ -1,1 +1,0 @@
-"""Separate real executable adapters."""

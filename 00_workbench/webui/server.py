@@ -28,12 +28,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from webui import data, jobs, stages, workflow, studio, module_jobs, blind_jobs                      # noqa: E402
+from webui import module_jobs, studio, workflow
+from webui.chemdraw import mol2d
 from webui.scheduling import ResourceBusyError
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
-ROOT = data.ROOT
-FILE_DIRS = ('results', 'evidence', 'figures', 'docs', 'priors')
+ROOT = workflow.ROOT
 from yuanhe.version import software_version
 VERSION = software_version()
 
@@ -73,9 +73,7 @@ def ui_version_error(path, supplied, *, browser=False):
         return None
     stop_routes = (
         r'/api/modules/jobs/MOD-[a-f0-9]{32}/cancel',
-        r'/api/blind/runs/BL-[a-f0-9]{24}/cancel',
         r'/api/project/run/[A-Za-z0-9_-]+/cancel',
-        r'/api/jobs/[0-9a-f]+/cancel',
         r'/api/studio/run/[A-Za-z0-9_-]+/cancel-operation',
     )
     if any(re.fullmatch(route, path) for route in stop_routes):
@@ -91,181 +89,11 @@ def ui_version_error(path, supplied, *, browser=False):
 # API
 # ---------------------------------------------------------------------------
 def api_health(q):
-    return _json(dict(ok=True, version=VERSION, time=time.time(), jobs=len(jobs.list_jobs(999))))
-
-
-def api_meta(q):
-    return _json(data.meta())
-
-
-def api_overview(q):
-    summary = data.summary() or {}
-    return _json(dict(
-        summary=summary,
-        funnel=summary.get('funnel', {}),
-        filters=data.filter_summary(),
-        evidence=data.evidence_status(),
-        n_scaffolds=summary.get('n_scaffolds'),
-        best=summary.get('best', []),
-        features=summary.get('features', []),
-        axes=data.axes(),
-        hotspots=(data.hotpsots_raw() or [])[:12],
-        poses=len(data.poses_top()),
-        pocket=data.pocket(),
-        meta=data.meta(),
-    ))
-
-
-def api_hotspots(q):
-    rows = data.hotpsots_raw()
-    return _json(dict(rows=rows, n=len(rows),
-                      n_common=sum(1 for r in rows if float(r.get('convergence') or 0) >= 1.0)))
-
-
-def api_pharmacophore(q):
-    ph = data.pharmacophore() or {}
-    return _json(dict(features=ph.get('features', []), pairs=ph.get('pairs', []),
-                      axes=data.axes(), pocket=data.pocket()))
-
-
-def api_pocket(q):
-    return _json(dict(pocket=data.pocket(), status=data.pocket_status()))
-
-
-def api_pocket_points(q):
-    step = float(q.get('step', ['0.8'])[0] or 0.8)
-    step = max(0.5, min(2.0, step))
-    payload = data.pocket_points(step)
-    return _json(payload, 200 if payload['status'] == 'ready' else 202)
-
-
-def api_axes(q):
-    return _json(dict(axes=data.axes()))
-
-
-def api_scaffolds(q):
-    rows = data.scaffold_rows()
-    return _json(dict(rows=rows, n=len(rows), filters=data.filter_summary(),
-                      poses=len(data.poses_top())))
-
-
-def api_filters(q):
-    return _json(dict(rows=data.filter_rows(), summary=data.filter_summary(),
-                      n=len(data.filter_rows())))
-
-
-def api_poses(q):
-    return _json(dict(top=data.poses_top(), diverse=data.poses_diverse()))
-
-
-def api_scene(q):
-    ref = (q.get('ref', [data.REF_TAG])[0] or data.REF_TAG)
-    ligand = q.get('ligand', [None])[0]
-    radius = float(q.get('radius', ['13'])[0] or 13)
-    radius = max(6.0, min(30.0, radius))
-    return _json(data.scene(ref=ref, ligand=ligand, radius=radius))
-
-
-def api_evidence_report(q):
-    return _json(dict(markdown=data.evidence_report(),
-                      status=data.evidence_status(),
-                      generated=data._mtime(data.rel('evidence/report.md')),  # noqa: SLF001
-                      atom_budget=data.atom_budget()))
-
-
-def api_evidence_priors(q):
-    return _json(dict(rows=data.priors_check(), status=data.evidence_status(),
-                      resolved=data.priors_resolved()))
-
-
-def api_evidence_census(q):
-    return _json(dict(census=data.census(), atom_budget=data.atom_budget(),
-                      status=data.evidence_status()))
-
-
-def api_evidence_interface(q):
-    return _json(dict(murj=data.interface_murj(), peptide=data.interface_peptide(),
-                      anchors=data.anchors(),
-                      hotspots=data.hotpsots_raw()))
-
-
-def api_evidence_anchors(q):
-    return _json(dict(anchors=data.anchors()))
-
-
-def api_docs(q):
-    return _json(dict(docs=data.docs_list()))
-
-
-def api_doc(q, name):
-    text = data.doc(name)
-    if not text:
-        raise HttpError(f'Document not found: {name}', 404)
-    return _json(dict(name=name, markdown=text))
-
-
-def api_job_kinds(q):
-    return _json(dict(kinds=jobs.list_kinds()))
-
-
-def api_jobs_get(q):
-    return _json(dict(jobs=jobs.list_jobs(40), kinds=jobs.list_kinds()))
-
-
-def api_job_one(q, job_id):
-    since = int(q.get('since', ['0'])[0] or 0)
-    job = jobs.get_job(job_id, since=since)
-    if job is None:
-        raise HttpError(f'Job not found: {job_id}', 404)
-    return _json(job)
-
-
-def api_jobs_start(q, body):
-    kind = (body or {}).get('kind')
-    payload = (body or {}).get('params') or {}
-    try:
-        job_id = jobs.start(kind, payload)
-    except ValueError as exc:
-        raise HttpError(str(exc), 400) from exc
-    except ResourceBusyError:
-        raise
-    except RuntimeError as exc:
-        raise HttpError(str(exc), 409) from exc
-    return _json(dict(id=job_id), 201)
-
-
-def api_job_cancel(q, body, job_id):
-    try:
-        ok = jobs.cancel(job_id)
-    except KeyError as exc:
-        raise HttpError(f'Job not found: {job_id}', 404) from exc
-    return _json(dict(cancelled=ok, id=job_id))
-
-
-def _demo(q):
-    return (q.get('demo', ['0'])[0] or '0') in ('1', 'true')
-
-
-def api_workflow(q):
-    return _json(stages.workflow(_demo(q)))
-
-
-def _stage_key(key):
-    if key not in stages.BY_KEY:
-        raise HttpError(f'Unknown stage: {key}', 404)
-    return key
-
-
-def api_stage_molecules(q, key):
-    return _json(stages.molecules(_stage_key(key), _demo(q)))
-
-
-def api_stage_pose(q, key):
-    return _json(stages.pose(_stage_key(key), q.get('id', [''])[0], _demo(q)))
+    return _json(dict(ok=True, version=VERSION, time=time.time()))
 
 
 def api_mol2d(q):
-    return _json(stages.mol2d(q.get('smiles', [''])[0][:400]))
+    return _json(mol2d(q.get('smiles', [''])[0][:400]))
 
 
 # ---------------------------------------------------------------------------
@@ -365,7 +193,7 @@ def api_project_pose(q, rid, key):
     if mol is None or not mol.GetNumConformers():return _json({'atoms':[],'caption':'SDF Unreadable coordinates'})
     atoms=[{'p':list(mol.GetConformer().GetAtomPosition(a.GetIdx())),'chain':'LIG','name':'CA','element':a.GetSymbol()} for a in mol.GetAtoms()]
     if key in ('docking','screening'):
-        caption='GNINA Original first pose and actual docking receptor; not automatically the best pose'
+        caption='Docked pose and receptor; the first returned mode is not necessarily the best pose'
         if key=='screening':caption='Screening-selected pose and actual docking receptor; see candidate table for qualification'
         receptor=d/'docking/receptor.pdb'
         for line in receptor.read_text().splitlines():
@@ -470,21 +298,7 @@ def api_validate(q, body):
     return _json({'valid': True, 'config': cfg, 'config_hash': fingerprint(cfg), 'protocol': protocol_for(cfg)})
 
 
-def api_blind_create(q,body):
-    if not isinstance(body,dict) or 'package_id' not in body or set(body)-{'package_id','replay_id'}:raise ValueError('Choose a public package by ID')
-    return _json(blind_jobs.create(body['package_id'],body.get('replay_id')),201)
-
-
-def api_blind_action(q,body,rid,action):
-    if body not in ({},None):raise ValueError('The public task uses its frozen inputs and settings')
-    return _json({'start':blind_jobs.start,'cancel':blind_jobs.cancel,'evaluate':blind_jobs.evaluate}[action](rid))
-
-
 ROUTES = [
-    ('GET',r'^/api/blind$',lambda q:_json(blind_jobs.overview())),
-    ('POST',r'^/api/blind/runs$',api_blind_create),
-    ('GET',r'^/api/blind/runs/(?P<rid>BL-[a-f0-9]{24})$',lambda q,rid:_json(blind_jobs.get(rid))),
-    ('POST',r'^/api/blind/runs/(?P<rid>BL-[a-f0-9]{24})/(?P<action>start|cancel|evaluate)$',api_blind_action),
     ('GET', r'^/api/modules/jobs$', lambda q: _json(module_jobs.inventory())),
     ('POST', r'^/api/modules/jobs$', lambda q, body: _json(module_jobs.create(body), 201)),
     ('GET', r'^/api/modules/jobs/(?P<ident>MOD-[a-f0-9]{32})$', lambda q, ident: _json(module_jobs.get(ident))),
@@ -515,37 +329,11 @@ ROUTES = [
     ('POST', r'^/api/project/run/(?P<rid>[A-Za-z0-9_-]+)/cancel$', api_project_cancel),
     ('POST', r'^/api/project/run/(?P<rid>[A-Za-z0-9_-]+)/review/(?P<key>[a-z0-9]+)$', api_project_review),
     ('GET', r'^/api/health$', api_health),
-    ('GET', r'^/api/meta$', api_meta),
-    ('GET', r'^/api/overview$', api_overview),
-    ('GET', r'^/api/workflow$', api_workflow),
     ('POST', r'^/api/research/preview$', api_research_preview),
     ('POST', r'^/api/research/run/(?P<rid>[^/]+)/derive$', api_research_derive),
     ('POST', r'^/api/research/run/(?P<rid>[^/]+)/handoff$', api_research_handoff),
     ('GET', r'^/api/research/run/(?P<rid>[^/]+)/handoff$', api_handoff_options),
-    ('GET', r'^/api/stage/(?P<key>[a-z_]+)/molecules$', api_stage_molecules),
-    ('GET', r'^/api/stage/(?P<key>[a-z_]+)/pose$', api_stage_pose),
     ('GET', r'^/api/mol2d$', api_mol2d),
-    ('GET', r'^/api/hotspots$', api_hotspots),
-    ('GET', r'^/api/pharmacophore$', api_pharmacophore),
-    ('GET', r'^/api/pocket$', api_pocket),
-    ('GET', r'^/api/pocket/points$', api_pocket_points),
-    ('GET', r'^/api/axes$', api_axes),
-    ('GET', r'^/api/scaffolds$', api_scaffolds),
-    ('GET', r'^/api/filters$', api_filters),
-    ('GET', r'^/api/poses$', api_poses),
-    ('GET', r'^/api/scene$', api_scene),
-    ('GET', r'^/api/evidence/report$', api_evidence_report),
-    ('GET', r'^/api/evidence/priors$', api_evidence_priors),
-    ('GET', r'^/api/evidence/census$', api_evidence_census),
-    ('GET', r'^/api/evidence/interface$', api_evidence_interface),
-    ('GET', r'^/api/evidence/anchors$', api_evidence_anchors),
-    ('GET', r'^/api/docs$', api_docs),
-    ('GET', r'^/api/docs/(?P<name>[^/]+)$', api_doc),
-    ('GET', r'^/api/jobs$', api_jobs_get),
-    ('GET', r'^/api/jobs/kinds$', api_job_kinds),
-    ('GET', r'^/api/jobs/(?P<job_id>[0-9a-f]+)$', api_job_one),
-    ('POST', r'^/api/jobs$', api_jobs_start),
-    ('POST', r'^/api/jobs/(?P<job_id>[0-9a-f]+)/cancel$', api_job_cancel),
 ]
 COMPILED = [(m, re.compile(p), h) for m, p, h in ROUTES]
 
@@ -636,12 +424,6 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.unquote(parsed.path)
         query = urllib.parse.parse_qs(parsed.query)
         try:
-            artifact=re.fullmatch(r'/api/blind/runs/(BL-[a-f0-9]{24})/artifacts/(predictions\.csv|receipt\.json|evaluation\.json)',path)
-            if artifact:
-                try:full=blind_jobs.download(*artifact.groups())
-                except ValueError as exc:raise HttpError(str(exc),404) from exc
-                self._send_file(str(full),{'Content-Disposition':f'attachment; filename="{artifact[2]}"','X-Content-Type-Options':'nosniff'})
-                return
             if path.startswith('/api/'):
                 status, ctype, body = dispatch('GET', path, query, None)
                 self._send(status, ctype, body)
@@ -655,9 +437,6 @@ class Handler(BaseHTTPRequestHandler):
                 full = _safe_join(str(workflow.RUNS), path[len('/artifacts/'):])
                 if not os.path.isfile(full): raise HttpError('Artifact not found',404)
                 self._send_file(full, {'Content-Disposition': 'attachment', 'X-Content-Type-Options': 'nosniff'})
-                return
-            if path.startswith('/files/'):
-                self._serve_data_file(path[len('/files/'):], query)
                 return
             self._serve_static(path)
         except HttpError as exc:
@@ -730,21 +509,6 @@ class Handler(BaseHTTPRequestHandler):
             if not os.path.isfile(full):
                 raise HttpError('Frontend runtime files missing webui/static/index.html', 500)
         self._send_file(full)
-
-    def _serve_data_file(self, rel_path, query):
-        rel_path = urllib.parse.unquote(rel_path)
-        top = rel_path.split('/')[0]
-        if top not in FILE_DIRS:
-            raise HttpError(f'Downloads are restricted to files under {"/".join(FILE_DIRS)} this directory', 403)
-        full = _safe_join(os.path.join(ROOT, top), rel_path[len(top) + 1:])
-        if not os.path.isfile(full):
-            raise HttpError(f'File not found: {rel_path}', 404)
-        name = os.path.basename(full)
-        extra = {}
-        if query.get('download'):
-            extra['Content-Disposition'] = (
-                "attachment; filename*=UTF-8''" + urllib.parse.quote(name))
-        self._send_file(full, extra)
 
     def _send_file(self, full, extra=None):
         stat = os.stat(full)

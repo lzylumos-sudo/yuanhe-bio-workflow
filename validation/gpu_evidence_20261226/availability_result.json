@@ -1,0 +1,41 @@
+{
+  "scope": "Independent computation; no automatic admission to the qualified research pipeline",
+  "candidate_qualified": false,
+  "result": {
+    "risk": {
+      "input": 1,
+      "completed": 1,
+      "passed": 1,
+      "remaining": 1,
+      "excluded": 0,
+      "review": 0,
+      "duplicates": 0,
+      "labels": {},
+      "failure_reasons": {},
+      "structure_seconds": 0.04441721600051096
+    },
+    "availability": {
+      "input": 1,
+      "completed": 1,
+      "passed": 1,
+      "remaining": 1,
+      "excluded": 0,
+      "review": 0,
+      "duplicates": 0,
+      "labels": {
+        "Synthesizable | computed route, chemistry confirmation pending": 1
+      },
+      "failure_reasons": {},
+      "shortfall": 0,
+      "timings": {
+        "toxicity_seconds": 3.0745933230000446,
+        "synthesis_seconds": 0.31028946800051926,
+        "model_evaluated": 1,
+        "model_failed": 0,
+        "retrosynthesis_seconds": 15.382808020000084
+      },
+      "elapsed_seconds": 19.589977787999487,
+      "pass_rate": 1.0
+    }
+  }
+}

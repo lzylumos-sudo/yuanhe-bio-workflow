@@ -1,0 +1,1258 @@
+{
+  "scope": "Independent computation; no automatic admission to the qualified research pipeline",
+  "candidate_qualified": false,
+  "result": {
+    "run_state": {
+      "run_id": "screen",
+      "stages": {
+        "target": {
+          "target_id": "generic",
+          "pdb_id": "USER_INPUT",
+          "chain": "A",
+          "uniprot": "",
+          "allow_reference_network": true,
+          "native_sequence_length": 0,
+          "mapping": {
+            "status": "skipped",
+            "reason": "no native sequence available"
+          },
+          "receptor": {
+            "source": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/USER_INPUT.pdb",
+            "source_sha256": "29654fd0cefb2941dd0482d674dfd797e8f2793a48fee037e3233ad6312789a9",
+            "output": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/receptor.pdb",
+            "output_sha256": "29654fd0cefb2941dd0482d674dfd797e8f2793a48fee037e3233ad6312789a9",
+            "version": "RECD87C51F3E0140747",
+            "recipe": "strip_water_ions_lipids_ligands_and_other_chains",
+            "coordinate_frame": "deposited_frame",
+            "strip_log": {
+              "kept_atoms": 7799,
+              "removed": {},
+              "removed_residue_counts": {},
+              "keep_chains": [
+                "A"
+              ],
+              "keep_residue_range": null
+            },
+            "atoms": 7799,
+            "audit_paths": {
+              "json": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/receptor_audit.json",
+              "residues_before": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/residues_before.csv",
+              "residues_after": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/residues_after.csv",
+              "deletions": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/deletions.csv",
+              "mutations": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/mutations.csv",
+              "markdown": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/receptor_audit.md"
+            },
+            "audit_status": "pass"
+          },
+          "receptor_audit": {
+            "status": "pass",
+            "paths": {
+              "json": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/receptor_audit.json",
+              "residues_before": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/residues_before.csv",
+              "residues_after": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/residues_after.csv",
+              "deletions": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/deletions.csv",
+              "mutations": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/mutations.csv",
+              "markdown": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/audit/receptor_audit.md"
+            },
+            "checks": [
+              {
+                "check": "receptor_numbering_roundtrip",
+                "status": "pass",
+                "detail": "all 498 retained residues keep their deposited number and name; 0 residues were removed by design",
+                "evidence": {
+                  "unexpected": [],
+                  "renamed": [],
+                  "removed_by_design": 0
+                }
+              },
+              {
+                "check": "native_domain_only",
+                "status": "pass",
+                "detail": "no atom outside the declared native range reaches later stages",
+                "evidence": []
+              },
+              {
+                "check": "complete_native_coverage",
+                "status": "pass",
+                "detail": "all modelled native residues are present in the receptor",
+                "evidence": []
+              },
+              {
+                "check": "reference_complex_archived",
+                "status": "pass",
+                "detail": "the untouched deposited coordinates stay available for mechanism reference",
+                "evidence": "complex_full.pdb"
+              },
+              {
+                "check": "wild_type_sidechain_restoration",
+                "status": "not_evaluated",
+                "detail": "not performed: no rotamer rebuild is attempted, deposited mutant side chains are kept",
+                "evidence": []
+              }
+            ],
+            "original_atoms": 7799,
+            "receptor_atoms": 7799,
+            "receptor_residues": 498,
+            "receptor_sha256": "29654fd0cefb2941dd0482d674dfd797e8f2793a48fee037e3233ad6312789a9",
+            "segments": {
+              "unknown": {
+                "residues": 498,
+                "atoms": 3786,
+                "first": 3,
+                "last": 500
+              }
+            },
+            "mutations": [],
+            "reference_complex": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/reference/complex_full.pdb"
+          },
+          "inventory": {
+            "chains": [
+              "A"
+            ],
+            "residues_per_chain": {
+              "A": {
+                "first": 3,
+                "last": 500,
+                "atoms": 7799,
+                "gaps": [],
+                "count": 498
+              }
+            },
+            "hetero": [],
+            "water_count": 0,
+            "heavy_atom_count": 3786
+          },
+          "status": "partial",
+          "fetch": {
+            "status": "local",
+            "path": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/receptors/USER_INPUT.pdb",
+            "sha256": "8160d32231cb0a0dbcde605f80a0fdfe5c81e257e7ae76236074f4152a261020"
+          },
+          "cached": false
+        },
+        "import": {
+          "run_id": "screen",
+          "poses_seen": 9,
+          "poses_imported": 9,
+          "poses_failed": 0,
+          "parents": 1,
+          "states": 1,
+          "jobs": 1,
+          "needs_input": [],
+          "conflicts": [],
+          "files": [
+            {
+              "path": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/inputs/poses.sdf",
+              "kind": "pose_sdf",
+              "size": 18900,
+              "sha256": "71ff5a2500979dd0f7a80ae9ac3abfce526035c2dee5f29d037bebd35aabf58b",
+              "note": ""
+            },
+            {
+              "path": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/inputs/receptor.pdb",
+              "kind": "receptor",
+              "size": 631799,
+              "sha256": "8160d32231cb0a0dbcde605f80a0fdfe5c81e257e7ae76236074f4152a261020",
+              "note": ""
+            }
+          ],
+          "table_binding": null,
+          "log_binding": [],
+          "receptor": {
+            "status": "bound",
+            "path": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/inputs/receptor.pdb",
+            "archived": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/inputs/receptor.pdb",
+            "sha256": "8160d32231cb0a0dbcde605f80a0fdfe5c81e257e7ae76236074f4152a261020",
+            "version": "REC00FECA0D2C0B3DC9",
+            "preparation": "as_provided",
+            "coordinate_frame": "receptor_input_frame"
+          },
+          "box": {},
+          "warnings": [],
+          "cached": false
+        },
+        "pose_qa": {
+          "poses": 9,
+          "passed": 9,
+          "flagged": 0,
+          "failed": 0,
+          "not_evaluated": 0,
+          "posebusters": {
+            "available": true,
+            "reason": "",
+            "diagnostics": {
+              "scratch_root": "/tmp/zvss-scratch",
+              "scratch_source": "environment",
+              "scratch_is_ascii": true,
+              "tmpdir": "/tmp/zvss-scratch/tmp",
+              "cwd_is_ascii": true,
+              "rdkit_data_dir": "/home/lizy/yuanhe-workbench/envs/runtime/share/RDKit/Data",
+              "rdkit_data_is_ascii": true,
+              "base_features_present": true,
+              "posebusters_version": "0.6.5",
+              "category": "ok"
+            }
+          },
+          "clash_cutoff": 2.0,
+          "box_escape_poses": [],
+          "per_pose": {
+            "POS0604B1F13F7284F7": {
+              "status": "pass",
+              "metrics": {
+                "min_receptor_distance": 2.5503414477281177,
+                "severe_clash_pairs": 0,
+                "positive_min_distance": true,
+                "bond_length_outliers": 0,
+                "posebusters_status": "ok",
+                "posebusters_passed": 22,
+                "posebusters_failed": 0,
+                "posebusters_failed_names": null,
+                "posebusters_items_total": 22,
+                "posebusters_receptor_supplied": 1.0
+              },
+              "reasons": []
+            },
+            "POS23585AFA5998449E": {
+              "status": "pass",
+              "metrics": {
+                "min_receptor_distance": 2.471793569455185,
+                "severe_clash_pairs": 0,
+                "positive_min_distance": true,
+                "bond_length_outliers": 0,
+                "posebusters_status": "ok",
+                "posebusters_passed": 22,
+                "posebusters_failed": 0,
+                "posebusters_failed_names": null,
+                "posebusters_items_total": 22,
+                "posebusters_receptor_supplied": 1.0
+              },
+              "reasons": []
+            },
+            "POS4A0C3A2DAEF392F2": {
+              "status": "pass",
+              "metrics": {
+                "min_receptor_distance": 2.7520718395419963,
+                "severe_clash_pairs": 0,
+                "positive_min_distance": true,
+                "bond_length_outliers": 0,
+                "posebusters_status": "ok",
+                "posebusters_passed": 22,
+                "posebusters_failed": 0,
+                "posebusters_failed_names": null,
+                "posebusters_items_total": 22,
+                "posebusters_receptor_supplied": 1.0
+              },
+              "reasons": []
+            },
+            "POS79985889E1FE0D96": {
+              "status": "pass",
+              "metrics": {
+                "min_receptor_distance": 2.63746181962886,
+                "severe_clash_pairs": 0,
+                "positive_min_distance": true,
+                "bond_length_outliers": 0,
+                "posebusters_status": "ok",
+                "posebusters_passed": 22,
+                "posebusters_failed": 0,
+                "posebusters_failed_names": null,
+                "posebusters_items_total": 22,
+                "posebusters_receptor_supplied": 1.0
+              },
+              "reasons": []
+            },
+            "POS92F02EBF80ACC67E": {
+              "status": "pass",
+              "metrics": {
+                "min_receptor_distance": 2.513724066002484,
+                "severe_clash_pairs": 0,
+                "positive_min_distance": true,
+                "bond_length_outliers": 0,
+                "posebusters_status": "ok",
+                "posebusters_passed": 22,
+                "posebusters_failed": 0,
+                "posebusters_failed_names": null,
+                "posebusters_items_total": 22,
+                "posebusters_receptor_supplied": 1.0
+              },
+              "reasons": []
+            },
+            "POSC2DE78B4D0D21BA4": {
+              "status": "pass",
+              "metrics": {
+                "min_receptor_distance": 2.4537252841343142,
+                "severe_clash_pairs": 0,
+                "positive_min_distance": true,
+                "bond_length_outliers": 0,
+                "posebusters_status": "ok",
+                "posebusters_passed": 22,
+                "posebusters_failed": 0,
+                "posebusters_failed_names": null,
+                "posebusters_items_total": 22,
+                "posebusters_receptor_supplied": 1.0
+              },
+              "reasons": []
+            },
+            "POSCE424BBF7582D1C9": {
+              "status": "pass",
+              "metrics": {
+                "min_receptor_distance": 2.781648457300098,
+                "severe_clash_pairs": 0,
+                "positive_min_distance": true,
+                "bond_length_outliers": 0,
+                "posebusters_status": "ok",
+                "posebusters_passed": 22,
+                "posebusters_failed": 0,
+                "posebusters_failed_names": null,
+                "posebusters_items_total": 22,
+                "posebusters_receptor_supplied": 1.0
+              },
+              "reasons": []
+            },
+            "POSDABD04C6B68CBCEF": {
+              "status": "pass",
+              "metrics": {
+                "min_receptor_distance": 2.617020567362817,
+                "severe_clash_pairs": 0,
+                "positive_min_distance": true,
+                "bond_length_outliers": 0,
+                "posebusters_status": "ok",
+                "posebusters_passed": 22,
+                "posebusters_failed": 0,
+                "posebusters_failed_names": null,
+                "posebusters_items_total": 22,
+                "posebusters_receptor_supplied": 1.0
+              },
+              "reasons": []
+            },
+            "POSEEA8E243F35EC46A": {
+              "status": "pass",
+              "metrics": {
+                "min_receptor_distance": 2.292461624542479,
+                "severe_clash_pairs": 0,
+                "positive_min_distance": true,
+                "bond_length_outliers": 0,
+                "posebusters_status": "ok",
+                "posebusters_passed": 22,
+                "posebusters_failed": 0,
+                "posebusters_failed_names": null,
+                "posebusters_items_total": 22,
+                "posebusters_receptor_supplied": 1.0
+              },
+              "reasons": []
+            }
+          },
+          "cached": false
+        },
+        "mechanism": {
+          "poses": 9,
+          "receptor": "/home/lizy/yuanhe-bio-course/00_workbench/module_jobs/MOD-6a15a8be7fec48928082811edcf8d940/operations/1798276196710899661/workspace/runs/screen/inputs/receptor.pdb",
+          "cutoff": 4.5,
+          "regions": {},
+          "evaluated": 9,
+          "not_evaluated": 0,
+          "reference": {
+            "status": "not_evaluated",
+            "reason": "reference_pose_missing",
+            "note": "no reference ligand pose is configured for this target"
+          },
+          "per_pose": {
+            "POS0604B1F13F7284F7": {
+              "contacts": 14,
+              "region_contacts": 0,
+              "regions": {}
+            },
+            "POS23585AFA5998449E": {
+              "contacts": 16,
+              "region_contacts": 0,
+              "regions": {}
+            },
+            "POS4A0C3A2DAEF392F2": {
+              "contacts": 13,
+              "region_contacts": 0,
+              "regions": {}
+            },
+            "POS79985889E1FE0D96": {
+              "contacts": 17,
+              "region_contacts": 0,
+              "regions": {}
+            },
+            "POS92F02EBF80ACC67E": {
+              "contacts": 14,
+              "region_contacts": 0,
+              "regions": {}
+            },
+            "POSC2DE78B4D0D21BA4": {
+              "contacts": 12,
+              "region_contacts": 0,
+              "regions": {}
+            },
+            "POSCE424BBF7582D1C9": {
+              "contacts": 14,
+              "region_contacts": 0,
+              "regions": {}
+            },
+            "POSDABD04C6B68CBCEF": {
+              "contacts": 14,
+              "region_contacts": 0,
+              "regions": {}
+            },
+            "POSEEA8E243F35EC46A": {
+              "contacts": 15,
+              "region_contacts": 0,
+              "regions": {}
+            }
+          },
+          "cached": false
+        },
+        "motion": {
+          "states": 1,
+          "evaluated": 1,
+          "single_pose_states": 0,
+          "clusters": {
+            "STAC759FFF96E34ADD6": {
+              "poses": 9,
+              "clusters": [
+                [
+                  "POS0604B1F13F7284F7"
+                ],
+                [
+                  "POS23585AFA5998449E",
+                  "POSEEA8E243F35EC46A"
+                ],
+                [
+                  "POS4A0C3A2DAEF392F2"
+                ],
+                [
+                  "POS79985889E1FE0D96"
+                ],
+                [
+                  "POS92F02EBF80ACC67E"
+                ],
+                [
+                  "POSC2DE78B4D0D21BA4"
+                ],
+                [
+                  "POSCE424BBF7582D1C9"
+                ],
+                [
+                  "POSDABD04C6B68CBCEF"
+                ]
+              ],
+              "largest": 2,
+              "spread": 23.169104989187645
+            }
+          },
+          "cached": false
+        },
+        "redock": {
+          "capability": {
+            "tool": "vina",
+            "available": true,
+            "reason": "",
+            "version": "1.2.7",
+            "command": [
+              "/home/star/yuanhe-workbench/bin/vina"
+            ],
+            "detail": {
+              "command": [
+                "/home/star/yuanhe-workbench/bin/vina"
+              ],
+              "flag": "--version",
+              "returncode": 0,
+              "seconds": 0.001,
+              "stdout_head": "AutoDock Vina v1.2.7\n",
+              "stderr_head": ""
+            }
+          },
+          "requested": 1,
+          "completed": 0,
+          "failed": 0,
+          "skipped": 1,
+          "results": [],
+          "compounds": {
+            "CMPBE1705920380CBAC": {
+              "compound_id": "CMPBE1705920380CBAC",
+              "reference_pose_ids": [
+                "POS0604B1F13F7284F7"
+              ],
+              "state_id": "STAC759FFF96E34ADD6",
+              "seeds_planned": 3,
+              "seeds_attempted": 0,
+              "seeds_succeeded": 0,
+              "supporting_seeds_same_cluster": 0,
+              "cluster_rmsd_A": 2.0,
+              "support_note": "a seed supports the imported pose when at least one of its modes is within 2.0 A symmetry-corrected RMSD in the unchanged receptor frame of the imported pose",
+              "per_seed": [],
+              "status": "skipped_missing_input",
+              "detail": "ligand coordinates or docking box are missing"
+            }
+          },
+          "status": "completed",
+          "scored_compounds": 1,
+          "cached": false
+        },
+        "strain": {
+          "compounds": 1,
+          "flagged": 0,
+          "failed": 0,
+          "scaffolds": {
+            "c1ccccc1": [
+              "CMPBE1705920380CBAC"
+            ]
+          },
+          "scaffold_count": 1,
+          "cached": false
+        },
+        "membrane": {
+          "schema": "ymavs-membrane-stage/1",
+          "algorithm_version": "ymavs-membrane-regions/1.0.0",
+          "generated_at": "2026-12-26T09:09:58+00:00",
+          "screening_mode": "generic",
+          "membrane_screening_enabled": false,
+          "membrane_screening_settings": {
+            "enabled": false,
+            "orientation": {
+              "require_verified_source": true,
+              "allow_proxy_for_exploration": true
+            },
+            "geometry": {
+              "interface_buffer_A": 5.0,
+              "proxy_thickness_A": 30.0
+            },
+            "pocket": {
+              "contact_cutoff_A": 5.0,
+              "embedded_core_fraction": 0.6,
+              "interface_fraction": 0.5,
+              "aqueous_outside_fraction": 0.6,
+              "mixed_min_fraction": 0.2
+            },
+            "accessibility": {
+              "enabled": true,
+              "grid_spacing_A": 1.0,
+              "probe_radius_A": 1.4,
+              "margin_A": 8.0,
+              "seed_radius_A": 3.0,
+              "max_grid_points": 1500000,
+              "method": "grid_connectivity"
+            },
+            "compatibility": {
+              "enabled": true,
+              "explicit_lipid_check": "optional",
+              "lipid_clash_cutoff_A": 2.0,
+              "contact_cutoff_A": 4.5
+            },
+            "ensemble": {
+              "enabled": false,
+              "receptors": [],
+              "alignment_min_ca": 12,
+              "alignment_max_rmsd_A": 2.5
+            },
+            "scoring": {
+              "enabled": true,
+              "strategy": "evidence_first",
+              "preserve_baseline": true,
+              "allow_proxy_for_exploration": true,
+              "require_verified_orientation_for_formal": true,
+              "allow_pose_reselection": false
+            },
+            "qualification": {
+              "formal_requirements": [],
+              "accessibility_evidence": "auxiliary",
+              "ensemble_evidence": "optional",
+              "require_complete_ensemble_states": false
+            },
+            "screening_mode": "generic"
+          },
+          "membrane_config": {
+            "status": "unavailable",
+            "normal": null,
+            "center": null,
+            "thickness_A": null,
+            "source": "",
+            "method": "not_built",
+            "coordinate_frame": "",
+            "uncertainty": "high",
+            "raw": {
+              "method": "not_built",
+              "note": "generic profile: no membrane information is configured, so none is claimed",
+              "source": "",
+              "status": "unavailable",
+              "uncertainty": "high"
+            }
+          },
+          "usable": false,
+          "status": "proxy_only",
+          "orientation_verified": false,
+          "md_capability": {
+            "status": "separate_execution_required",
+            "note": "Orientation and membrane geometry do not run MD; the standalone/workbench MD adapter validates its own environment and inputs."
+          },
+          "limitations": [
+            "membrane orientation is a computational placement unless explicitly declared experimental",
+            "membrane depth and accessibility are geometric descriptors, not binding affinities or permeability predictions"
+          ],
+          "settings_digest": "d49eb68380b8de4c",
+          "orientation_status": "proxy_only",
+          "plane": {
+            "center": [
+              165.6983742736393,
+              164.07729107237168,
+              140.0588040147913
+            ],
+            "normal": [
+              -0.8637028705723591,
+              -0.23237511707743813,
+              -0.447235012413288
+            ],
+            "thickness_A": 30.0,
+            "source": "receptor_structure_pca",
+            "atoms": 3786,
+            "coordinate_frame": "docking_receptor_pca_proxy",
+            "note": "Geometric proxy only; not sourced membrane placement and not eligible for formal membrane qualification. A configured proxy_thickness_A=30 A is used solely to partition space for exploration."
+          },
+          "input_hashes": {
+            "receptor_sha256": "8160d32231cb0a0dbcde605f80a0fdfe5c81e257e7ae76236074f4152a261020",
+            "orientation_evidence": {}
+          },
+          "geometry_status": "proxy_only",
+          "geometry": {
+            "schema": "ymavs-membrane-geometry/1",
+            "algorithm_version": "ymavs-membrane-regions/1.0.0",
+            "generated_at": "2026-12-26T09:09:58+00:00",
+            "status": "proxy_only",
+            "orientation_status": "proxy_only",
+            "usable": true,
+            "verified_for_formal_use": false,
+            "coordinate_frame": "docking_receptor_pca_proxy",
+            "receptor_sha256": "",
+            "source": "receptor_structure_pca",
+            "method": "",
+            "uncertainty": "high",
+            "geometry": {
+              "center_A": [
+                165.698374,
+                164.077291,
+                140.058804
+              ],
+              "normal_unit": [
+                -0.863703,
+                -0.232375,
+                -0.447235
+              ],
+              "half_core_thickness_A": 15.0,
+              "full_thickness_A": 30.0,
+              "interface_buffer_A": 5.0
+            },
+            "region_definition": {
+              "membrane_core": "abs(signed_depth_A) < half_core_thickness_A",
+              "membrane_interface": "half_core_thickness_A <= abs(signed_depth_A) <= half_core_thickness_A + interface_buffer_A",
+              "outside_membrane_core": "abs(signed_depth_A) > half_core_thickness_A + interface_buffer_A",
+              "unknown": "no usable membrane geometry or non-finite coordinate",
+              "side_warning": "positive/negative refers only to the supplied normal; no cytoplasmic/extracellular assignment is made"
+            },
+            "topology_assignment": "not_attempted",
+            "evidence_hashes": {},
+            "limitations": [
+              "hydrophobic-core depth is not a lipid-occupancy map or a full bilayer extent",
+              "signed depth is relative to the supplied normal; no cytoplasmic/extracellular assignment is made"
+            ],
+            "input_hashes": {
+              "receptor_sha256": "8160d32231cb0a0dbcde605f80a0fdfe5c81e257e7ae76236074f4152a261020",
+              "orientation_evidence": {}
+            }
+          },
+          "coordinate_frame": "docking_receptor_pca_proxy",
+          "orientation_source": "receptor_structure_pca",
+          "receptor_region_counts": {
+            "membrane_core": 3260,
+            "membrane_interface": 427,
+            "outside_membrane_core": 99
+          },
+          "residues_analyzed": 498,
+          "annotated_segments": {},
+          "explicit_lipids": {
+            "status": "not_evaluated",
+            "source": null,
+            "coordinate_frame": null,
+            "sha256": null,
+            "note": "absence of explicit lipid coordinates is not filled with a membrane plane"
+          },
+          "accessibility_grid": {
+            "prepared": false,
+            "status": "disabled",
+            "reason": "accessibility disabled by configuration"
+          },
+          "per_pose": {
+            "POS0604B1F13F7284F7": {
+              "pose_id": "POS0604B1F13F7284F7",
+              "compound_id": "CMPBE1705920380CBAC",
+              "region": "evaluated",
+              "signed_depth_A": 0.8848,
+              "status": "proxy_only"
+            },
+            "POS23585AFA5998449E": {
+              "pose_id": "POS23585AFA5998449E",
+              "compound_id": "CMPBE1705920380CBAC",
+              "region": "evaluated",
+              "signed_depth_A": 12.9004,
+              "status": "proxy_only"
+            },
+            "POS4A0C3A2DAEF392F2": {
+              "pose_id": "POS4A0C3A2DAEF392F2",
+              "compound_id": "CMPBE1705920380CBAC",
+              "region": "evaluated",
+              "signed_depth_A": 1.7612,
+              "status": "proxy_only"
+            },
+            "POS79985889E1FE0D96": {
+              "pose_id": "POS79985889E1FE0D96",
+              "compound_id": "CMPBE1705920380CBAC",
+              "region": "evaluated",
+              "signed_depth_A": -6.772,
+              "status": "proxy_only"
+            },
+            "POS92F02EBF80ACC67E": {
+              "pose_id": "POS92F02EBF80ACC67E",
+              "compound_id": "CMPBE1705920380CBAC",
+              "region": "evaluated",
+              "signed_depth_A": 12.353,
+              "status": "proxy_only"
+            },
+            "POSC2DE78B4D0D21BA4": {
+              "pose_id": "POSC2DE78B4D0D21BA4",
+              "compound_id": "CMPBE1705920380CBAC",
+              "region": "evaluated",
+              "signed_depth_A": 1.4531,
+              "status": "proxy_only"
+            },
+            "POSCE424BBF7582D1C9": {
+              "pose_id": "POSCE424BBF7582D1C9",
+              "compound_id": "CMPBE1705920380CBAC",
+              "region": "evaluated",
+              "signed_depth_A": 1.4524,
+              "status": "proxy_only"
+            },
+            "POSDABD04C6B68CBCEF": {
+              "pose_id": "POSDABD04C6B68CBCEF",
+              "compound_id": "CMPBE1705920380CBAC",
+              "region": "evaluated",
+              "signed_depth_A": 13.1053,
+              "status": "proxy_only"
+            },
+            "POSEEA8E243F35EC46A": {
+              "pose_id": "POSEEA8E243F35EC46A",
+              "compound_id": "CMPBE1705920380CBAC",
+              "region": "evaluated",
+              "signed_depth_A": 12.8676,
+              "status": "proxy_only"
+            }
+          },
+          "membrane_evidence_status": "disabled",
+          "counts": {
+            "poses": 9,
+            "poses_with_region_analysis": 9,
+            "pocket_analyses": 0,
+            "accessibility_analyses": 0,
+            "compatibility_analyses": 0
+          },
+          "outputs": {
+            "membrane_geometry": "stages/membrane/membrane_geometry.json",
+            "residue_membrane_regions": "stages/membrane/residue_membrane_regions.csv"
+          },
+          "algorithm_versions": {
+            "membrane_regions": "ymavs-membrane-regions/1.0.0",
+            "pocket": "ymavs-pocket/1.0.0",
+            "accessibility": "ymavs-accessibility/1.0.0",
+            "compatibility": "ymavs-compatibility/1.0.0",
+            "ensemble": "ymavs-ensemble/1.0.0"
+          },
+          "config_hash": "29f1a21e8c0ce3de",
+          "finished_at": "2026-12-26T09:09:58+00:00",
+          "cached": false
+        },
+        "scoring": {
+          "policy_version": "screening-evidence/v2",
+          "score_scope": "within_candidate_pool_only; not comparable across runs",
+          "diagnostics": {
+            "scope": "fixed candidate pool; weight sensitivity and component ablation only",
+            "not_claimed": "statistical uncertainty, activity prediction or cross-run score comparability",
+            "relative_change": 0.2,
+            "baseline_order": [
+              "CMPBE1705920380CBAC"
+            ],
+            "scenarios": [
+              {
+                "name": "affinity_x0.8",
+                "weights": {
+                  "affinity": 0.272,
+                  "mechanism": 0.18,
+                  "pose_quality": 0.12
+                },
+                "order": [
+                  "CMPBE1705920380CBAC"
+                ]
+              },
+              {
+                "name": "affinity_x1.2",
+                "weights": {
+                  "affinity": 0.40800000000000003,
+                  "mechanism": 0.18,
+                  "pose_quality": 0.12
+                },
+                "order": [
+                  "CMPBE1705920380CBAC"
+                ]
+              },
+              {
+                "name": "without_affinity",
+                "weights": {
+                  "mechanism": 0.18,
+                  "pose_quality": 0.12
+                },
+                "order": [
+                  "CMPBE1705920380CBAC"
+                ]
+              },
+              {
+                "name": "mechanism_x0.8",
+                "weights": {
+                  "affinity": 0.34,
+                  "mechanism": 0.144,
+                  "pose_quality": 0.12
+                },
+                "order": [
+                  "CMPBE1705920380CBAC"
+                ]
+              },
+              {
+                "name": "mechanism_x1.2",
+                "weights": {
+                  "affinity": 0.34,
+                  "mechanism": 0.216,
+                  "pose_quality": 0.12
+                },
+                "order": [
+                  "CMPBE1705920380CBAC"
+                ]
+              },
+              {
+                "name": "without_mechanism",
+                "weights": {
+                  "affinity": 0.34,
+                  "pose_quality": 0.12
+                },
+                "order": [
+                  "CMPBE1705920380CBAC"
+                ]
+              },
+              {
+                "name": "pose_quality_x0.8",
+                "weights": {
+                  "affinity": 0.34,
+                  "mechanism": 0.18,
+                  "pose_quality": 0.096
+                },
+                "order": [
+                  "CMPBE1705920380CBAC"
+                ]
+              },
+              {
+                "name": "pose_quality_x1.2",
+                "weights": {
+                  "affinity": 0.34,
+                  "mechanism": 0.18,
+                  "pose_quality": 0.144
+                },
+                "order": [
+                  "CMPBE1705920380CBAC"
+                ]
+              },
+              {
+                "name": "without_pose_quality",
+                "weights": {
+                  "affinity": 0.34,
+                  "mechanism": 0.18
+                },
+                "order": [
+                  "CMPBE1705920380CBAC"
+                ]
+              }
+            ],
+            "rank_ranges": {
+              "CMPBE1705920380CBAC": {
+                "baseline": 1,
+                "best": 1,
+                "worst": 1,
+                "span": 0
+              }
+            }
+          },
+          "weights_used": {
+            "affinity": 0.34,
+            "mechanism": 0.18,
+            "pose_quality": 0.12
+          },
+          "weights_skipped": [],
+          "compounds": 1,
+          "tiers": {
+            "A": 0,
+            "B": 1,
+            "C": 0,
+            "D": 0
+          },
+          "membrane_aware": {
+            "schema": "ymavs-membrane-aware-ranking/1",
+            "status": "disabled",
+            "enabled": false,
+            "notes": [
+              "screening_mode is not membrane_aware or membrane screening is disabled"
+            ]
+          },
+          "ranking": [
+            {
+              "compound_id": "CMPBE1705920380CBAC",
+              "engine": "vina",
+              "score_unit": "kcal/mol",
+              "cnn_status": "not_applicable",
+              "state_id": "STAC759FFF96E34ADD6",
+              "pose_id": "POS0604B1F13F7284F7",
+              "poses_available": 9,
+              "representative_policy": "qa_then_vina_affinity_pose_id/v3",
+              "representative_qa": "pass",
+              "tier": "B",
+              "tier_reasons": [],
+              "raw": {
+                "affinity": -5.145,
+                "cnn_pose": null,
+                "cnn_affinity": null,
+                "mechanism": 0.0,
+                "pose_quality": 0.4332574560604183,
+                "strain": 8.2346
+              },
+              "flags": {
+                "excessive_strain": false,
+                "strain_warning": false,
+                "property_alerts": 2.0,
+                "single_pose": true
+              },
+              "components": {
+                "affinity": 0.5,
+                "mechanism": 0.5,
+                "pose_quality": 0.5,
+                "strain_penalty": 1.0
+              },
+              "evidence_score": 0.5,
+              "components_used": [
+                "affinity",
+                "mechanism",
+                "pose_quality"
+              ],
+              "components_missing": [],
+              "evidence_coverage": 1.0,
+              "score_scope": "within_candidate_pool_only",
+              "rank": 1,
+              "baseline_rank": 1,
+              "selection_role": "preliminary",
+              "selection_order": 1,
+              "selection_version": "SEL285E8ED3F5E38695",
+              "qualification": "preliminary"
+            }
+          ],
+          "cached": false
+        },
+        "selection": {
+          "selection_version": "SEL285E8ED3F5E38695",
+          "policy_version": "screening-evidence/v2",
+          "strategy": "evidence_diversity",
+          "pareto_objectives": {
+            "affinity": "minimize kcal/mol",
+            "mechanism": "maximize region contacts",
+            "strain": "minimize kcal/mol"
+          },
+          "pareto_scope": "eligible candidates with complete finite objectives; not a qualification verdict",
+          "pareto_unassessed": {},
+          "formal_pareto_front": [],
+          "limits": {
+            "max_primary": 8,
+            "max_exploratory": 4,
+            "max_poses_per_parent": 2,
+            "similarity_ceiling": 0.7
+          },
+          "qualification_rules": {
+            "pose_qa": {},
+            "target_region": {},
+            "redock_seeds": {
+              "seeds_required": 3,
+              "supporting_seeds_required": 2
+            },
+            "strain": {},
+            "membrane": {}
+          },
+          "display_primary_slots": 8,
+          "candidates_considered": 1,
+          "eligible": 1,
+          "excluded": 0,
+          "formal_qualified": 0,
+          "primary": [],
+          "preliminary": [
+            {
+              "compound_id": "CMPBE1705920380CBAC",
+              "engine": "vina",
+              "score_unit": "kcal/mol",
+              "cnn_status": "not_applicable",
+              "state_id": "STAC759FFF96E34ADD6",
+              "pose_id": "POS0604B1F13F7284F7",
+              "poses_available": 9,
+              "representative_policy": "qa_then_vina_affinity_pose_id/v3",
+              "representative_qa": "pass",
+              "tier": "B",
+              "tier_reasons": [],
+              "raw": {
+                "affinity": -5.145,
+                "cnn_pose": null,
+                "cnn_affinity": null,
+                "mechanism": 0.0,
+                "pose_quality": 0.4332574560604183,
+                "strain": 8.2346
+              },
+              "flags": {
+                "excessive_strain": false,
+                "strain_warning": false,
+                "property_alerts": 2.0,
+                "single_pose": true
+              },
+              "components": {
+                "affinity": 0.5,
+                "mechanism": 0.5,
+                "pose_quality": 0.5,
+                "strain_penalty": 1.0
+              },
+              "evidence_score": 0.5,
+              "components_used": [
+                "affinity",
+                "mechanism",
+                "pose_quality"
+              ],
+              "components_missing": [],
+              "evidence_coverage": 1.0,
+              "score_scope": "within_candidate_pool_only",
+              "rank": 1,
+              "baseline_rank": 1,
+              "selection_role": "preliminary",
+              "selection_order": 1,
+              "selection_version": "SEL285E8ED3F5E38695",
+              "qualification": "preliminary"
+            }
+          ],
+          "exploratory": [],
+          "qualification": {
+            "CMPBE1705920380CBAC": {
+              "compound_id": "CMPBE1705920380CBAC",
+              "pose_id": "POS0604B1F13F7284F7",
+              "tier": "B",
+              "formal_qualified": false,
+              "qualification": "preliminary",
+              "requirements": [
+                {
+                  "requirement": "pose_qa",
+                  "status": "pass",
+                  "satisfied": true,
+                  "observed": "pass",
+                  "detail": "pose passed geometry and chemistry checks",
+                  "source": "pose_qa assessment for this run",
+                  "reason_code": null
+                },
+                {
+                  "requirement": "target_region",
+                  "status": "not_evaluated",
+                  "satisfied": false,
+                  "observed": null,
+                  "detail": "target profile declares no usable local region; no site-specific evidence exists",
+                  "source": "configs/targets",
+                  "reason_code": "region_not_configured"
+                },
+                {
+                  "requirement": "redock_seeds",
+                  "status": "fail",
+                  "satisfied": false,
+                  "observed": {
+                    "seeds_planned": 3,
+                    "seeds_attempted": 0,
+                    "seeds_succeeded": 0,
+                    "supporting_seeds_same_cluster": 0,
+                    "required_supporting": 2,
+                    "stage_status": "completed"
+                  },
+                  "detail": "only 0 of 3 planned seeds completed",
+                  "source": "redock stage",
+                  "reason_code": "redock_seed_incomplete"
+                },
+                {
+                  "requirement": "strain",
+                  "status": "pass",
+                  "satisfied": true,
+                  "observed": {
+                    "strain_kcal_mol": 8.2346,
+                    "force_field": "MMFF94",
+                    "warning_limit": 25.0,
+                    "failure_limit": 50.0
+                  },
+                  "detail": "strain is measurable and below the failure threshold",
+                  "source": "strain stage",
+                  "reason_code": null
+                },
+                {
+                  "requirement": "membrane",
+                  "status": "not_evaluated",
+                  "satisfied": false,
+                  "observed": {
+                    "membrane_status": "proxy_only",
+                    "md_capability": "separate_execution_required",
+                    "insertion_depth_A": 0.8848,
+                    "orientation_evidence": {
+                      "center": [
+                        165.6983742736393,
+                        164.07729107237168,
+                        140.0588040147913
+                      ],
+                      "normal": [
+                        -0.8637028705723591,
+                        -0.23237511707743813,
+                        -0.447235012413288
+                      ],
+                      "thickness_A": 30.0,
+                      "source": "receptor_structure_pca",
+                      "atoms": 3786,
+                      "coordinate_frame": "docking_receptor_pca_proxy",
+                      "note": "Geometric proxy only; not sourced membrane placement and not eligible for formal membrane qualification. A configured proxy_thickness_A=30 A is used solely to partition space for exploration."
+                    }
+                  },
+                  "detail": "no sourced membrane orientation exists; only a geometric membrane proxy was computed",
+                  "source": "membrane stage",
+                  "reason_code": "membrane_orientation_unsourced"
+                },
+                {
+                  "requirement": "membrane_geometry",
+                  "status": "not_evaluated",
+                  "satisfied": false,
+                  "observed": {
+                    "stage_status": "proxy_only",
+                    "geometry_status": "proxy_only",
+                    "orientation_verified": false,
+                    "ligand_center_depth_A": 0.8848,
+                    "orientation_status": "proxy_only",
+                    "coordinate_frame": "docking_receptor_pca_proxy"
+                  },
+                  "detail": "membrane geometry is proxy-only or incomplete; it is retained for exploration but cannot satisfy a formal requirement",
+                  "source": "membrane stage",
+                  "reason_code": "membrane_orientation_unsourced"
+                },
+                {
+                  "requirement": "pocket_localization",
+                  "status": "not_evaluated",
+                  "satisfied": false,
+                  "observed": {
+                    "pocket_region": null,
+                    "pocket_contact_count": null,
+                    "pocket_core_fraction": null,
+                    "pocket_interface_fraction": null,
+                    "pocket_outside_core_fraction": null,
+                    "pocket_tm_segments": null
+                  },
+                  "detail": "pocket membrane localization was not produced for the selected pose",
+                  "source": "membrane pocket analysis",
+                  "reason_code": null
+                },
+                {
+                  "requirement": "accessibility_evidence",
+                  "status": "not_evaluated",
+                  "satisfied": false,
+                  "observed": {
+                    "aqueous_accessibility": null,
+                    "membrane_lateral_accessibility": null,
+                    "geometric_path_length_A": null,
+                    "status": null
+                  },
+                  "detail": "geometric accessibility was not evaluated for this pose",
+                  "source": "membrane accessibility analysis",
+                  "reason_code": null
+                },
+                {
+                  "requirement": "ensemble_evidence",
+                  "status": "not_evaluated",
+                  "satisfied": false,
+                  "observed": {
+                    "ensemble_status": null
+                  },
+                  "detail": "ensemble screening is disabled or produced no analysis",
+                  "source": "membrane ensemble analysis",
+                  "reason_code": null
+                }
+              ],
+              "unmet_requirements": [
+                "target_region",
+                "redock_seeds",
+                "membrane"
+              ],
+              "blocked_by_missing_evidence": [
+                "target_region",
+                "membrane"
+              ],
+              "failed_requirements": [
+                "redock_seeds"
+              ],
+              "statement": "display-only: required evidence is missing or violated, so this is not a formal candidate"
+            }
+          },
+          "exclusions": [],
+          "pareto_front": [
+            "CMPBE1705920380CBAC"
+          ],
+          "diversity": {
+            "pairs": 0,
+            "max_similarity": null,
+            "mean_similarity": null
+          },
+          "notes": [
+            "primary = formally qualified candidates only (every required evidence item passed)",
+            "preliminary = display shortlist for inspection; it is NOT a formal candidate",
+            "one pose per parent compound is selected; extra poses are kept as evidence, not as extra hits",
+            "formal qualification currently requires: pose_qa, target_region, redock_seeds, strain, membrane"
+          ],
+          "cached": false
+        },
+        "report": {
+          "run_id": "screen",
+          "created": "2026-12-26T09:09:58+00:00",
+          "config_digest": "29f1a21e8c0ce3de",
+          "code_version": "0.11.0-dev.4",
+          "selection_version": "SEL285E8ED3F5E38695",
+          "candidates": 1,
+          "formal_candidates": 0,
+          "preliminary_candidates": 1,
+          "blocked": [
+            {
+              "stage": "md",
+              "code": "separate_execution_required",
+              "detail": "Orientation and membrane geometry do not run MD; the standalone/workbench MD adapter validates its own environment and inputs."
+            }
+          ],
+          "files": {
+            "report": "reports/report.md",
+            "candidates": "reports/candidates.csv",
+            "qualification": "reports/qualification.csv",
+            "exclusions": "reports/exclusions.csv",
+            "ranking": "reports/ranking.csv",
+            "decision": "reports/decision.json",
+            "candidate_evidence": "reports/candidate_evidence.csv",
+            "membrane_geometry": "stages/membrane/membrane_geometry.json"
+          },
+          "cached": false
+        }
+      },
+      "errors": {}
+    },
+    "candidate_qualified": false,
+    "scope": "Generic imported-pose assessment; missing evidence is not a pass"
+  }
+}

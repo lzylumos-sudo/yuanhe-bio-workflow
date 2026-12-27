@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import pytest
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-from webui import workflow,server,jobs
+from webui import workflow,server
 
 @pytest.fixture
 def sandbox(tmp_path,monkeypatch):
@@ -54,20 +54,6 @@ def test_interrupted_is_not_success(sandbox):
 def test_symlink_escape(tmp_path):
  outside=tmp_path/'secret';outside.write_text('do not expose');base=tmp_path/'public';base.mkdir();(base/'link').symlink_to(outside)
  with pytest.raises(server.HttpError):server._safe_join(str(base),'link')
-
-def test_jobs_path_escape():
- for path in ['/tmp/escape','../outside','\\\\host\\outside']:
-  with pytest.raises(ValueError):jobs._validate('pipeline',{'out':path})
-
-def test_log_cursor_survives_truncation(monkeypatch):
- monkeypatch.setattr(jobs,'MAX_LINES',2);j={'lines':[]}
- for x in range(5):jobs._append(j,str(x))
- assert [x['i'] for x in j['lines']]==[3,4] and j['next_line']==5
-
-def test_cancel_route_accepts_body(monkeypatch):
- monkeypatch.setattr(jobs,'cancel',lambda x:True)
- status,_,payload=server.dispatch('POST','/api/jobs/abc/cancel',{}, {})
- assert status==200 and json.loads(payload)['cancelled']
 
 def test_http_origin_body_and_host_guards():
  httpd=server.Server(('127.0.0.1',0),server.Handler);threading.Thread(target=httpd.serve_forever,daemon=True).start()

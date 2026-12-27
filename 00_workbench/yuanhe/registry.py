@@ -57,7 +57,7 @@ def probe_python(executable, packages):
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return {'available': False, 'reason': 'Interpreter unavailable', 'packages': {}}
 
-def snapshot(config=None):
+def snapshot(config=None, use_cache=False):
     config = config or {}; registry = copy.deepcopy(load()); probes = {}
     for row in registry['backends']:
         key = row['environment']; exe = resolve_python(config, key)
@@ -72,7 +72,10 @@ def snapshot(config=None):
         configuration = reinvent_environment_check(config) if row['backend_id'] == 'reinvent4' else {'ok': True}
         # This probe covers imports and stdlib orchestration. CUDA execution, model
         # availability, topology validation and input review have separate checks.
-        runnable = bool(installed and row['backend_id'] == 'workbench' and row['status'] == 'active')
+        # A valid, installed backend is runnable.  The old condition only allowed
+        # the workbench backend, which made every other installed module show
+        # "Needs Validation" even when its environment and configuration passed.
+        runnable = bool(installed and row['status'] == 'active' and configuration['ok'])
         if installed and row['backend_id']=='vina' and row['status']=='active':
             try:
                 check=subprocess.run([binaries['vina'],'--version'],capture_output=True,text=True,timeout=5,

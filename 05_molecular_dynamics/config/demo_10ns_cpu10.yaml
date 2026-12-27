@@ -1,9 +1,0 @@
-MD:
-  production: 10ns
-  platform: CPU
-  cpu_threads: 10
-replicates: 1
-analysis:
-  sasa_stride: 10
-mmgbsa:
-  max_frames: 100

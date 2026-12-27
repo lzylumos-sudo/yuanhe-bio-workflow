@@ -15,7 +15,7 @@ def _conf_mol_list(rec):
     mh, keep = rec["_mol"], rec["_keep"]
     out = []
     for k, cid in enumerate(keep):
-        m = Chem.Mol(mh, confId=cid) if False else Chem.Mol(mh)
+        m = Chem.Mol(mh)
         conf = mh.GetConformer(cid)
         m.RemoveAllConformers(); m.AddConformer(Chem.Conformer(conf), assignId=True)
         q = rec["charges"]["values"]

@@ -33,17 +33,6 @@ installation_evidence/
 *.trr
 *.chk
 *.tar.gz
-# Local research deliveries and preserved external-drive installations
-result/
-archive/20261018_original_layout/
-06_websites/*
-!06_websites/01_public_demo/
-06_websites/01_public_demo/*
-!06_websites/01_public_demo/yuanhe-public/
-deployment/remote.local.json
-open_remote_workbench.command
-LOCAL_README.txt
-
 # Optional machine-specific PLIP interpreter
 04_interaction_analysis/env/plip_python.txt
 build/
@@ -51,7 +40,6 @@ dist/
 
 # Independent UI jobs contain local inputs and execution evidence.
 00_workbench/module_jobs/
-00_workbench/blind_jobs/
 /inputs/
 /data/predocking_cache/
 /timer.dat

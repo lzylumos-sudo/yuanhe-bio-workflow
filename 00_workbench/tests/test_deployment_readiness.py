@@ -149,4 +149,4 @@ def test_checked_launcher_fails_early_without_rdkit(monkeypatch,capsys):
     monkeypatch.setattr(sys,'argv',['run_webui.py','--no-browser'])
     monkeypatch.setattr(readiness,'ui_check',lambda *a:{'ok':False,'error':"No module named rdkit"})
     assert mod.main()==2
-    assert 'WORKBENCH_DEPLOYMENT.md' in capsys.readouterr().err
+    assert 'DEPLOY.md' in capsys.readouterr().err
