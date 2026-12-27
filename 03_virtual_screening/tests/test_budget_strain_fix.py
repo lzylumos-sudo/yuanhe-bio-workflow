@@ -9,7 +9,7 @@ from zvss.strain.strain import _strain
 def test_disabled_redock_never_probes_or_launches_engine():
  for disabled,limit in [(['redock'],20),([],0)]:
   ctx=SimpleNamespace(config=SimpleNamespace(budget=SimpleNamespace(not_run=disabled,redock_max_parents=limit)))
-  with patch('zvss.redock.gnina.run_redock',side_effect=AssertionError('must not run')):
+  with patch('zvss.redock.vina.run_redock',side_effect=AssertionError('must not run')):
    assert stage_redock(ctx)['status']=='not_run'
 
 def test_strain_preserves_input_and_records_convergence():

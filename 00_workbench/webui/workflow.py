@@ -531,11 +531,3 @@ def revise_preflight(rid,stage,payload=None):
 def lease_fds():
  from scientific.artifacts import lease_fds as inherited
  return inherited()
-
-
-def gnina_environment():
- # Legacy GNINA libraries are scoped to GNINA, never injected into PyTorch/OpenMM.
- paths=sorted(Path('/opt/sbvs/env/lib/python3.11/site-packages/nvidia').glob('*/lib'))
- paths += [p for p in [Path('/opt/sbvs/env/lib'),Path('/usr/lib/wsl/lib')] if p.is_dir()]
- old=os.environ.get('LD_LIBRARY_PATH','')
- return {'LD_LIBRARY_PATH':os.pathsep.join([str(p) for p in paths]+([old] if old else []))} if paths else {}

@@ -1,7 +1,7 @@
 budget_id: redock_trial
 description: >-
   Bounded multi-seed re-docking trial: five parent compounds, three independent
-  GNINA seeds each (17/41/97), full qualification rules unchanged. Used to
+  Vina seeds each (17/41/97), full qualification rules unchanged. Used to
   produce real re-dock evidence on the 1DRF engineering system; the small parent
   count is a compute budget, not a relaxed admission rule.
 redock_max_parents: 5

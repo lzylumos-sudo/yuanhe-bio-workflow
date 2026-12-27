@@ -3,7 +3,7 @@
 * submit() is idempotent: the run id is the hash of (stage manifest, protocol, device, seeds, operation).
   Re-submitting the same spec (e.g. after a browser reload or an SSH reconnect) returns the existing run, never a second one.
 * The worker is a detached process (own session). Closing SSH / the browser does not signal it.
-* Compute slots: an exclusive flock per device slot (GPU: 1 job at a time by default) so runs cannot oversubscribe.
+* Compute slots: an exclusive flock per device slot (CPU: 1 job at a time by default) so runs cannot oversubscribe.
 * Each job gets its own directory per attempt (job.aN). Failed/corrupt attempts are kept (renamed *.quarantine_*), never deleted.
 * Before every job: free-space check; if low the run goes WAITING_STORAGE (nothing is deleted, nothing is marked complete).
 * A run is COMPLETED only when every planned job has a hash-verified status=ok record. Otherwise it is PARTIAL / FAILED.
@@ -75,8 +75,8 @@ def plan_jobs(stage: Path, seeds, limit_confs=0):
 
 
 def make_spec(stage, *, engine_path, device, seeds, operation="redock", exhaustiveness=32, num_modes=9, cpu=4,
-              timeout=1800, cnn_model="crossdock_default2018_1_3", lib_dirs=(), limit_confs=0, max_attempts=2,
-              min_free_gb=5.0, slot="cpu", tag="", energy_range=3.0):
+              timeout=1800, limit_confs=0, max_attempts=2,
+              min_free_gb=5.0, tag="", energy_range=3.0):
     if device != "cpu": raise ValueError("Official Vina requires device=cpu")
     validate_resources(cpu)
     if operation!="redock":raise ValueError("Only Vina redock is supported for new tasks")
@@ -86,15 +86,21 @@ def make_spec(stage, *, engine_path, device, seeds, operation="redock", exhausti
     man = stage / "STAGE_MANIFEST.json"
     spec = {"engine":"vina", "engine_version":VERSION, "energy_range":energy_range, "scoring":"vina", "stage_dir": str(stage), "stage_manifest_sha256": sha256_file(man), "engine_path": str(engine_path),
             "device": device, "seeds": [int(s) for s in seeds], "operation": operation, "exhaustiveness": exhaustiveness,
-            "num_modes": num_modes, "cpu": cpu, "timeout": timeout, "cnn_status":"not_applicable", "lib_dirs": [],
+            "num_modes": num_modes, "cpu": cpu, "timeout": timeout, "cnn_status":"not_applicable",
             "jobs": plan_jobs(stage, seeds, limit_confs), "max_attempts": max_attempts, "min_free_gb": min_free_gb,
-            "slot": slot if device == "gpu" else "cpu", "tag": tag}
+            "slot": "cpu", "tag": tag}
     spec["run_id"] = "r_" + hash_obj({k: v for k, v in spec.items() if k not in ("min_free_gb", "timeout", "max_attempts")})[:16]
     return spec
 
 
+def _require_vina(spec):
+    if spec.get("engine") != "vina" or spec.get("device") != "cpu":
+        raise ValueError("Only Vina CPU jobs can be submitted or resumed")
+
+
 def submit(spec: dict, runs_root: Path, registry: Registry, *, python=sys.executable, detach=True) -> dict:
     """Idempotent. Returns {'run_id','created':bool,'state'}."""
+    _require_vina(spec)
     rid = spec["run_id"]; runs_root = Path(runs_root)
     rd = runs_root / rid
     ex = registry.get(rid)
@@ -179,6 +185,7 @@ class _Slot:
 
 def worker(rd: Path, registry: Registry | None = None):
     rd = Path(rd); spec = json.loads((rd / "run_spec.json").read_text()); rid = spec["run_id"]
+    _require_vina(spec)
     reg = registry or Registry(Path(os.environ.get("SBVS_DB") or rd.parent / "registry.sqlite3"))
     stage = Path(spec["stage_dir"]); st_manifest = json.loads((stage / "STAGE_MANIFEST.json").read_text())
     log = lambda *a: print(time.strftime("%F %T"), *a, flush=True)
@@ -195,8 +202,7 @@ def worker(rd: Path, registry: Registry | None = None):
     box = Box(tuple(b["center"]), tuple(b["size"]), b["source"], b["revision"], b["approved_reference_pose"])
     if box.hash() != b["hash"]:
         state("FAILED"); log("BOX_HASH_MISMATCH"); return 2
-    proto = Protocol("vina_" + spec["operation"], "vina", spec["exhaustiveness"], spec["num_modes"], tuple(spec["seeds"]), "none", energy_range=spec["energy_range"])
-    env = {"LD_LIBRARY_PATH": os.pathsep.join(list(spec["lib_dirs"]) + [os.environ.get("LD_LIBRARY_PATH", "")])} if spec["lib_dirs"] else {}
+    proto = Protocol("vina_" + spec["operation"], "vina", spec["exhaustiveness"], spec["num_modes"], tuple(spec["seeds"]), energy_range=spec["energy_range"])
     slot = _Slot(rd.parent / f".slot_{spec['slot']}.lock")
     out = {"reused": 0, "ran": 0, "failed": [], "waiting_storage": False}
     for j in spec["jobs"]:
@@ -226,8 +232,8 @@ def worker(rd: Path, registry: Registry | None = None):
                 state("CANCELLED"); return 3
             try:
                 r = run_vina_job(spec["engine_path"], stage / "receptor_prepared.pdb", stage / "ligands" / j["ligand"], box, proto, j["seed"], jd,
-                                  device=spec["device"], cpu=spec["cpu"], timeout=spec["timeout"], operation=spec["operation"], env_extra=env,
-                                  nvidia_smi=shutil.which("nvidia-smi") if spec["device"] == "gpu" else None, cancel_file=rd / "CANCEL",
+                                  device=spec["device"], cpu=spec["cpu"], timeout=spec["timeout"], operation=spec["operation"],
+                                  cancel_file=rd / "CANCEL",
                                   meta={"ligand": j["ligand"], "attempt": a})
             finally:
                 slot.release()

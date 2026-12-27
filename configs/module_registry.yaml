@@ -338,26 +338,6 @@
       "backend": []
     },
     {
-      "backend_id": "gnina_legacy",
-      "module_id": "DOCK",
-      "implementation_path": "02_docking/src/sbvs2/docking/run_gnina.py",
-      "entrypoint": "",
-      "dependencies": [],
-      "status": "deprecated",
-      "environment": "chem_python",
-      "required_files": [],
-      "executables": [
-        "gnina"
-      ],
-      "supported_protocols": [],
-      "parent": null,
-      "verification": "unknown",
-      "verification_evidence": [],
-      "input_schema": "yuanhe.stage-input/1",
-      "output_schema": "yuanhe.stage-output/1",
-      "backend": []
-    },
-    {
       "backend_id": "zvss",
       "module_id": "SCREEN",
       "implementation_path": "03_virtual_screening/src/zvss/cli.py",

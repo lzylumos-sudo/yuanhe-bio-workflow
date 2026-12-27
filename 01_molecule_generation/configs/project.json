@@ -96,7 +96,6 @@
     "anchor_cutoff_A": 4.0
   },
   "execution": {
-    "gnina": false,
     "molecular_dynamics": false,
     "allow_legacy_generator_fallback": false,
     "formal_export_requires_real_model_provenance": true

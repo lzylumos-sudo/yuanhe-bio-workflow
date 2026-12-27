@@ -139,10 +139,7 @@ def redock_argv(
     exhaustiveness: int = 32,
     num_modes: int = 3,
     scoring: str = "vina",
-    cnn: str = "rescore",
     cpu: int = 1,
-    cnn_model: str | None = None,
-    device: str | None = None,
 ) -> list[str]:
     translate = _is_wsl_command(command)
     receptor_arg = to_linux_path(receptor) if translate else receptor

@@ -12,9 +12,9 @@ Peptide2Mol -> REINVENT4 (or imported CSV/SDF) -> exact stereochemical identity,
 parent/salt mapping and duplicate detection -> curated SMARTS plus full RDKit
 PAINS/Brenk -> ADMET-AI -> SA and SCScore -> bounded
 AiZynthFinder -> independent threshold gates and lexicographic/scaffold ranking
--> selected SDF/SMILES -> ligand preparation -> existing Vina/GNINA adapter
+-> selected SDF/SMILES -> ligand preparation -> existing Vina adapter
 -> existing virtual screening -> existing MD. The production workbench uses
-Vina 1.2.7; GNINA retains its existing evidence gate.
+Vina 1.2.7.
 
 `pipeline_bridge.stage_risk/stage_availability/stage_docking` and the research
 qualification adapter use this implementation. Vina verifies the immutable

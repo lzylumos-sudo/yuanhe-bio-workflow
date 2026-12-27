@@ -70,8 +70,10 @@ def test_box():
 def test_protocol_hash_and_argv():
     p = Protocol.preset("standard"); q = Protocol.preset("standard", exhaustiveness=17)
     assert p.hash() != q.hash() and p.hash() == Protocol.preset("standard").hash()
-    argv = p.gnina_args("r.pdb", "l.sdf", Box((1, 2, 3), (20, 20, 20), "manual"), 11, "o.sdf", "o.log")
-    assert all(isinstance(x, str) for x in argv) and "--cnn_scoring" in argv
+    argv = p.vina_args("r.pdbqt", "l.pdbqt", Box((1, 2, 3), (20, 20, 20), "manual"), 11, "o.pdbqt")
+    assert all(isinstance(x, str) for x in argv) and argv[argv.index("--scoring") + 1] == "vina"
+    with pytest.raises(ValueError):
+        Protocol.preset("standard", engine="gnina")
 
 
 def test_ef_and_na():

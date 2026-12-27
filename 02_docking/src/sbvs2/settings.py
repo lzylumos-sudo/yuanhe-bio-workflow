@@ -16,8 +16,8 @@ except ModuleNotFoundError:             # pragma: no cover
 
 ENV_KEYS = {
     "home": "SBVS_HOME", "projects": "SBVS_PROJECT_ROOT", "scratch": "SBVS_SCRATCH", "db": "SBVS_DB",
-    "cache": "SBVS_CACHE", "gnina": "SBVS_GNINA", "vina": "SBVS_VINA", "nvidia_smi": "SBVS_NVIDIA_SMI",
-    "python": "SBVS_PYTHON", "gnina_lib_dirs": "SBVS_GNINA_LIB_DIRS", "entry": "SBVS_ENTRY",
+    "cache": "SBVS_CACHE", "vina": "SBVS_VINA", "nvidia_smi": "SBVS_NVIDIA_SMI",
+    "python": "SBVS_PYTHON", "entry": "SBVS_ENTRY",
 }
 ENTRIES = ("native_ubuntu", "windows_wsl", "mac_dev", "unknown")
 
@@ -29,11 +29,9 @@ class Settings:
     scratch: Path            # high-frequency temp: should be on LOCAL disk, not the archive volume
     db: Path                 # SQLite queue/state DB: local disk (exFAT/network FS are unsafe for SQLite locking)
     cache: Path
-    gnina: str | None
     vina: str | None
     nvidia_smi: str | None
     python: str
-    gnina_lib_dirs: tuple
     entry: str
     sources: dict = field(default_factory=dict, compare=False)   # key -> where the value came from
 
@@ -94,15 +92,12 @@ def load(home: str | os.PathLike | None = None, cfg_file: str | os.PathLike | No
     db = Path(pick("db", local / "sbvs.sqlite3")).expanduser().resolve()
     cache = Path(pick("cache", local / "cache")).expanduser().resolve()
     bin_dirs = [h / "vendor", Path(sys.executable).parent]
-    gnina = pick("gnina", None) or _which("gnina", bin_dirs)
     vina = pick("vina", None) or _which("vina", bin_dirs)
     smi = pick("nvidia_smi", None) or _which("nvidia-smi")
-    libs = pick("gnina_lib_dirs", "")
-    libs = tuple(x for x in (libs.split(os.pathsep) if isinstance(libs, str) else libs) if x)
     entry = pick("entry", None) or detect_entry()
     if entry not in ENTRIES:
         raise ValueError(f"unknown entry {entry!r}; expected one of {ENTRIES}")
-    return Settings(h, projects, scratch, db, cache, gnina, vina, smi, str(pick("python", sys.executable)), libs, entry, src)
+    return Settings(h, projects, scratch, db, cache, vina, smi, str(pick("python", sys.executable)), entry, src)
 
 
 def is_network_or_exfat_unsafe_for_sqlite(path: Path) -> bool:

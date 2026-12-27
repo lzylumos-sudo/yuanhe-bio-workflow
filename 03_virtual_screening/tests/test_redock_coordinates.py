@@ -1,6 +1,6 @@
 from rdkit import Chem
 from rdkit.Chem import AllChem
-from zvss.redock.gnina import _best_rmsd
+from zvss.redock.vina import _best_rmsd
 
 def molecule():
  m=Chem.AddHs(Chem.MolFromSmiles('CC(=O)Oc1ccccc1'))

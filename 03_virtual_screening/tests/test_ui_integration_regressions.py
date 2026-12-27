@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 from zvss.select.qualify import _pose_qa
-from zvss.redock.gnina import redock_argv
+from zvss.redock.vina import redock_argv
 
 def test_failed_qa_retains_reason_without_crashing_selection():
  class DB:
@@ -10,18 +10,12 @@ def test_failed_qa_retains_reason_without_crashing_selection():
  result=_pose_qa(SimpleNamespace(db=DB()),{'pose_id':'pose'})
  assert result['status']=='fail' and result['reason_code']=='bad_geometry'
 
-def test_redock_pins_model_and_device():
- args=dict(command=['gnina'],receptor='receptor.pdb',ligand='ligand.sdf',center=[1,2,3],size=[20,20,20],seed=17,out_prefix='out.sdf',cnn_model='crossdock_default2018_1_3')
- gpu=redock_argv(**args,device='gpu');cpu=redock_argv(**args,device='cpu')
- assert gpu[gpu.index('--cnn')+1]=='crossdock_default2018_1_3'
- assert gpu[gpu.index('--device')+1]=='0'
- assert '--no_gpu' in cpu and '--device' not in cpu
-
-def test_changing_gnina_model_invalidates_host_cache():
- from zvss.config import HostConfig
- a=HostConfig(raw={'tools':{'gnina_settings':{'cnn_model':'model_a'}}},source_path='host.json')
- b=HostConfig(raw={'tools':{'gnina_settings':{'cnn_model':'model_b'}}},source_path='host.json')
- assert a.digest()!=b.digest()
+def test_redock_uses_vina_cpu():
+ args=redock_argv(command=['vina'], receptor='r.pdbqt', ligand='l.pdbqt',
+                  center=[1,2,3], size=[20,20,20], seed=17, out_prefix='out.pdbqt', cpu=2)
+ assert args[0]=='vina'
+ assert args[args.index('--cpu')+1]=='2'
+ assert args[args.index('--scoring')+1]=='vina'
 
 def test_live_counts_are_unique_compounds_not_poses():
  from zvss.stages import live_counts
