@@ -26,4 +26,4 @@ Use `pyproject.toml` and the target installation evidence for current dependenci
 
 `zvss.compat` finds a writable ASCII scratch directory and mirrors RDKit data there when required by native path handling. If unavailable, relevant optional checks remain unsupported.
 
-Dependencies retain their own licenses: RDKit BSD-3-Clause, gemmi MPL-2.0, MDAnalysis GPL-2.0-or-later, ProLIF Apache-2.0, PoseBusters/FastAPI/PyYAML MIT and Uvicorn BSD-3-Clause, subject to actual installed versions. Importing a GPL component can create obligations; optional or local execution is not a blanket exemption. Review combined-distribution obligations and the root license scope. Historical GNINA results can be imported without installing GNINA.
+Dependencies retain their own licenses: RDKit BSD-3-Clause, gemmi MPL-2.0, MDAnalysis GPL-2.0-or-later, ProLIF Apache-2.0, PoseBusters/FastAPI/PyYAML MIT and Uvicorn BSD-3-Clause, subject to actual installed versions. Importing a GPL component can create obligations; optional or local execution is not a blanket exemption. Review combined-distribution obligations and the root license scope.

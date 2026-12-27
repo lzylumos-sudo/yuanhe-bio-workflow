@@ -237,12 +237,3 @@ def test_scheduler_rejects_missing_qualification_evidence(env):
     from yuanhe_preflight.gate import QualificationError
     next((env['stage']/'ligands').glob('*.qualification.json')).unlink()
     with pytest.raises(QualificationError,match='predocking_evidence_required'):spec_for(env)
-
-
-def test_legacy_job_cannot_be_submitted_or_resumed(tmp_path):
-    spec = {"run_id": "old", "engine": "gnina", "device": "cpu"}
-    with pytest.raises(ValueError, match="Only Vina"):
-        S.submit(spec, tmp_path, None, detach=False)
-    atomic_write_json(tmp_path / "run_spec.json", spec)
-    with pytest.raises(ValueError, match="Only Vina"):
-        S.worker(tmp_path)

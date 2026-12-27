@@ -21,10 +21,6 @@ class Protocol:
     scoring: str = "vina"
     energy_range: float = 3.0
 
-    def __post_init__(self):
-        if self.engine != "vina":
-            raise ValueError("Only Vina is supported")
-
     @classmethod
     def preset(cls, name: str, **kw):
         return cls(name=name, **{**PRESETS[name], **kw})

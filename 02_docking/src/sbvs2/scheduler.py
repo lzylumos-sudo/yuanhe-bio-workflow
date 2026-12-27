@@ -93,14 +93,8 @@ def make_spec(stage, *, engine_path, device, seeds, operation="redock", exhausti
     return spec
 
 
-def _require_vina(spec):
-    if spec.get("engine") != "vina" or spec.get("device") != "cpu":
-        raise ValueError("Only Vina CPU jobs can be submitted or resumed")
-
-
 def submit(spec: dict, runs_root: Path, registry: Registry, *, python=sys.executable, detach=True) -> dict:
     """Idempotent. Returns {'run_id','created':bool,'state'}."""
-    _require_vina(spec)
     rid = spec["run_id"]; runs_root = Path(runs_root)
     rd = runs_root / rid
     ex = registry.get(rid)
@@ -185,7 +179,6 @@ class _Slot:
 
 def worker(rd: Path, registry: Registry | None = None):
     rd = Path(rd); spec = json.loads((rd / "run_spec.json").read_text()); rid = spec["run_id"]
-    _require_vina(spec)
     reg = registry or Registry(Path(os.environ.get("SBVS_DB") or rd.parent / "registry.sqlite3"))
     stage = Path(spec["stage_dir"]); st_manifest = json.loads((stage / "STAGE_MANIFEST.json").read_text())
     log = lambda *a: print(time.strftime("%F %T"), *a, flush=True)

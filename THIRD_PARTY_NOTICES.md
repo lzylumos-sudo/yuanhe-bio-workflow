@@ -6,7 +6,6 @@ This repository contains workflow orchestration, adapters and analysis code. Thi
 |---|---|---|
 | Peptide2Mol | https://github.com/BLUE-Flowing/Peptide2Mol | Separate model process; upstream code uses MIT |
 | REINVENT4 / LibInvent | https://github.com/MolecularAI/REINVENT4 | Separate sampling process; Apache-2.0 code |
-| GNINA | https://github.com/gnina/gnina | Historical results only (read-only) |
 | RDKit | https://www.rdkit.org | Chemical identity, conformers and structure processing |
 | OpenMM | https://openmm.org | Membrane construction and optional standalone dynamics |
 | GROMACS | https://www.gromacs.org | Minimization, equilibration and production |

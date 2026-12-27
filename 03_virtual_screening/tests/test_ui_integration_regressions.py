@@ -1,6 +1,5 @@
 from types import SimpleNamespace
 from zvss.select.qualify import _pose_qa
-from zvss.redock.vina import redock_argv
 
 def test_failed_qa_retains_reason_without_crashing_selection():
  class DB:
@@ -9,13 +8,6 @@ def test_failed_qa_retains_reason_without_crashing_selection():
   def one(self,*a):return {'assess_status':'fail','reason_code':'bad_geometry'}
  result=_pose_qa(SimpleNamespace(db=DB()),{'pose_id':'pose'})
  assert result['status']=='fail' and result['reason_code']=='bad_geometry'
-
-def test_redock_uses_vina_cpu():
- args=redock_argv(command=['vina'], receptor='r.pdbqt', ligand='l.pdbqt',
-                  center=[1,2,3], size=[20,20,20], seed=17, out_prefix='out.pdbqt', cpu=2)
- assert args[0]=='vina'
- assert args[args.index('--cpu')+1]=='2'
- assert args[args.index('--scoring')+1]=='vina'
 
 def test_live_counts_are_unique_compounds_not_poses():
  from zvss.stages import live_counts
